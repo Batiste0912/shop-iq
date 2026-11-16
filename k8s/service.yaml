@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: localpilot-boston-service
+  namespace: default
+  labels:
+    app: localpilot-boston
+spec:
+  type: ClusterIP
+  selector:
+    app: localpilot-boston
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000

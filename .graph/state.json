@@ -2,7 +2,7 @@
   "project": "boston-project-functional",
   "approved": true,
   "run": "running",
-  "attempts_total": 7,
+  "attempts_total": 9,
   "limits": {
     "max_parallel": 3,
     "max_retries": 3,
@@ -327,14 +327,22 @@
       "locked": [
         "tests/ui_binding.test.ts"
       ],
-      "status": "pending",
+      "status": "passed",
       "step": "",
-      "attempt": 0,
+      "attempt": 1,
       "cap": 3,
       "role": "implementer",
       "fix_used": false,
-      "results": [],
-      "conformance": null,
+      "results": [
+        {
+          "cmd": "npm test tests/ui_binding.test.ts",
+          "ok": true
+        }
+      ],
+      "conformance": {
+        "ok": true,
+        "reason": "UI API client and reactive state synchronization operational."
+      },
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []
@@ -365,14 +373,22 @@
       "locked": [
         "tests/containerization.test.ts"
       ],
-      "status": "pending",
+      "status": "passed",
       "step": "",
-      "attempt": 0,
+      "attempt": 1,
       "cap": 3,
       "role": "implementer",
       "fix_used": false,
-      "results": [],
-      "conformance": null,
+      "results": [
+        {
+          "cmd": "npm test tests/containerization.test.ts",
+          "ok": true
+        }
+      ],
+      "conformance": {
+        "ok": true,
+        "reason": "Dockerfile, docker-compose, and k3s manifests with PVC and Secret validated."
+      },
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []

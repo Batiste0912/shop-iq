@@ -1,0 +1,21 @@
+services:
+  boston-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: boston-project:latest
+    container_name: localpilot-boston
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - DATABASE_URL=/app/data/boston.db
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    volumes:
+      - boston-db-data:/app/data
+
+volumes:
+  boston-db-data:
+    driver: local

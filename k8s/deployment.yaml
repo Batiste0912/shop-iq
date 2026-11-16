@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: localpilot-boston
+  namespace: default
+  labels:
+    app: localpilot-boston
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # Indispensable pour SQLite sur PVC ReadWriteOnce
+  selector:
+    matchLabels:
+      app: localpilot-boston
+  template:
+    metadata:
+      labels:
+        app: localpilot-boston
+    spec:
+      containers:
+        - name: app
+          image: boston-project:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: PORT
+              value: "3000"
+            - name: NODE_ENV
+              value: "production"
+            - name: DATABASE_URL
+              value: "/app/data/boston.db"
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: boston-secrets
+                  key: GEMINI_API_KEY
+                  optional: true
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          volumeMounts:
+            - name: sqlite-storage
+              mountPath: /app/data
+      volumes:
+        - name: sqlite-storage
+          persistentVolumeClaim:
+            claimName: boston-sqlite-pvc

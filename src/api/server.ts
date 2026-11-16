@@ -9,11 +9,16 @@ import { handleProductsRoutes } from './routes/products.ts';
 import { handleSalesRoutes } from './routes/sales.ts';
 import { handleContextRoutes } from './routes/context.ts';
 
-export function createServer(dbPath?: string): http.Server {
-  const db = getDatabase(dbPath);
-  initSchema(db);
-  if (dbPath === ':memory:') {
-    seedDatabase(db);
+export function createServer(dbOrPath?: string | DatabaseSync): http.Server {
+  let db: DatabaseSync;
+  if (dbOrPath && typeof dbOrPath === 'object' && 'exec' in dbOrPath) {
+    db = dbOrPath as DatabaseSync;
+  } else {
+    db = getDatabase(dbOrPath as string | undefined);
+    initSchema(db);
+    if (dbOrPath === ':memory:') {
+      seedDatabase(db);
+    }
   }
 
   const server = http.createServer(async (req, res) => {

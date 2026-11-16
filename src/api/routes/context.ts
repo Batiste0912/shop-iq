@@ -4,8 +4,9 @@ import { getBostonWeather, getBostonEvents, getMerchant } from '../../db/reposit
 
 export function handleContextRoutes(req: http.IncomingMessage, res: http.ServerResponse, db: DatabaseSync, url: URL): boolean {
   if (url.pathname === '/api/context' && req.method === 'GET') {
-    const weather = getBostonWeather(db);
-    const events = getBostonEvents(db);
+    const targetDate = url.searchParams.get('date') || undefined;
+    const weather = getBostonWeather(db, targetDate);
+    const events = getBostonEvents(db, targetDate);
     const merchant = getMerchant(db);
 
     res.writeHead(200, { 'Content-Type': 'application/json' });

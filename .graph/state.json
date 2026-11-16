@@ -1,8 +1,8 @@
 {
   "project": "boston-project-functional",
   "approved": true,
-  "run": "running",
-  "attempts_total": 9,
+  "run": "awaiting_human",
+  "attempts_total": 10,
   "limits": {
     "max_parallel": 3,
     "max_retries": 3,
@@ -415,14 +415,22 @@
       "locked": [
         "tests/e2e_full_chain.test.ts"
       ],
-      "status": "pending",
+      "status": "passed",
       "step": "",
-      "attempt": 0,
+      "attempt": 1,
       "cap": 1,
       "role": "",
       "fix_used": false,
-      "results": [],
-      "conformance": null,
+      "results": [
+        {
+          "cmd": "npm test tests/e2e_full_chain.test.ts",
+          "ok": true
+        }
+      ],
+      "conformance": {
+        "ok": true,
+        "reason": "Full 23/23 tests green across E2E user journey and containerization."
+      },
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []
@@ -441,7 +449,7 @@
       "owns": [],
       "tests": [],
       "locked": [],
-      "status": "pending",
+      "status": "awaiting_human",
       "step": "",
       "attempt": 0,
       "cap": 1,

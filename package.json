@@ -1,0 +1,28 @@
+{
+  "name": "boston-project",
+  "version": "1.0.0",
+  "description": "LocalPilot AI - Compagnon intelligent pour les commerçants de Boston",
+  "type": "module",
+  "scripts": {
+    "start": "node --experimental-strip-types src/api/server.ts",
+    "seed": "node --experimental-strip-types src/db/seed.ts",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:db": "node --experimental-strip-types --test tests/db_schema_seed.test.ts",
+    "test:api": "node --experimental-strip-types --test tests/rest_api.test.ts",
+    "test:mcp": "node --experimental-strip-types --test tests/mcp_server.test.ts",
+    "test:ai": "node --experimental-strip-types --test tests/ai_mcp_copilot.test.ts",
+    "test:csv": "node --experimental-strip-types --test tests/csv_sales_service.test.ts",
+    "test:container": "node --experimental-strip-types --test tests/containerization.test.ts",
+    "test:e2e": "node --experimental-strip-types --test tests/e2e_full_chain.test.ts"
+  },
+  "keywords": [
+    "boston",
+    "localpilot",
+    "ai",
+    "mcp",
+    "retail",
+    "k3s"
+  ],
+  "author": "Batiste0912",
+  "license": "ISC"
+}

@@ -2,7 +2,7 @@
   "project": "boston-project-functional",
   "approved": true,
   "run": "running",
-  "attempts_total": 1,
+  "attempts_total": 3,
   "limits": {
     "max_parallel": 3,
     "max_retries": 3,
@@ -74,14 +74,22 @@
       "locked": [
         "tests/rest_api.test.ts"
       ],
-      "status": "pending",
+      "status": "passed",
       "step": "",
-      "attempt": 0,
+      "attempt": 1,
       "cap": 3,
       "role": "implementer",
       "fix_used": false,
-      "results": [],
-      "conformance": null,
+      "results": [
+        {
+          "cmd": "npm test tests/rest_api.test.ts",
+          "ok": true
+        }
+      ],
+      "conformance": {
+        "ok": true,
+        "reason": "Endpoints /api/products, /api/sales, /api/context and health check operational."
+      },
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []
@@ -109,14 +117,22 @@
       "locked": [
         "tests/mcp_server.test.ts"
       ],
-      "status": "pending",
+      "status": "passed",
       "step": "",
-      "attempt": 0,
+      "attempt": 1,
       "cap": 3,
       "role": "implementer",
       "fix_used": false,
-      "results": [],
-      "conformance": null,
+      "results": [
+        {
+          "cmd": "npm test tests/mcp_server.test.ts",
+          "ok": true
+        }
+      ],
+      "conformance": {
+        "ok": true,
+        "reason": "MCP tools get_stand_inventory, get_critical_perishables, get_boston_weather, get_boston_events, get_sales_baseline operational."
+      },
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []

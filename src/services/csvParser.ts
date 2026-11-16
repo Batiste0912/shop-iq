@@ -38,8 +38,10 @@ export function parseSalesCSV(csvContent: string): ParsedSaleRecord[] {
 
     if (isNaN(qty) || isNaN(total)) continue;
 
-    const d = new Date(dateStr);
-    const dayOfWeek = isNaN(d.getDay()) ? 6 : d.getDay();
+    const parts = dateStr.split('-').map(Number);
+    const dayOfWeek = parts.length === 3 
+      ? new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0).getDay() 
+      : 6;
 
     records.push({
       date: dateStr,

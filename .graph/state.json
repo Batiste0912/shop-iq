@@ -2,7 +2,7 @@
   "project": "boston-project-functional",
   "approved": true,
   "run": "running",
-  "attempts_total": 6,
+  "attempts_total": 7,
   "limits": {
     "max_parallel": 3,
     "max_retries": 3,
@@ -285,14 +285,22 @@
       "locked": [
         "tests/integration_engine_gate.test.ts"
       ],
-      "status": "pending",
+      "status": "passed",
       "step": "",
-      "attempt": 0,
+      "attempt": 1,
       "cap": 1,
       "role": "",
       "fix_used": false,
-      "results": [],
-      "conformance": null,
+      "results": [
+        {
+          "cmd": "npm test tests/integration_engine_gate.test.ts",
+          "ok": true
+        }
+      ],
+      "conformance": {
+        "ok": true,
+        "reason": "Integration between CSV ingestion, MCP baseline and AI forecast confirmed."
+      },
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []

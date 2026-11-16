@@ -18,11 +18,15 @@ export interface MCPToolDefinition {
 export class MCPServer {
   private db: DatabaseSync;
 
-  constructor(dbPath?: string) {
-    this.db = getDatabase(dbPath);
-    initSchema(this.db);
-    if (dbPath === ':memory:') {
-      seedDatabase(this.db);
+  constructor(dbOrPath?: string | DatabaseSync) {
+    if (dbOrPath && typeof dbOrPath === 'object' && 'exec' in dbOrPath) {
+      this.db = dbOrPath as DatabaseSync;
+    } else {
+      this.db = getDatabase(dbOrPath as string | undefined);
+      initSchema(this.db);
+      if (dbOrPath === ':memory:') {
+        seedDatabase(this.db);
+      }
     }
   }
 

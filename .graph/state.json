@@ -2,7 +2,7 @@
   "project": "boston-project-functional",
   "approved": true,
   "run": "running",
-  "attempts_total": 4,
+  "attempts_total": 6,
   "limits": {
     "max_parallel": 3,
     "max_retries": 3,
@@ -202,14 +202,22 @@
       "locked": [
         "tests/ai_mcp_copilot.test.ts"
       ],
-      "status": "pending",
+      "status": "passed",
       "step": "",
-      "attempt": 0,
+      "attempt": 1,
       "cap": 3,
       "role": "implementer",
       "fix_used": false,
-      "results": [],
-      "conformance": null,
+      "results": [
+        {
+          "cmd": "npm test tests/ai_mcp_copilot.test.ts",
+          "ok": true
+        }
+      ],
+      "conformance": {
+        "ok": true,
+        "reason": "Gemini MCP client, forecast engine, scenarios, brief and SOS marketing operational."
+      },
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []
@@ -235,14 +243,22 @@
       "locked": [
         "tests/csv_sales_service.test.ts"
       ],
-      "status": "pending",
+      "status": "passed",
       "step": "",
-      "attempt": 0,
+      "attempt": 1,
       "cap": 3,
       "role": "implementer",
       "fix_used": false,
-      "results": [],
-      "conformance": null,
+      "results": [
+        {
+          "cmd": "npm test tests/csv_sales_service.test.ts",
+          "ok": true
+        }
+      ],
+      "conformance": {
+        "ok": true,
+        "reason": "CSV parser and daily sales service operational."
+      },
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []

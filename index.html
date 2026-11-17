@@ -186,11 +186,190 @@
 
   <!-- Main Content Canvas (Fond Pierre #EFE9DF) -->
   <main id="app-root" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Conteneur d'Onboarding pour nouveaux utilisateurs -->
+    <div id="onboarding-root" class="hidden">
+      <div id="onboarding-container" class="max-w-4xl mx-auto px-4 py-8">
+        <!-- Onboarding Header -->
+        <div class="text-center mb-8">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600/10 text-indigo-600 mb-4 ring-8 ring-indigo-500/5">
+            <i data-lucide="store" class="w-7 h-7 text-indigo-600"></i>
+          </div>
+          <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 font-brand">
+            Bienvenue sur LocalPilot AI
+          </h1>
+          <p class="mt-2 text-base text-slate-600 max-w-xl mx-auto">
+            Configurez votre commerce pour activer votre copilote prédictif Boston. Renseignez votre emplacement et vos produits réels pour démarrer.
+          </p>
+        </div>
 
-    <!-- ========================================== -->
-    <!-- ONGLET 1 : BRIEF MATINAL & PRÉVISIONS IA   -->
-    <!-- ========================================== -->
-    <div id="view-brief" class="space-y-6">
+        <!-- Main Onboarding Form -->
+        <form id="onboarding-form" class="space-y-8 bg-white rounded-2xl p-6 sm:p-8 shadow-card border border-marine/10">
+          <!-- Step 1: Merchant Identity -->
+          <div class="border-b border-marine/10 pb-8">
+            <div class="flex items-center gap-3 mb-5">
+              <span class="flex items-center justify-center w-7 h-7 rounded-full bg-brique text-white text-xs font-bold">1</span>
+              <h2 class="text-lg font-bold text-marine">Votre Commerce à Boston</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label for="merchant-name" class="block text-xs font-semibold uppercase tracking-wider text-marine/80 mb-2">
+                  Nom de l'enseigne / stand *
+                </label>
+                <input
+                  type="text"
+                  id="merchant-name"
+                  name="merchantName"
+                  required
+                  placeholder="ex: Le Chalet Gourmand"
+                  class="w-full px-4 py-2.5 rounded-xl border border-marine/20 bg-pierre-light text-marine text-sm focus:ring-2 focus:ring-brique focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="merchant-location" class="block text-xs font-semibold uppercase tracking-wider text-marine/80 mb-2">
+                  Emplacement à Boston *
+                </label>
+                <select
+                  id="merchant-location"
+                  name="merchantLocation"
+                  required
+                  class="w-full px-4 py-2.5 rounded-xl border border-marine/20 bg-pierre-light text-marine text-sm focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer"
+                >
+                  <option value="Boston Common - Tremont St">Boston Common - Tremont St</option>
+                  <option value="Faneuil Hall Marketplace">Faneuil Hall Marketplace</option>
+                  <option value="Newbury Street - Back Bay">Newbury Street - Back Bay</option>
+                  <option value="Seaport Boulevard">Seaport Boulevard</option>
+                  <option value="Beacon Hill - Charles St">Beacon Hill - Charles St</option>
+                  <option value="Harvard Square (Cambridge)">Harvard Square (Cambridge)</option>
+                  <option value="TD Garden - Causeway St">TD Garden - Causeway St</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="merchant-category" class="block text-xs font-semibold uppercase tracking-wider text-marine/80 mb-2">
+                  Activité commerciale *
+                </label>
+                <select
+                  id="merchant-category"
+                  name="merchantCategory"
+                  required
+                  class="w-full px-4 py-2.5 rounded-xl border border-marine/20 bg-pierre-light text-marine text-sm focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer"
+                >
+                  <option value="Crêpes, Gaufres & Boissons Chaudes">Crêpes, Gaufres & Boissons Chaudes</option>
+                  <option value="Café Artisanal & Pâtisseries">Café Artisanal & Pâtisseries</option>
+                  <option value="Food Truck Street Food">Food Truck Street Food</option>
+                  <option value="Soupes Chaudes & Paninis">Soupes Chaudes & Paninis</option>
+                  <option value="Boutique & Cadeaux d'Hiver">Boutique & Cadeaux d'Hiver</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="merchant-instagram" class="block text-xs font-semibold uppercase tracking-wider text-marine/80 mb-2">
+                  Compte Instagram
+                </label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-marine/50 text-sm">@</span>
+                  <input
+                    type="text"
+                    id="merchant-instagram"
+                    name="merchantInstagram"
+                    placeholder="chaletgourmand_boston"
+                    class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-marine/20 bg-pierre-light text-marine text-sm focus:ring-2 focus:ring-brique focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Real Products & Inventory -->
+          <div class="border-b border-marine/10 pb-8">
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-3">
+                <span class="flex items-center justify-center w-7 h-7 rounded-full bg-brique text-white text-xs font-bold">2</span>
+                <div>
+                  <h2 class="text-lg font-bold text-marine">Vos Produits Réels & DLUO</h2>
+                  <p class="text-xs text-marine/60">Ajoutez au moins un produit pour initialiser vos prévisions et alertes.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                id="add-product-btn"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brique-light text-brique hover:bg-brique/15 transition cursor-pointer"
+              >
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                Ajouter un produit
+              </button>
+            </div>
+
+            <!-- Products Table -->
+            <div class="overflow-x-auto rounded-xl border border-marine/10">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-pierre-light text-xs uppercase font-semibold text-marine/70">
+                  <tr>
+                    <th class="p-3">Nom Produit *</th>
+                    <th class="p-3 w-24">Prix ($) *</th>
+                    <th class="p-3 w-24">Coût ($)</th>
+                    <th class="p-3 w-24">Stock *</th>
+                    <th class="p-3 w-32">Périssable ?</th>
+                    <th class="p-3 w-36">DLUO / Expiration</th>
+                    <th class="p-3 w-12 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="products-table-body" class="divide-y divide-marine/10 bg-white">
+                  <tr class="product-row" data-row-id="0">
+                    <td class="p-2">
+                      <input type="text" class="prod-name w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="ex: Chocolat Chaud Grand Cru" value="Chocolat Chaud Grand Cru">
+                    </td>
+                    <td class="p-2">
+                      <input type="number" step="0.10" class="prod-price w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="5.50" value="5.50">
+                    </td>
+                    <td class="p-2">
+                      <input type="number" step="0.10" class="prod-cost w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" placeholder="1.50" value="1.50">
+                    </td>
+                    <td class="p-2">
+                      <input type="number" class="prod-stock w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="50" value="50">
+                    </td>
+                    <td class="p-2">
+                      <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs">
+                        <input type="checkbox" class="prod-perishable rounded border-marine/20 text-brique focus:ring-brique" checked onchange="this.closest('tr').querySelector('.prod-expiry').disabled = !this.checked">
+                        <span>Oui</span>
+                      </label>
+                    </td>
+                    <td class="p-2">
+                      <input type="date" class="prod-expiry w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" value="2026-11-20">
+                    </td>
+                    <td class="p-2 text-center">
+                      <button type="button" onclick="if(document.querySelectorAll('.product-row').length > 1) this.closest('tr').remove();" class="text-marine/40 hover:text-brique transition" title="Supprimer">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Submit & Notification -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+            <div id="onboarding-error-msg" class="text-xs text-brique font-medium hidden"></div>
+            <div class="w-full sm:w-auto ml-auto">
+              <button
+                type="submit"
+                id="finish-onboarding-btn"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brique hover:bg-brique-hover text-white font-semibold text-sm shadow-md transition cursor-pointer"
+              >
+                <span>Accéder à mon LocalPilot AI</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Conteneur Dashboard Réel pour marchands configurés -->
+    <div id="dashboard-root" class="space-y-6">
 
       <!-- En-tête de page & Contexte LocalPilot -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-marine/10">
@@ -1021,6 +1200,7 @@
       </div>
 
     </div>
+    </div> <!-- Fin #dashboard-root -->
 
   </main>
 
@@ -1542,6 +1722,188 @@
 
       showToast("Produit Supprimé", `"${prodName}" a été retiré du catalogue.`);
     }
+
+    // -------------------------------------------------------------------------
+    // ONBOARDING CONTROLLER & ROUTING DYNAMIQUE
+    // -------------------------------------------------------------------------
+    let rowIdCounter = 1;
+    document.getElementById('add-product-btn')?.addEventListener('click', () => {
+      rowIdCounter++;
+      const tbody = document.getElementById('products-table-body');
+      const tr = document.createElement('tr');
+      tr.className = 'product-row';
+      tr.setAttribute('data-row-id', rowIdCounter);
+      tr.innerHTML = `
+        <td class="p-2">
+          <input type="text" class="prod-name w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="Nom du produit">
+        </td>
+        <td class="p-2">
+          <input type="number" step="0.10" class="prod-price w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="0.00">
+        </td>
+        <td class="p-2">
+          <input type="number" step="0.10" class="prod-cost w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" placeholder="0.00">
+        </td>
+        <td class="p-2">
+          <input type="number" class="prod-stock w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="0">
+        </td>
+        <td class="p-2">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs">
+            <input type="checkbox" class="prod-perishable rounded border-marine/20 text-brique focus:ring-brique" onchange="this.closest('tr').querySelector('.prod-expiry').disabled = !this.checked">
+            <span>Oui</span>
+          </label>
+        </td>
+        <td class="p-2">
+          <input type="date" class="prod-expiry w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" disabled>
+        </td>
+        <td class="p-2 text-center">
+          <button type="button" onclick="if(document.querySelectorAll('.product-row').length > 1) this.closest('tr').remove();" class="text-marine/40 hover:text-brique transition" title="Supprimer">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('onboarding-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('merchant-name').value.trim();
+      const location = document.getElementById('merchant-location').value;
+      const category = document.getElementById('merchant-category').value;
+      const instagram = document.getElementById('merchant-instagram').value.trim();
+
+      const rows = document.querySelectorAll('#products-table-body .product-row');
+      const submittedProducts = [];
+      rows.forEach(row => {
+        const pName = row.querySelector('.prod-name')?.value.trim();
+        const pPrice = parseFloat(row.querySelector('.prod-price')?.value || '0');
+        const pCost = parseFloat(row.querySelector('.prod-cost')?.value || '0');
+        const pStock = parseInt(row.querySelector('.prod-stock')?.value || '0', 10);
+        const pPerishable = row.querySelector('.prod-perishable')?.checked ? 1 : 0;
+        const pExpiry = pPerishable ? row.querySelector('.prod-expiry')?.value : null;
+
+        if (pName && pPrice > 0) {
+          submittedProducts.push({
+            name: pName,
+            category: category,
+            price: pPrice,
+            cost: pCost,
+            stock: pStock,
+            threshold: 10,
+            perishable: pPerishable,
+            expiry_date: pExpiry,
+            sensitivity: 'Neutre'
+          });
+        }
+      });
+
+      if (submittedProducts.length === 0) {
+        showToast('Erreur', 'Veuillez saisir au moins un produit avec un nom et un prix valide.');
+        return;
+      }
+
+      const finishBtn = document.getElementById('finish-onboarding-btn');
+      finishBtn.disabled = true;
+      finishBtn.innerText = 'Configuration en cours...';
+
+      try {
+        const res = await fetch('/api/onboarding/setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            location,
+            category,
+            instagram,
+            products: submittedProducts
+          })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          showToast('Bienvenue !', 'Votre commerce est configuré. Chargement du copilote...');
+          setTimeout(() => {
+            window.location.reload();
+          }, 800);
+        } else {
+          showToast('Erreur', data.error || 'Erreur lors de la configuration');
+          finishBtn.disabled = false;
+          finishBtn.innerText = 'Accéder à mon LocalPilot AI';
+        }
+      } catch (err) {
+        showToast('Erreur', 'Impossible de joindre le serveur LocalPilot.');
+        finishBtn.disabled = false;
+        finishBtn.innerText = 'Accéder à mon LocalPilot AI';
+      }
+    });
+
+    async function checkOnboardingStatusAndRoute() {
+      try {
+        const res = await fetch('/api/onboarding/status');
+        const data = await res.json();
+        const onboardingRoot = document.getElementById('onboarding-root');
+        const dashboardRoot = document.getElementById('dashboard-root');
+        const navBar = document.querySelector('header nav');
+
+        if (!data.completed) {
+          onboardingRoot.classList.remove('hidden');
+          dashboardRoot.classList.add('hidden');
+          if (navBar) navBar.classList.add('hidden');
+        } else {
+          onboardingRoot.classList.add('hidden');
+          dashboardRoot.classList.remove('hidden');
+          if (navBar) navBar.classList.remove('hidden');
+
+          if (data.merchant) {
+            applyMerchantData(data.merchant);
+          }
+          await loadLiveProductsAndContext();
+        }
+      } catch (err) {
+        console.warn('Erreur de vérification du statut d\'onboarding:', err);
+      }
+    }
+
+    function applyMerchantData(m) {
+      const standInfo = document.querySelector('header .text-right p:first-child');
+      if (standInfo) standInfo.textContent = `${m.name} • ${m.activity_type}`;
+      
+      const locPill = document.querySelector('header .bg-marine-dark\\/70 span:nth-child(2)');
+      if (locPill) locPill.textContent = m.location;
+    }
+
+    async function loadLiveProductsAndContext() {
+      try {
+        const [prodRes, ctxRes] = await Promise.all([
+          fetch('/api/products'),
+          fetch('/api/context')
+        ]);
+        if (prodRes.ok) {
+          const liveProducts = await prodRes.json();
+          if (Array.isArray(liveProducts) && liveProducts.length > 0) {
+            products = liveProducts.map(p => ({
+              id: p.id,
+              name: p.name,
+              category: p.category,
+              price: Number(p.price),
+              cost: Number(p.cost),
+              stock: Number(p.stock),
+              threshold: Number(p.threshold),
+              perishable: p.perishable === 1,
+              expiryDate: p.expiry_date,
+              daysLeft: p.expiry_date ? calculateDaysLeft(p.expiry_date) : null,
+              sensitivity: p.sensitivity || 'Neutre'
+            }));
+            renderProducts();
+          }
+        }
+      } catch (err) {
+        console.warn('Erreur chargement données réelles:', err);
+      }
+    }
+
+    // Lancement du contrôle d'onboarding au démarrage
+    checkOnboardingStatusAndRoute();
 
     // Initialisation du catalogue au chargement
     renderProducts();

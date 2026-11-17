@@ -1,7 +1,7 @@
 {
   "project": "boston-project-production",
   "approved": true,
-  "run": "running",
+  "run": "awaiting_human",
   "attempts_total": 1,
   "limits": {
     "max_parallel": 3,
@@ -216,14 +216,22 @@
       "locked": [
         "tests/e2e_production_real.test.ts"
       ],
-      "status": "running",
-      "step": "writing tests",
+      "status": "passed",
+      "step": "done",
       "attempt": 1,
       "cap": 1,
       "role": "",
       "fix_used": false,
-      "results": [],
-      "conformance": null,
+      "results": [
+        {
+          "cmd": "node --experimental-strip-types --test tests/e2e_production_real.test.ts",
+          "ok": true
+        }
+      ],
+      "conformance": {
+        "ok": true,
+        "tested_at": "2026-11-17T12:14:03-05:00"
+      },
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []
@@ -242,9 +250,9 @@
       "owns": [],
       "tests": [],
       "locked": [],
-      "status": "pending",
-      "step": "",
-      "attempt": 0,
+      "status": "awaiting_human",
+      "step": "Prêt pour validation utilisateur",
+      "attempt": 1,
       "cap": 1,
       "role": "",
       "fix_used": false,

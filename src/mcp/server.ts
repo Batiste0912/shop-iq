@@ -96,7 +96,7 @@ export class MCPServer {
           return { success: true, data: getStandInventory(this.db) };
 
         case 'get_critical_perishables':
-          return { success: true, data: getCriticalPerishables(this.db, args.threshold_days ?? 3) };
+          return { success: true, data: getCriticalPerishables(this.db, args.threshold_days ?? 3, args.reference_date || args.date) };
 
         case 'get_boston_weather':
           return { success: true, data: getBostonWeatherTool(this.db, args.date) };

@@ -14,16 +14,18 @@ export function getStandInventory(db: DatabaseSync) {
   };
 }
 
-export function getCriticalPerishables(db: DatabaseSync, thresholdDays: number = 3) {
+export function getCriticalPerishables(db: DatabaseSync, thresholdDays: number = 3, referenceDate?: string) {
   const products = getProducts(db);
-  const today = new Date('2026-11-16');
+  const now = referenceDate ? new Date(referenceDate + 'T12:00:00') : new Date();
+  const todayAtNoon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
 
   const critical = products
     .filter(p => p.perishable && p.expiry_date)
     .map(p => {
-      const exp = new Date(p.expiry_date!);
-      const diffTime = exp.getTime() - today.getTime();
-      const daysLeft = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const parts = p.expiry_date!.split('-').map(Number);
+      const exp = new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+      const diffTime = exp.getTime() - todayAtNoon.getTime();
+      const daysLeft = Math.round(diffTime / (1000 * 60 * 60 * 24));
       return { ...p, days_left: daysLeft };
     })
     .filter(p => p.days_left <= thresholdDays)

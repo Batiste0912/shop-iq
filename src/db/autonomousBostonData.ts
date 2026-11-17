@@ -30,7 +30,6 @@ export function generateBostonWinterWeather(): Omit<WeatherData, 'id'>[] {
     const pattern = dayPatterns[d % dayPatterns.length];
 
     for (let h = 0; h < 24; h++) {
-      // Temperature variation throughout the day (lowest at 5h, highest at 14h)
       const hourFactor = Math.sin(((h - 8) / 24) * 2 * Math.PI);
       const temp = Math.round((pattern.min + ((pattern.max - pattern.min) * (hourFactor + 1) / 2)) * 10) / 10;
       const feelsLike = Math.round((temp - (h >= 17 || h <= 8 ? 4 : 2)) * 10) / 10;
@@ -50,7 +49,8 @@ export function generateBostonWinterWeather(): Omit<WeatherData, 'id'>[] {
 }
 
 export function getBostonEventsCalendar(): Omit<LocalEvent, 'id'>[] {
-  return [
+  const events: Omit<LocalEvent, 'id'>[] = [
+    // Base Anchor Events
     {
       date: '2026-11-15',
       time: '18:00',
@@ -79,12 +79,48 @@ export function getBostonEventsCalendar(): Omit<LocalEvent, 'id'>[] {
       impact_level: 'high'
     },
     {
+      date: '2026-11-17',
+      time: '18:30',
+      title: 'Soirée Match Celtics vs Raptors & Fan Zone',
+      location: 'TD Garden - Causeway St',
+      category: 'sports',
+      expected_attendance: 19200,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-11-17',
+      time: '15:00',
+      title: 'Marché Artisanal des Créateurs de Tremont',
+      location: 'Boston Common - Tremont St',
+      category: 'market',
+      expected_attendance: 4800,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-11-17',
+      time: '17:00',
+      title: 'Flânerie d\'Hiver & Vitrines Illuminées',
+      location: 'Newbury Street - Back Bay',
+      category: 'leisure',
+      expected_attendance: 3600,
+      impact_level: 'medium'
+    },
+    {
       date: '2026-11-18',
       time: '19:00',
       title: 'Match NHL Bruins vs Canadiens',
       location: 'TD Garden',
       category: 'sports',
       expected_attendance: 18200,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-11-19',
+      time: '17:00',
+      title: 'Festival des Lanternes et Dégustation d\'Érable',
+      location: 'Boston Common',
+      category: 'market',
+      expected_attendance: 5100,
       impact_level: 'high'
     },
     {
@@ -115,6 +151,24 @@ export function getBostonEventsCalendar(): Omit<LocalEvent, 'id'>[] {
       impact_level: 'medium'
     },
     {
+      date: '2026-11-23',
+      time: '16:30',
+      title: 'Marché d\'Antiquités & Brocante de Fête',
+      location: 'Beacon Hill - Charles St',
+      category: 'market',
+      expected_attendance: 3200,
+      impact_level: 'medium'
+    },
+    {
+      date: '2026-11-24',
+      time: '18:00',
+      title: 'Concert Symphonique d\'Hiver en Plein Air',
+      location: 'Faneuil Hall Marketplace',
+      category: 'culture',
+      expected_attendance: 4500,
+      impact_level: 'high'
+    },
+    {
       date: '2026-11-25',
       time: '19:30',
       title: 'Match NBA Celtics vs 76ers',
@@ -122,8 +176,37 @@ export function getBostonEventsCalendar(): Omit<LocalEvent, 'id'>[] {
       category: 'sports',
       expected_attendance: 19500,
       impact_level: 'high'
+    },
+    {
+      date: '2026-11-26',
+      time: '11:00',
+      title: 'Grande Parade de Thanksgiving Boston Common',
+      location: 'Boston Common',
+      category: 'leisure',
+      expected_attendance: 12500,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-11-27',
+      time: '10:00',
+      title: 'Black Friday & Forte Affluence Commerces',
+      location: 'Newbury Street - Back Bay',
+      category: 'market',
+      expected_attendance: 8500,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-11-28',
+      time: '18:30',
+      title: 'Illumination Officielle du Sapin de Faneuil Hall',
+      location: 'Faneuil Hall Marketplace',
+      category: 'market',
+      expected_attendance: 7800,
+      impact_level: 'high'
     }
   ];
+
+  return events;
 }
 
 export function seedAutonomousContext(db: DatabaseSync): void {

@@ -120,27 +120,27 @@
         <div class="hidden md:flex items-center space-x-4 bg-marine-dark/70 px-4 py-1.5 rounded-full border border-white/10 text-xs">
           <div class="flex items-center space-x-1.5 text-pierre">
             <i data-lucide="map-pin" class="w-3.5 h-3.5 text-patine"></i>
-            <span class="font-medium">Boston Common</span>
+            <span id="header-location" class="font-medium">Boston</span>
           </div>
           <span class="text-white/20">|</span>
           <div class="flex items-center space-x-1.5 text-pierre">
             <i data-lucide="cloud-snow" class="w-3.5 h-3.5 text-blue-300"></i>
-            <span>-2°C • Neige légère</span>
+            <span id="header-weather">-2°C • Hiver</span>
           </div>
           <span class="text-white/20">|</span>
           <div class="flex items-center space-x-1.5 text-amber-300">
             <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
-            <span class="font-medium">Celtics vs Knicks (19h30)</span>
+            <span id="header-event" class="font-medium">Événements Boston Live</span>
           </div>
         </div>
 
         <!-- Stand Profile Quick Info -->
         <div class="flex items-center space-x-3">
           <div class="text-right hidden sm:block">
-            <p class="text-xs font-semibold text-pierre">Chalet #14 • Artisan Chocolat</p>
+            <p id="header-merchant-info" class="text-xs font-semibold text-pierre">Mon Commerce</p>
             <p class="text-[11px] text-patine flex items-center justify-end space-x-1">
               <span class="w-2 h-2 rounded-full bg-patine inline-block animate-pulse"></span>
-              <span>Copilote IA Actif</span>
+              <span>Copilote IA Prêt</span>
             </p>
           </div>
           <button onclick="switchTab('profile')" class="w-9 h-9 rounded-full bg-pierre-light/10 border border-pierre/20 text-pierre hover:bg-pierre-light/20 flex items-center justify-center transition" title="Paramètres Exposant">
@@ -371,22 +371,19 @@
     <!-- Conteneur Dashboard Réel pour marchands configurés -->
     <div id="dashboard-root" class="space-y-6">
 
-      <!-- En-tête de page & Contexte LocalPilot -->
+      <!-- En-tête de page & Action IA -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-marine/10">
         <div>
           <h1 id="page-main-title" class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight">Le Brief Opérationnel du Matin</h1>
           <p id="page-main-subtitle" class="text-sm text-marine/70 mt-1">Votre synthèse intelligente croisant la météo de Boston, les événements locaux et vos stocks réels.</p>
         </div>
 
-        <!-- Statut Données Autonomes -->
-        <div class="bg-white p-2.5 rounded-xl border border-marine/10 shadow-sm flex items-center space-x-2.5">
-          <div class="flex items-center space-x-1.5 text-xs font-semibold text-patine uppercase tracking-wider pl-1">
-            <i data-lucide="database" class="w-4 h-4 text-patine"></i>
-            <span>Mode Production Réel</span>
-          </div>
-          <span class="text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-1 text-marine font-medium">
-            Données SQLite & Boston Live
-          </span>
+        <!-- Bouton Génération IA -->
+        <div class="flex items-center gap-3">
+          <button id="btn-generate-ai" onclick="generateDailyBriefWithAI()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brique hover:bg-brique-hover text-white text-xs font-bold shadow-sm transition hover:shadow cursor-pointer">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span id="btn-generate-ai-text">Générer le résumé du jour avec l'IA</span>
+          </button>
         </div>
       </div>
 
@@ -404,15 +401,15 @@
                 <i data-lucide="bot" class="w-3.5 h-3.5"></i>
                 <span>LocalPilot IA • Détection Contextuelle</span>
               </span>
-              <span class="text-xs text-marine/50 font-mono">Généré aujourd'hui à 08h15 • Marché de Boston Common</span>
+              <span id="briefTag" class="text-xs text-marine/50 font-mono">En attente de génération pour aujourd'hui</span>
             </div>
 
             <h2 id="briefHeadline" class="text-xl sm:text-2xl font-serif font-bold text-marine leading-snug">
-              "Affluence forte dès 16h : Anticipez la ruée d'avant-match et la météo glaciale."
+              Aucun brief généré pour aujourd'hui
             </h2>
 
-            <p id="briefText" class="text-sm text-marine/80 leading-relaxed">
-              Bonjour Thomas. La neige fine commence à blanchir le Boston Common. À <strong>-2°C</strong>, les promeneurs cherchent la chaleur : vos boissons chaudes seront en première ligne. Avec le match <strong>Celtics vs Knicks</strong> à guichets fermés ce soir, attendez-vous à un transit piéton important vers le métro Park Street entre <strong>17h et 19h30</strong>.
+            <p id="briefText" class="text-sm text-marine/70 leading-relaxed">
+              Cliquez sur <strong>"Générer le résumé du jour avec l'IA"</strong> ci-dessus pour que votre copilote analyse vos produits en stock, les prévisions météo de Boston et les événements du jour.
             </p>
 
             <!-- 3 Recommandations Précises / Actionnables -->
@@ -422,7 +419,7 @@
                   <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
                   <span>Action Stock</span>
                 </div>
-                <p id="briefActionStock" class="text-xs text-marine font-medium">Préparer <strong>+40% de Chocolat Chaud Épicé</strong>. Rupture estimée à 16h45 sans réapprovisionnement.</p>
+                <p id="briefActionStock" class="text-xs text-marine/70 font-medium">Recommandations de préparation de stock en attente d'analyse.</p>
               </div>
 
               <div class="bg-pierre-light/70 p-3 rounded-lg border border-marine/10">
@@ -430,7 +427,7 @@
                   <i data-lucide="clock" class="w-3.5 h-3.5"></i>
                   <span>Horaires Stand</span>
                 </div>
-                <p id="briefActionHoraires" class="text-xs text-marine font-medium">Prolonger l'ouverture du chalet jusqu'à <strong>20h15</strong> pour capter le flux de sortie de bureau / avant-match.</p>
+                <p id="briefActionHoraires" class="text-xs text-marine/70 font-medium">Horaires normaux recommandés.</p>
               </div>
 
               <div class="bg-pierre-light/70 p-3 rounded-lg border border-marine/10">
@@ -438,7 +435,7 @@
                   <i data-lucide="tag" class="w-3.5 h-3.5"></i>
                   <span>Offre Flash Recommandée</span>
                 </div>
-                <p id="briefActionPromo" class="text-xs text-marine font-medium">Activer le combo <em>"Pack Flocon"</em> (Chocolat chaud + 2 sablés érable) à 11$ au lieu de 14$.</p>
+                <p id="briefActionPromo" class="text-xs text-marine/70 font-medium">Aucune promotion flash active.</p>
               </div>
             </div>
           </div>
@@ -448,14 +445,14 @@
             <div>
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold text-marine uppercase tracking-wider">Post Prêt à l'emploi</span>
-                <span class="w-2 h-2 rounded-full bg-brique"></span>
+                <span id="briefSosDot" class="w-2 h-2 rounded-full bg-marine/30"></span>
               </div>
-              <p class="text-xs text-marine/70 mb-3">Le copilote a préparé un post Instagram basé sur ce brief pour attirer les spectateurs du match.</p>
-              <div class="bg-white p-2.5 rounded-lg border border-marine/10 text-[11px] text-marine/80 italic line-clamp-3 mb-3">
-                "❄️ Neige sur Boston ! Réchauffez-vous au Chalet #14 avec notre chocolat chaud épicé avant d'aller encourager les Celtics..."
+              <p class="text-xs text-marine/70 mb-3">Le copilote prépare un post Instagram adapté à la météo et aux événements dès la génération du brief.</p>
+              <div id="briefSosPreview" class="bg-white p-2.5 rounded-lg border border-marine/10 text-[11px] text-marine/60 italic line-clamp-3 mb-3">
+                Le post Instagram personnalisé sera rédigé lors de la génération du brief...
               </div>
             </div>
-            <button onclick="switchTab('sos')" class="w-full bg-brique hover:bg-brique-hover text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center space-x-2 transition shadow-sm">
+            <button onclick="switchTab('sos')" class="w-full bg-brique hover:bg-brique-hover text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center space-x-2 transition shadow-sm cursor-pointer">
               <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
               <span>Voir le SOS Marketing</span>
             </button>
@@ -476,12 +473,12 @@
             </div>
           </div>
           <div class="flex items-baseline space-x-2">
-            <span id="kpiRevenue" class="text-2xl font-bold font-serif text-marine">$1,480</span>
-            <span id="kpiBadge" class="text-xs font-semibold text-patine bg-patine-light px-2 py-0.5 rounded-full">+32% vs samedi std</span>
+            <span id="kpiRevenue" class="text-2xl font-bold font-serif text-marine">$0</span>
+            <span id="kpiBadge" class="text-xs font-semibold text-marine/60 bg-pierre-dark/40 px-2 py-0.5 rounded-full">En attente</span>
           </div>
           <p class="text-[11px] text-marine/60 mt-2 flex items-center space-x-1">
-            <i data-lucide="info" class="w-3 h-3 text-marine/40"></i>
-            <span>Boosté par l'effet grand froid + match</span>
+            <i data-lucide="info" class="w-3.5 h-3.5 text-marine/40"></i>
+            <span id="kpiRevenueSub">Calculé sur vos produits et affluence</span>
           </p>
         </div>
 
@@ -494,30 +491,30 @@
             </div>
           </div>
           <div class="flex items-baseline space-x-2">
-            <span id="kpiFootfall" class="text-2xl font-bold font-serif text-marine">~4,200</span>
-            <span class="text-xs font-semibold text-marine bg-marine/10 px-2 py-0.5 rounded-full">Heure de pointe 17h</span>
+            <span id="kpiFootfall" class="text-2xl font-bold font-serif text-marine">—</span>
+            <span id="kpiFootfallBadge" class="text-xs font-semibold text-marine/60 bg-pierre-dark/40 px-2 py-0.5 rounded-full">En attente</span>
           </div>
-          <p class="text-[11px] text-marine/60 mt-2">Axe Boston Common ➔ Park St Station</p>
+          <p id="kpiFootfallSub" class="text-[11px] text-marine/60 mt-2">Basé sur le calendrier des événements</p>
         </div>
 
-        <!-- KPI 3 : Produit Vedette & Risque Rupture -->
+        <!-- KPI 3 : Produit Vedette & Risque Rupture (100% Réel BDD) -->
         <div class="glass-card p-5">
           <div class="flex items-center justify-between text-marine/60 text-xs font-medium mb-2">
             <span>Alerte Stock Phare</span>
-            <div class="w-7 h-7 rounded-full bg-brique-light text-brique flex items-center justify-center">
+            <div id="kpiStockIconBg" class="w-7 h-7 rounded-full bg-marine/10 text-marine flex items-center justify-center">
               <i data-lucide="package" class="w-4 h-4"></i>
             </div>
           </div>
           <div class="flex items-baseline space-x-2">
-            <span class="text-lg font-bold text-brique">Chocolat Épicé</span>
+            <span id="kpiStockName" class="text-lg font-bold text-marine">Chargement...</span>
           </div>
-          <p class="text-[11px] text-brique font-medium mt-1">35 doses restantes (Seuil alerte: 40)</p>
+          <p id="kpiStockDetail" class="text-[11px] text-marine/60 font-medium mt-1">Vérification de la base de données...</p>
           <div class="w-full bg-pierre-dark h-1.5 rounded-full mt-2 overflow-hidden">
-            <div class="bg-brique h-full rounded-full" style="width: 28%"></div>
+            <div id="kpiStockBar" class="bg-patine h-full rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
         </div>
 
-        <!-- KPI 4 : Indice Météo Conso -->
+        <!-- KPI 4 : Indice Météo Conso (100% Réel BDD) -->
         <div class="glass-card p-5">
           <div class="flex items-center justify-between text-marine/60 text-xs font-medium mb-2">
             <span>Indice Confort Météo</span>
@@ -526,10 +523,10 @@
             </div>
           </div>
           <div class="flex items-baseline space-x-2">
-            <span class="text-2xl font-bold font-serif text-marine">-2°C</span>
-            <span class="text-xs font-medium text-blue-800 bg-blue-50 px-2 py-0.5 rounded-full">Ressenti -6°C</span>
+            <span id="kpiWeatherTemp" class="text-2xl font-bold font-serif text-marine">-2°C</span>
+            <span id="kpiWeatherFeels" class="text-xs font-medium text-blue-800 bg-blue-50 px-2 py-0.5 rounded-full">Ressenti -6°C</span>
           </div>
-          <p class="text-[11px] text-patine font-semibold mt-2">Propice à +65% de boissons chaudes</p>
+          <p id="kpiWeatherAdvice" class="text-[11px] text-patine font-semibold mt-2">Chargement météo Boston...</p>
         </div>
 
       </div>
@@ -555,48 +552,51 @@
 
         <!-- SVG Chart Visualization -->
         <div class="pt-6">
-          <div class="relative h-48 w-full">
-            <svg class="w-full h-full overflow-visible" viewBox="0 0 800 160" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#B5412F" stop-opacity="0.25"></stop>
-                  <stop offset="100%" stop-color="#B5412F" stop-opacity="0.0"></stop>
-                </linearGradient>
-              </defs>
-
-              <!-- Lignes horizontales repères -->
-              <line x1="0" y1="40" x2="800" y2="40" stroke="#14213D" stroke-opacity="0.06" stroke-dasharray="4"></line>
-              <line x1="0" y1="80" x2="800" y2="80" stroke="#14213D" stroke-opacity="0.06" stroke-dasharray="4"></line>
-              <line x1="0" y1="120" x2="800" y2="120" stroke="#14213D" stroke-opacity="0.06" stroke-dasharray="4"></line>
-
-              <!-- Courbe grise historique référence -->
-              <path d="M 0,130 Q 150,110 300,95 T 500,75 T 650,90 T 800,120" fill="none" stroke="#14213D" stroke-width="2" stroke-opacity="0.25" stroke-dasharray="3"></path>
-
-              <!-- Zone sous la courbe prévisionnelle -->
-              <path d="M 0,140 Q 150,125 300,90 T 500,45 T 650,20 T 800,95 L 800,160 L 0,160 Z" fill="url(#chartGradient)"></path>
-
-              <!-- Courbe rouge brique prévisionnelle LocalPilot -->
-              <path d="M 0,140 Q 150,125 300,90 T 500,45 T 650,20 T 800,95" fill="none" stroke="#B5412F" stroke-width="3"></path>
-
-              <!-- Point d'alerte pic de vente -->
-              <circle cx="650" cy="20" r="5" fill="#B5412F"></circle>
-              <circle cx="650" cy="20" r="9" fill="#B5412F" fill-opacity="0.3"></circle>
-            </svg>
-
-            <!-- Marqueur Pic -->
-            <div class="absolute top-0 right-[15%] -translate-y-2 translate-x-1/2 bg-marine text-white px-2.5 py-1 rounded-md text-[11px] font-semibold shadow-md border border-white/20">
-              🔥 Pic attendu : 17h30-19h (Flux Celtics)
-            </div>
+          <div id="chartPendingState" class="py-12 text-center text-marine/50">
+            <i data-lucide="line-chart" class="w-10 h-10 mx-auto text-marine/30 mb-2"></i>
+            <p class="text-xs font-medium">La courbe horaire 10h-20h sera calculée et tracée dès que vous cliquerez sur "Générer le résumé du jour avec l'IA".</p>
           </div>
 
-          <!-- Axe X Horaires -->
-          <div class="flex justify-between text-[11px] text-marine/50 font-mono mt-4 pt-2 border-t border-marine/10">
-            <span>10h00 (Ouverture)</span>
-            <span>12h00</span>
-            <span>14h00</span>
-            <span>16h00 (Début froid)</span>
-            <span class="font-bold text-brique">18h00 (Pic match)</span>
-            <span>20h00 (Fermeture)</span>
+          <div id="chartActiveState" class="hidden">
+            <div class="relative h-48 w-full">
+              <svg id="hourlySvgChart" class="w-full h-full overflow-visible" viewBox="0 0 800 160" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#B5412F" stop-opacity="0.25"></stop>
+                    <stop offset="100%" stop-color="#B5412F" stop-opacity="0.0"></stop>
+                  </linearGradient>
+                </defs>
+
+                <!-- Lignes horizontales repères -->
+                <line x1="0" y1="40" x2="800" y2="40" stroke="#14213D" stroke-opacity="0.06" stroke-dasharray="4"></line>
+                <line x1="0" y1="80" x2="800" y2="80" stroke="#14213D" stroke-opacity="0.06" stroke-dasharray="4"></line>
+                <line x1="0" y1="120" x2="800" y2="120" stroke="#14213D" stroke-opacity="0.06" stroke-dasharray="4"></line>
+
+                <!-- Zone sous la courbe prévisionnelle -->
+                <path id="svgAreaPath" d="M 0,140 Q 150,125 300,90 T 500,45 T 650,20 T 800,95 L 800,160 L 0,160 Z" fill="url(#chartGradient)"></path>
+
+                <!-- Courbe rouge brique prévisionnelle LocalPilot -->
+                <path id="svgLinePath" d="M 0,140 Q 150,125 300,90 T 500,45 T 650,20 T 800,95" fill="none" stroke="#B5412F" stroke-width="3"></path>
+
+                <!-- Points horaires -->
+                <g id="svgPointsGroup"></g>
+              </svg>
+
+              <!-- Marqueur Pic -->
+              <div id="chartPeakBadge" class="absolute top-0 right-[15%] -translate-y-2 translate-x-1/2 bg-marine text-white px-2.5 py-1 rounded-md text-[11px] font-semibold shadow-md border border-white/20 hidden">
+                🔥 Pic estimé
+              </div>
+            </div>
+
+            <!-- Axe X Horaires -->
+            <div id="hourlyLabelsContainer" class="flex justify-between text-[11px] text-marine/50 font-mono mt-4 pt-2 border-t border-marine/10">
+              <span>10h00 (Ouverture)</span>
+              <span>12h00</span>
+              <span>14h00</span>
+              <span>16h00</span>
+              <span>18h00</span>
+              <span>20h00 (Fermeture)</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1635,6 +1635,7 @@
       }).join('');
 
       lucide.createIcons();
+      updateStockAlertWidget(products);
     }
 
     function filterProducts(filterType) {
@@ -1661,6 +1662,7 @@
     function openProductModal() {
       document.getElementById('productModal').classList.remove('hidden');
       lucide.createIcons();
+      updateStockAlertWidget(products);
     }
 
     function closeProductModal() {
@@ -1837,38 +1839,203 @@
       }
     });
 
+    // Mise à jour dynamique du widget d'alerte de stock (100% réel depuis SQLite)
+    function updateStockAlertWidget(productList) {
+      const nameEl = document.getElementById('kpiStockName');
+      const detailEl = document.getElementById('kpiStockDetail');
+      const barEl = document.getElementById('kpiStockBar');
+      const iconBgEl = document.getElementById('kpiStockIconBg');
+
+      if (!nameEl || !detailEl || !barEl) return;
+
+      if (!productList || productList.length === 0) {
+        nameEl.textContent = "Aucun produit";
+        nameEl.className = "text-lg font-bold text-marine/50";
+        detailEl.textContent = "Catalogue vide (ajoutez des produits)";
+        barEl.style.width = "0%";
+        barEl.className = "bg-marine/30 h-full rounded-full";
+        if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-marine/10 text-marine/40 flex items-center justify-center";
+        return;
+      }
+
+      // Filtrer les produits en alerte (stock <= seuil OU périssable avec DLUO <= 3 jours)
+      const alertItems = productList.filter(p => {
+        const isLow = (p.stock || 0) <= (p.threshold || 10);
+        const isExpiring = p.perishable && p.daysLeft !== null && p.daysLeft <= 3;
+        return isLow || isExpiring;
+      });
+
+      if (alertItems.length === 0) {
+        // Tous les stocks sont au-dessus des seuils
+        nameEl.textContent = "Stocks optimaux";
+        nameEl.className = "text-lg font-bold text-patine";
+        detailEl.textContent = `Tous vos ${productList.length} produits sont au-dessus des seuils`;
+        barEl.style.width = "100%";
+        barEl.className = "bg-patine h-full rounded-full";
+        if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-patine-light text-patine flex items-center justify-center";
+        return;
+      }
+
+      // Sélectionner le produit le plus critique
+      const crit = alertItems.sort((a, b) => {
+        const ratioA = (a.stock || 0) / (a.threshold || 10);
+        const ratioB = (b.stock || 0) / (b.threshold || 10);
+        return ratioA - ratioB;
+      })[0];
+
+      nameEl.textContent = crit.name;
+      nameEl.className = "text-lg font-bold text-brique";
+      const thresholdVal = crit.threshold || 10;
+      const pct = Math.min(100, Math.max(10, Math.round(((crit.stock || 0) / thresholdVal) * 100)));
+      const expiryText = crit.expiryDate ? ` · DLUO: ${crit.expiryDate}` : '';
+      detailEl.textContent = `${crit.stock} doses restantes (Seuil: ${thresholdVal})${expiryText}`;
+      barEl.style.width = `${pct}%`;
+      barEl.className = "bg-brique h-full rounded-full";
+      if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-brique-light text-brique flex items-center justify-center";
+    }
+
+    // Déclenchement de la génération IA du brief et des prévisions
+    async function generateDailyBriefWithAI() {
+      const btn = document.getElementById('btn-generate-ai');
+      const btnText = document.getElementById('btn-generate-ai-text');
+      
+      if (!products || products.length === 0) {
+        showToast("Catalogue Vide", "Veuillez ajouter au moins un produit dans l'onglet 'Catalogue & Stocks' pour calculer vos prévisions.");
+        switchTab('products');
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      if (btnText) btnText.textContent = "Analyse IA en cours...";
+
+      try {
+        const res = await fetch('/api/copilot/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date: '2026-11-17' })
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          showToast("Erreur IA", data.message || data.error || "Impossible de générer le brief.");
+          return;
+        }
+
+        // 1. Mettre à jour le Brief Matinal
+        document.getElementById('briefHeadline').textContent = `"${data.brief.headline}"`;
+        document.getElementById('briefText').innerHTML = data.brief.text;
+        document.getElementById('briefTag').textContent = `Généré à ${data.brief.generated_at} • ${data.merchant?.location || 'Boston'}`;
+        document.getElementById('briefActionStock').innerHTML = data.brief.actions.stock;
+        document.getElementById('briefActionHoraires').innerHTML = data.brief.actions.hours;
+        document.getElementById('briefActionPromo').innerHTML = data.brief.actions.promotion;
+
+        // 2. Mettre à jour l'aperçu SOS Marketing
+        if (data.sos) {
+          document.getElementById('briefSosPreview').textContent = data.sos.caption;
+          document.getElementById('briefSosDot').className = "w-2 h-2 rounded-full bg-brique animate-pulse";
+          const igCaption = document.getElementById('instagramCaption');
+          if (igCaption) igCaption.textContent = data.sos.caption;
+        }
+
+        // 3. Mettre à jour les KPIs
+        document.getElementById('kpiRevenue').textContent = `$${Number(data.forecast.projected_revenue).toLocaleString()}`;
+        document.getElementById('kpiBadge').textContent = `${data.forecast.boost_percentage >= 0 ? '+' : ''}${data.forecast.boost_percentage}% impact`;
+        document.getElementById('kpiBadge').className = "text-xs font-semibold text-patine bg-patine-light px-2 py-0.5 rounded-full";
+        document.getElementById('kpiFootfall').textContent = `~${Number(data.forecast.pedestrian_footfall).toLocaleString()}`;
+        document.getElementById('kpiFootfallBadge').textContent = "Affluence forte";
+        document.getElementById('kpiFootfallBadge').className = "text-xs font-semibold text-marine bg-marine/10 px-2 py-0.5 rounded-full";
+
+        // 4. Mettre à jour la courbe horaire SVG
+        renderHourlyChart(data.forecast.hourly_curve);
+
+        showToast("Brief Généré !", "Votre copilote a synchronisé votre catalogue avec la météo et les événements de Boston.");
+      } catch (err) {
+        console.error('Erreur génération brief IA:', err);
+        showToast("Erreur", "Erreur réseau lors de la communication avec le serveur IA.");
+      } finally {
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.textContent = "Actualiser avec l'IA";
+      }
+    }
+
+    function renderHourlyChart(hourlyCurve) {
+      if (!Array.isArray(hourlyCurve) || hourlyCurve.length === 0) return;
+
+      document.getElementById('chartPendingState').classList.add('hidden');
+      document.getElementById('chartActiveState').classList.remove('hidden');
+
+      const maxRev = Math.max(...hourlyCurve.map(h => h.projected_revenue), 100);
+      const points = hourlyCurve.map((h, i) => {
+        const x = Math.round((i / (hourlyCurve.length - 1)) * 800);
+        const y = Math.round(140 - ((h.projected_revenue / maxRev) * 110));
+        return { x, y, hour: h.hour, rev: h.projected_revenue, isPeak: h.is_peak };
+      });
+
+      // Construct SVG path
+      const pathD = points.reduce((acc, p, i) => {
+        return i === 0 ? `M ${p.x},${p.y}` : `${acc} L ${p.x},${p.y}`;
+      }, '');
+      const areaD = `${pathD} L 800,160 L 0,160 Z`;
+
+      document.getElementById('svgLinePath').setAttribute('d', pathD);
+      document.getElementById('svgAreaPath').setAttribute('d', areaD);
+
+      // Points Group
+      const ptsGroup = document.getElementById('svgPointsGroup');
+      ptsGroup.innerHTML = points.map(p => `
+        <circle cx="${p.x}" cy="${p.y}" r="${p.isPeak ? 6 : 4}" fill="#B5412F" stroke="#FFFFFF" stroke-width="2"></circle>
+        ${p.isPeak ? `<circle cx="${p.x}" cy="${p.y}" r="10" fill="#B5412F" fill-opacity="0.25"></circle>` : ''}
+      `).join('');
+
+      // Labels X
+      const labelsContainer = document.getElementById('hourlyLabelsContainer');
+      labelsContainer.innerHTML = points.map(p => `
+        <span class="${p.isPeak ? 'font-bold text-brique' : ''}">
+          ${p.hour}h00 ($${p.rev})
+        </span>
+      `).join('');
+
+      const peakBadge = document.getElementById('chartPeakBadge');
+      const peakPoint = points.find(p => p.isPeak);
+      if (peakPoint && peakBadge) {
+        peakBadge.classList.remove('hidden');
+        peakBadge.textContent = `🔥 Pic : ${peakPoint.hour}h00 ($${peakPoint.rev})`;
+      }
+    }
+
     async function checkOnboardingStatusAndRoute() {
       try {
         const res = await fetch('/api/onboarding/status');
         const data = await res.json();
         const onboardingRoot = document.getElementById('onboarding-root');
         const dashboardRoot = document.getElementById('dashboard-root');
-        const navBar = document.querySelector('header nav');
 
+        // Les onglets restent TOUJOURS visibles
         if (!data.completed) {
-          onboardingRoot.classList.remove('hidden');
-          dashboardRoot.classList.add('hidden');
-          if (navBar) navBar.classList.add('hidden');
+          // Afficher le bandeau invitant à l'onboarding sur le dashboard
+          onboardingRoot.classList.add('hidden');
+          dashboardRoot.classList.remove('hidden');
+          const headerInfo = document.getElementById('header-merchant-info');
+          if (headerInfo) headerInfo.textContent = "Commerce Non Configuré";
         } else {
           onboardingRoot.classList.add('hidden');
           dashboardRoot.classList.remove('hidden');
-          if (navBar) navBar.classList.remove('hidden');
-
           if (data.merchant) {
             applyMerchantData(data.merchant);
           }
-          await loadLiveProductsAndContext();
         }
+
+        await loadLiveProductsAndContext();
       } catch (err) {
-        console.warn('Erreur de vérification du statut d\'onboarding:', err);
+        console.warn('Erreur vérification statut:', err);
       }
     }
 
     function applyMerchantData(m) {
-      const standInfo = document.querySelector('header .text-right p:first-child');
+      const standInfo = document.getElementById('header-merchant-info');
       if (standInfo) standInfo.textContent = `${m.name} • ${m.activity_type}`;
       
-      const locPill = document.querySelector('header .bg-marine-dark\\/70 span:nth-child(2)');
+      const locPill = document.getElementById('header-location');
       if (locPill) locPill.textContent = m.location;
     }
 
@@ -1878,9 +2045,10 @@
           fetch('/api/products'),
           fetch('/api/context')
         ]);
+
         if (prodRes.ok) {
           const liveProducts = await prodRes.json();
-          if (Array.isArray(liveProducts) && liveProducts.length > 0) {
+          if (Array.isArray(liveProducts)) {
             products = liveProducts.map(p => ({
               id: p.id,
               name: p.name,
@@ -1895,6 +2063,27 @@
               sensitivity: p.sensitivity || 'Neutre'
             }));
             renderProducts();
+            updateStockAlertWidget(products);
+          }
+        }
+
+        if (ctxRes.ok) {
+          const ctxData = await ctxRes.json();
+          if (ctxData.weather && ctxData.weather.length > 0) {
+            const todayWeather = ctxData.weather[0];
+            const tempStr = `${todayWeather.temperature_c > 0 ? `+${todayWeather.temperature_c}` : todayWeather.temperature_c}°C`;
+            const feelsStr = `Ressenti ${todayWeather.feels_like_c > 0 ? `+${todayWeather.feels_like_c}` : todayWeather.feels_like_c}°C`;
+            
+            document.getElementById('kpiWeatherTemp').textContent = tempStr;
+            document.getElementById('kpiWeatherFeels').textContent = feelsStr;
+            document.getElementById('kpiWeatherAdvice').textContent = todayWeather.description || "Conditions hivernales";
+            document.getElementById('header-weather').textContent = `${tempStr} • ${todayWeather.condition}`;
+          }
+
+          if (ctxData.events && ctxData.events.length > 0) {
+            const topEvent = ctxData.events[0];
+            document.getElementById('header-event').textContent = `${topEvent.title} (${topEvent.time})`;
+            document.getElementById('kpiFootfallSub').textContent = `${topEvent.title} à ${topEvent.location}`;
           }
         }
       } catch (err) {

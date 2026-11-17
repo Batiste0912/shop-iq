@@ -9,6 +9,7 @@ import { handleProductsRoutes } from './routes/products.ts';
 import { handleSalesRoutes } from './routes/sales.ts';
 import { handleContextRoutes } from './routes/context.ts';
 import { handleOnboardingRoutes } from './routes/onboarding.ts';
+import { handleCopilotRoutes } from './routes/copilot.ts';
 
 export function createServer(dbOrPath?: string | DatabaseSync): http.Server {
   let db: DatabaseSync;
@@ -65,6 +66,7 @@ export function createServer(dbOrPath?: string | DatabaseSync): http.Server {
 
     // API Routes dispatching
     if (handleOnboardingRoutes(req, res, db, parsedUrl, body)) return;
+    if (handleCopilotRoutes(req, res, db, parsedUrl, body)) return;
     if (handleProductsRoutes(req, res, db, parsedUrl, body)) return;
     if (handleSalesRoutes(req, res, db, parsedUrl, body)) return;
     if (handleContextRoutes(req, res, db, parsedUrl)) return;

@@ -4,6 +4,7 @@ import { seedDatabase } from '../db/seed.ts';
 import { getStandInventory, getCriticalPerishables } from './tools/inventoryTools.ts';
 import { getBostonWeatherTool, getBostonEventsTool } from './tools/contextTools.ts';
 import { getSalesBaselineTool } from './tools/salesTools.ts';
+import { getMerchant } from '../db/repositories.ts';
 
 export interface MCPToolDefinition {
   name: string;
@@ -85,6 +86,14 @@ export class MCPServer {
             day_of_week: { type: 'number', description: 'Jour de la semaine (0 = Dimanche, 6 = Samedi)', default: 6 }
           }
         }
+      },
+      {
+        name: 'get_merchant_profile',
+        description: 'Consulte l\'identité et la configuration du stand exposant (nom, adresse Boston, catégorie d\'activité, compte Instagram).',
+        inputSchema: {
+          type: 'object',
+          properties: {}
+        }
       }
     ];
   }
@@ -92,6 +101,11 @@ export class MCPServer {
   public async executeTool(name: string, args: Record<string, any> = {}): Promise<{ success: boolean; data?: any; error?: string }> {
     try {
       switch (name) {
+        case 'get_merchant_profile': {
+          const merchant = getMerchant(this.db);
+          return { success: true, data: merchant || { message: 'Aucun profil de stand configuré pour le moment' } };
+        }
+
         case 'get_stand_inventory':
           return { success: true, data: getStandInventory(this.db) };
 

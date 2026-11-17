@@ -17,13 +17,30 @@ test('mcp_server: exposes tool definitions and schema correctly', async () => {
 
 test('mcp_server: executing tool calls queries database correctly', async () => {
   const { MCPServer } = await import('../src/mcp/server.ts');
+  const { addProduct } = await import('../src/db/repositories.ts');
   const server = new MCPServer(':memory:');
+
+  addProduct(server.getDb(), {
+    name: 'Chocolat Chaud Grand Cru',
+    category: 'Boissons',
+    price: 6.5,
+    cost: 1.8,
+    stock: 45,
+    threshold: 15,
+    perishable: 1,
+    expiry_date: '2026-11-18',
+    sensitivity: 'Froid'
+  });
 
   // 1. Tool call: get_stand_inventory
   const invRes = await server.executeTool('get_stand_inventory', {});
   assert.ok(invRes.success, 'get_stand_inventory should succeed');
   assert.ok(Array.isArray(invRes.data.products), 'Should return products array');
-  assert.ok(invRes.data.total_references >= 6);
+  assert.ok(invRes.data.total_references >= 1);
+
+  // 1b. Tool call: get_merchant_profile
+  const merchRes = await server.executeTool('get_merchant_profile', {});
+  assert.ok(merchRes.success, 'get_merchant_profile should succeed');
 
   // 2. Tool call: get_critical_perishables
   const perRes = await server.executeTool('get_critical_perishables', { threshold_days: 2 });

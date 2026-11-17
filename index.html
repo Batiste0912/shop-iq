@@ -1187,45 +1187,49 @@
         <div>
           <h1 class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight flex items-center gap-2.5">
             <i data-lucide="bot-message-square" class="w-7 h-7 text-brique"></i>
-            <span>Copilote IA Conversationnel</span>
+            <span>Copilote IA Conversationnel (Gemini & MCP)</span>
           </h1>
-          <p class="text-sm text-marine/70 mt-1">Interrogez votre assistant Gemini connecté à vos outils MCP (stocks réels, DLUO, météo Boston et calendrier TD Garden).</p>
+          <p class="text-sm text-marine/70 mt-1">Véritable IA conversationnelle : posez n'importe quelle question et bénéficiez de vos outils MCP Boston en direct.</p>
         </div>
 
         <!-- Badges & Action Clé API -->
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-marine-light/10 text-marine border border-marine/20">
             <i data-lucide="cpu" class="w-3.5 h-3.5 text-patine"></i>
-            <span>Serveur MCP : 6 outils actifs</span>
+            <span>6 Outils MCP Actifs</span>
           </span>
 
           <button type="button" onclick="toggleApiKeyModal()" id="btn-api-key-status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-pierre-light border border-marine/20 text-marine hover:bg-white hover:border-brique transition cursor-pointer">
             <i data-lucide="key" class="w-3.5 h-3.5 text-brique"></i>
-            <span id="apiKeyBadgeText">Clé Gemini (Configurer)</span>
+            <span id="apiKeyBadgeText">Clé IA (Vérification...)</span>
           </button>
         </div>
       </div>
 
       <!-- Carte Modale / Panneau Config Clé API (dépliable) -->
-      <div id="apiKeyPanel" class="glass-card p-4 rounded-xl border border-brique/20 bg-amber-50/50 hidden">
+      <div id="apiKeyPanel" class="glass-card p-4 rounded-xl border border-brique/30 bg-white shadow-card hidden">
         <div class="flex items-start justify-between gap-4">
-          <div class="space-y-1 flex-1">
-            <p class="text-xs font-bold text-marine flex items-center gap-1.5">
-              <i data-lucide="sparkles" class="w-4 h-4 text-brique"></i>
-              <span>Jeton d'authentification Google Gemini</span>
+          <div class="space-y-2 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-brique animate-pulse"></span>
+              <p class="text-xs font-bold text-marine uppercase tracking-wider">Connexion au Moteur d'Intelligence Artificielle</p>
+            </div>
+            <p class="text-xs text-marine/80 leading-relaxed">
+              Pour dialoguer avec une véritable IA capable de répondre à <strong>absolument n'importe quelle question</strong> (générale, technique, commerciale) et d'appeler en direct vos outils MCP, renseignez votre clé Google Gemini (ou OpenAI / Groq).
             </p>
-            <p class="text-[11px] text-marine/70">
-              Saisissez votre clé API Gemini (Google AI Studio). Elle sera utilisée pour alimenter le modèle <strong>gemini-2.5-flash</strong> avec vos outils MCP. Sans clé, l'IA bascule sur le moteur MCP autonome.
-            </p>
-            <div class="flex flex-col sm:flex-row items-center gap-2 pt-2">
-              <input type="password" id="userGeminiApiKey" placeholder="AIzaSy..." class="w-full sm:w-96 text-xs bg-white border border-marine/20 rounded-lg px-3 py-2 text-marine font-mono focus:ring-2 focus:ring-brique focus:outline-none">
-              <button type="button" onclick="saveUserApiKey()" class="w-full sm:w-auto px-4 py-2 bg-brique hover:bg-brique-hover text-white text-xs font-semibold rounded-lg transition cursor-pointer">
-                Enregistrer la clé
+            <div class="flex flex-col sm:flex-row items-center gap-2 pt-1">
+              <input type="password" id="userGeminiApiKey" placeholder="Collez votre clé API (ex: AIzaSy... ou sk-...)" class="w-full sm:w-96 text-xs bg-white border border-marine/20 rounded-lg px-3 py-2 text-marine font-mono focus:ring-2 focus:ring-brique focus:outline-none">
+              <button type="button" onclick="saveUserApiKey()" class="w-full sm:w-auto px-4 py-2 bg-brique hover:bg-brique-hover text-white text-xs font-semibold rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                <span>Enregistrer & Activer</span>
               </button>
               <button type="button" onclick="clearUserApiKey()" class="w-full sm:w-auto px-3 py-2 bg-pierre text-marine/70 hover:text-marine text-xs font-medium rounded-lg transition cursor-pointer">
                 Effacer
               </button>
             </div>
+            <p class="text-[11px] text-marine/60 pt-0.5">
+              💡 Clé 100% gratuite disponible en 30 secondes sur <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-brique underline font-semibold">Google AI Studio</a>. Vous pouvez également la définir dans le fichier <code class="bg-pierre-dark/40 px-1 py-0.5 rounded font-mono text-[10px]">.env</code> (<code class="font-mono text-[10px]">GEMINI_API_KEY=...</code>).
+            </p>
           </div>
           <button type="button" onclick="toggleApiKeyModal()" class="text-marine/40 hover:text-marine p-1 cursor-pointer">
             <i data-lucide="x" class="w-4 h-4"></i>
@@ -1247,7 +1251,7 @@
             </div>
             <div>
               <p class="text-xs font-bold text-marine leading-none">Copilote LocalPilot • Boston</p>
-              <p id="chatModelIndicator" class="text-[10px] text-marine/60 mt-0.5">Gemini 2.5 Flash + MCP Protocol</p>
+              <p id="chatModelIndicator" class="text-[10px] text-marine/60 mt-0.5">Gemini 2.0 Flash + 6 Outils MCP</p>
             </div>
           </div>
 
@@ -2197,48 +2201,79 @@
       }
     }
 
-    function saveUserApiKey() {
+    async function saveUserApiKey() {
       const input = document.getElementById('userGeminiApiKey');
       const val = input ? input.value.trim() : '';
       if (!val) {
-        showToast("Clé requise", "Veuillez renseigner votre clé API Gemini.");
+        showToast("Clé requise", "Veuillez renseigner votre clé API Gemini ou OpenAI.");
         return;
       }
       localStorage.setItem('gemini_api_key', val);
-      showToast("Clé Gemini Enregistrée", "Votre clé alimentera le modèle Gemini 2.5 Flash avec vos outils MCP.");
+
+      // Enregistrer également sur le serveur
+      try {
+        await fetch('/api/chat/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKey: val })
+        });
+      } catch (e) {
+        console.warn('Impossible de sauvegarder sur le serveur:', e);
+      }
+
+      showToast("Clé IA Enregistrée", "Véritable IA Gemini 2.0 Flash activée avec vos outils MCP.");
       toggleApiKeyModal();
-      checkChatApiKeyStatus();
+      await checkChatApiKeyStatus();
     }
 
-    function clearUserApiKey() {
+    async function clearUserApiKey() {
       localStorage.removeItem('gemini_api_key');
       const input = document.getElementById('userGeminiApiKey');
       if (input) input.value = '';
-      showToast("Clé Effacée", "L'IA bascule sur le moteur MCP autonome.");
+
+      try {
+        await fetch('/api/chat/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apiKey: '' })
+        });
+      } catch {}
+
+      showToast("Clé Effacée", "La clé a été retirée.");
       toggleApiKeyModal();
-      checkChatApiKeyStatus();
+      await checkChatApiKeyStatus();
     }
 
     async function checkChatApiKeyStatus() {
       const badgeText = document.getElementById('apiKeyBadgeText');
       const modelIndicator = document.getElementById('chatModelIndicator');
+      const btnStatus = document.getElementById('btn-api-key-status');
       const userKey = getUserApiKey();
 
       try {
         const res = await fetch('/api/chat/status');
         const data = await res.json();
-        if (userKey) {
-          if (badgeText) badgeText.textContent = "Clé Gemini (Utilisateur active)";
-          if (modelIndicator) modelIndicator.textContent = "Gemini 2.5 Flash (Clé client) + MCP Protocol";
-        } else if (data.hasServerApiKey) {
-          if (badgeText) badgeText.textContent = "Clé Gemini (.env Serveur)";
-          if (modelIndicator) modelIndicator.textContent = "Gemini 2.5 Flash (Serveur) + MCP Protocol";
+        const hasKey = userKey || data.hasServerApiKey;
+
+        if (hasKey) {
+          if (badgeText) badgeText.textContent = "🟢 IA Active (Gemini & MCP)";
+          if (btnStatus) {
+            btnStatus.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition cursor-pointer";
+          }
+          if (modelIndicator) {
+            modelIndicator.textContent = "Gemini 2.0 Flash (En direct) + 6 Outils MCP";
+          }
         } else {
-          if (badgeText) badgeText.textContent = "Clé Gemini (Configurer)";
-          if (modelIndicator) modelIndicator.textContent = "Moteur Copilote MCP Autonome (Données réelles)";
+          if (badgeText) badgeText.textContent = "🔴 Clé IA Requise";
+          if (btnStatus) {
+            btnStatus.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brique-light text-brique border border-brique/30 hover:bg-brique/10 transition cursor-pointer animate-pulse";
+          }
+          if (modelIndicator) {
+            modelIndicator.textContent = "Configuration clé API requise";
+          }
         }
       } catch {
-        if (badgeText) badgeText.textContent = userKey ? "Clé Gemini (Client)" : "Clé Gemini (Configurer)";
+        if (badgeText) badgeText.textContent = userKey ? "🟢 IA Active" : "🔴 Clé IA Requise";
       }
     }
 
@@ -2269,12 +2304,12 @@
             </div>
             <div class="space-y-2">
               <div class="p-4 rounded-2xl rounded-tl-sm bg-white border border-marine/10 shadow-xs text-xs text-marine leading-relaxed">
-                <p class="font-bold text-sm text-marine mb-1">Bonjour ! Je suis votre copilote LocalPilot.</p>
+                <p class="font-bold text-sm text-marine mb-1">Bonjour ! Je suis votre véritable assistant IA Gemini.</p>
                 <p>
-                  Grâce au serveur MCP connecté en direct à votre base SQLite, je connais en temps réel l'état de vos stocks, les dates de péremption, la météo de Boston et les événements au TD Garden.
+                  Je suis un grand modèle de langage capable de répondre à <strong>absolument n'importe quelle question</strong> (générale, technique, commerciale, créative) tout en interrogeant vos outils MCP locaux en temps réel (stocks, DLUO, météo Boston, événements TD Garden).
                 </p>
                 <p class="mt-2 text-marine/70">
-                  Posez-moi n'importe quelle question sur vos opérations ou utilisez les suggestions ci-dessous !
+                  Posez-moi une question libre ou essayez une suggestion ci-dessous :
                 </p>
               </div>
 
@@ -2308,6 +2343,8 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
 
+      escaped = escaped.replace(/```([\s\S]*?)```/g, '<pre class="bg-marine text-pierre-light p-3 rounded-lg overflow-x-auto my-2 text-[11px] font-mono">$1</pre>');
+      escaped = escaped.replace(/`([^`]+)`/g, '<code class="bg-pierre px-1.5 py-0.5 rounded font-mono text-[11px] text-marine font-semibold">$1</code>');
       escaped = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
       escaped = escaped.replace(/\*(.*?)\*/g, '<em>$1</em>');
       escaped = escaped.replace(/(?:^|\n)[•-]\s+(.+)/g, '<li class="ml-4 list-disc">$1</li>');
@@ -2325,6 +2362,7 @@
       const typing = document.getElementById('chatTypingIndicator');
       const sendBtn = document.getElementById('btnSendChat');
 
+      // Ajouter le message utilisateur dans le flux
       if (container) {
         const userDiv = document.createElement('div');
         userDiv.className = "flex items-start justify-end gap-3 message-item user-msg ml-auto max-w-xl";
@@ -2373,7 +2411,7 @@
                     <div class="flex items-center justify-between font-mono font-bold text-marine cursor-pointer select-none" onclick="this.nextElementSibling.classList.toggle('hidden')">
                       <span class="flex items-center gap-1.5 text-brique">
                         <i data-lucide="wrench" class="w-3 h-3 text-brique"></i>
-                        <span>Outil MCP : ${tc.name}</span>
+                        <span>Outil MCP invoqué : ${tc.name}</span>
                       </span>
                       <span class="text-[10px] text-marine/50 underline font-sans font-normal">voir données brutes</span>
                     </div>
@@ -2384,12 +2422,8 @@
             `;
           }
 
-          let modelNotice = '';
-          if (data.liveGemini) {
-            modelNotice = `<span class="inline-flex items-center gap-1 text-[10px] text-patine font-bold uppercase tracking-wider bg-patine-light px-2 py-0.5 rounded-full"><i data-lucide="sparkles" class="w-3 h-3"></i><span>Gemini 2.5 Flash</span></span>`;
-          } else {
-            modelNotice = `<span class="inline-flex items-center gap-1 text-[10px] text-marine/60 font-semibold bg-pierre-light px-2 py-0.5 rounded-full"><i data-lucide="cpu" class="w-3 h-3"></i><span>Copilote MCP Autonome</span></span>`;
-          }
+          const modelName = data.model || 'Gemini 2.0 Flash';
+          const modelNotice = `<span class="inline-flex items-center gap-1 text-[10px] text-emerald-800 font-bold uppercase tracking-wider bg-emerald-100 px-2.5 py-0.5 rounded-full"><i data-lucide="sparkles" class="w-3 h-3 text-emerald-600"></i><span>${modelName}</span></span>`;
 
           if (container) {
             const assistantDiv = document.createElement('div');
@@ -2416,7 +2450,35 @@
           chatHistory.push({ role: 'user', text: message });
           chatHistory.push({ role: 'model', text: data.text });
         } else {
-          showToast("Erreur IA", data.error || "Impossible d'obtenir une réponse de l'IA.");
+          // Affichage direct et transparent de l'erreur dans la conversation
+          if (container) {
+            const errDiv = document.createElement('div');
+            errDiv.className = "flex items-start gap-3 message-item assistant-msg max-w-2xl";
+            errDiv.innerHTML = `
+              <div class="w-8 h-8 rounded-full bg-brique text-white flex items-center justify-center shrink-0 font-bold text-xs mt-1 shadow-sm">
+                <i data-lucide="alert-circle" class="w-4 h-4"></i>
+              </div>
+              <div class="space-y-1.5 w-full">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-brique">Configuration Requise</span>
+                  <span class="text-[10px] text-brique font-semibold bg-brique-light px-2 py-0.5 rounded-full">Erreur</span>
+                </div>
+                <div class="p-4 rounded-2xl rounded-tl-sm bg-amber-50/70 border border-brique/30 text-xs text-marine leading-relaxed space-y-2">
+                  <p class="font-bold text-brique">${data.error || "Impossible de joindre le modèle IA."}</p>
+                  <p class="text-marine/80">${data.message || data.details || "Veuillez renseigner une clé API Google Gemini valide pour activer la véritable IA en direct."}</p>
+                  <div class="pt-2">
+                    <button type="button" onclick="toggleApiKeyModal()" class="px-3.5 py-1.5 bg-brique text-white text-xs font-semibold rounded-lg hover:bg-brique-hover transition cursor-pointer inline-flex items-center gap-1.5">
+                      <i data-lucide="key" class="w-3.5 h-3.5"></i>
+                      <span>Ouvrir la configuration de la clé API</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+            container.appendChild(errDiv);
+            if (window.lucide) lucide.createIcons();
+          }
+          showToast("Action Requise", data.error || "Clé API IA requise.");
         }
       } catch (err) {
         if (typing) typing.classList.add('hidden');
@@ -2427,9 +2489,6 @@
       }
     }
 
-    // ==========================================
-    // WIDGET D'ALERTE DE STOCK RÉEL (PAGE 0)
-    // ==========================================
     function updateStockAlertWidget(productList) {
       const nameEl = document.getElementById('kpiStockName');
       const detailEl = document.getElementById('kpiStockDetail');

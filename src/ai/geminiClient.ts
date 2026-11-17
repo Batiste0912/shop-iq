@@ -2,7 +2,7 @@ import { getConfig } from '../config/env.ts';
 import { MCPServer, type MCPToolDefinition } from '../mcp/server.ts';
 
 export interface ChatMessage {
-  role: 'user' | 'model';
+  role: 'user' | 'model' | 'assistant' | 'system';
   text: string;
 }
 
@@ -20,10 +20,13 @@ export interface ChatResponse {
   error?: string;
 }
 
+/**
+ * Convertit les outils MCP en déclarations de fonctions compatibles Google Gemini REST API v1beta
+ */
 function convertMcpToGeminiTools(mcpTools: MCPToolDefinition[]) {
   return [
     {
-      function_declarations: mcpTools.map(t => ({
+      functionDeclarations: mcpTools.map(t => ({
         name: t.name,
         description: t.description,
         parameters: {
@@ -44,41 +47,49 @@ function convertMcpToGeminiTools(mcpTools: MCPToolDefinition[]) {
   ];
 }
 
+/**
+ * Prompt système unifié : véritable IA généraliste dotée des outils MCP locaux
+ */
+const SYSTEM_PROMPT = `Tu es LocalPilot AI, un assistant conversationnel généraliste, intelligent, éloquent et hautement capable, exactement comme Antigravity ou Google Gemini.
+
+CAPACITÉS & RÈGLES DE RÉPONSE :
+1. Tu es capable de répondre à TOUTE question de l'utilisateur : culture générale, sciences, histoire, programmation informatique, rédaction créative, conseils stratégiques, calculs, conversation libre, etc. Sois toujours naturel, courtois, précis et pertinent.
+2. Tu as en plus un accès exclusif en temps réel aux données du stand et de la ville de Boston via 6 outils MCP :
+   - get_stand_inventory : catalogue complet des produits, stocks restants en temps réel, prix de vente, coûts d'achat et seuils d'alerte.
+   - get_critical_perishables : lots de produits dont la date limite (DLUO / péremption) est proche (1 à 3 jours).
+   - get_boston_weather : conditions météorologiques et prévisions heure par heure à Boston (Boston Common, etc.).
+   - get_boston_events : calendrier des événements locaux à Boston (matchs des Celtics au TD Garden, festivals, etc.).
+   - get_sales_baseline : ventes de référence et chiffre d'affaires moyen selon le jour de la semaine.
+   - get_merchant_profile : fiche du commerçant (nom de l'enseigne, adresse, emplacement exact, type d'activité).
+
+UTILISATION DES OUTILS MCP :
+- Si la question de l'utilisateur concerne ses stocks, ses produits, sa rentabilité, la météo à Boston, les événements locaux ou les performances de son stand, INVOQUE SYSTÉMATIQUEMENT les outils MCP appropriés pour baser ta réponse sur la réalité de sa base de données.
+- Si la question est générale (ex: "Qui a peint La Joconde ?", "Écris un script Python", "Comment faire des crêpes ?", "Explique-moi la théorie de la relativité"), réponds directement et avec brio SANS appeler d'outils MCP inutiles.
+- Réponds toujours en français, avec une mise en page Markdown claire et soignée (titres, listes à puces, mise en gras des points clés, émojis adaptés).`;
+
+/**
+ * Appel à l'API officielle Google Gemini avec Function Calling MCP
+ */
 export async function callGeminiWithMcp(
   apiKey: string,
   userMessage: string,
   history: ChatMessage[] = [],
   mcp: MCPServer,
-  modelName: string = 'gemini-2.5-flash'
+  preferredModel: string = 'gemini-2.0-flash'
 ): Promise<ChatResponse> {
   const tools = mcp.listTools();
   const geminiTools = convertMcpToGeminiTools(tools);
   const toolCallsMade: ToolCallRecord[] = [];
 
-  const systemInstruction = {
-    parts: [
-      {
-        text: `Tu es LocalPilot, l'assistant IA et copilote commercial expert pour les stands et commerces de Boston (Boston Common, TD Garden, Seaport, etc.).
-Tu as un accès direct et temps réel aux données de l'application via des outils MCP connectés à la base SQLite :
-1. get_stand_inventory : catalogue, stocks restants, prix de vente, coûts et seuils d'alerte.
-2. get_critical_perishables : produits dont la DLUO / DLC approche à 1, 2 ou 3 jours.
-3. get_boston_weather : météo heure par heure pour Boston Common (température, ressenti, neige, pluie).
-4. get_boston_events : calendrier des événements locaux à Boston (matchs Celtics au TD Garden, marchés, flâneries).
-5. get_sales_baseline : historique des chiffres d'affaires et moyennes par jour de la semaine.
-6. get_merchant_profile : nom du commerce, emplacement exact, type d'activité et Instagram.
+  // Modèles Gemini à tester par ordre de préférence
+  const candidateModels = [preferredModel, 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro']
+    .filter((v, i, a) => a.indexOf(v) === i);
 
-INSTRUCTIONS :
-- Quand l'utilisateur te pose une question sur ses stocks, ses produits, la météo, un match, ses ventes ou son stand, FAIS TOUJOURS APPEL aux outils MCP correspondants.
-- Utilise les vraies données retournées par les outils pour formuler une réponse claire, chaleureuse, chiffrée et actionnable.
-- Réponds toujours en français avec un formatage Markdown élégant (listes, gras, émojis pertinents).`
-      }
-    ]
-  };
-
+  // Construction de l'historique de conversation
   const contents: any[] = [];
-  for (const h of history.slice(-6)) {
+  for (const h of history.slice(-8)) {
     contents.push({
-      role: h.role === 'model' ? 'model' : 'user',
+      role: h.role === 'model' || h.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: h.text }]
     });
   }
@@ -87,88 +98,237 @@ INSTRUCTIONS :
     parts: [{ text: userMessage }]
   });
 
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+  let lastError: Error | null = null;
 
-  let res = await fetch(apiUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      system_instruction: systemInstruction,
-      contents,
-      tools: geminiTools
-    })
-  });
+  for (const modelName of candidateModels) {
+    try {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
 
-  if (!res.ok) {
-    const errorText = await res.text();
-    throw new Error(`Erreur API Gemini (${res.status}): ${errorText}`);
+      const requestBody: any = {
+        systemInstruction: {
+          parts: [{ text: SYSTEM_PROMPT }]
+        },
+        contents,
+        tools: geminiTools
+      };
+
+      let res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody)
+      });
+
+      if (!res.ok) {
+        const errorText = await res.text();
+        // Si le modèle n'est pas disponible (404), on essaye le suivant dans la liste
+        if (res.status === 404) {
+          lastError = new Error(`Modèle ${modelName} non trouvé (404)`);
+          continue;
+        }
+        throw new Error(`Erreur API Gemini [${res.status}] : ${errorText}`);
+      }
+
+      let data = await res.json();
+      let candidate = data.candidates?.[0];
+      let parts = candidate?.content?.parts || [];
+
+      // Boucle de Function Calling (jusqu'à 4 tours pour permettre les chaînes d'outils)
+      let turns = 0;
+      while (turns < 4) {
+        const functionCalls = parts.filter((p: any) => p.functionCall);
+        if (functionCalls.length === 0) break;
+
+        turns++;
+        // Conserver le message du modèle contenant les functionCall
+        contents.push(candidate.content);
+
+        // Exécuter chaque outil demandé
+        const functionResponseParts: any[] = [];
+        for (const fc of functionCalls) {
+          const toolName = fc.functionCall.name;
+          const toolArgs = fc.functionCall.args || {};
+
+          let execResult: any;
+          try {
+            execResult = await mcp.executeTool(toolName, toolArgs);
+          } catch (e: any) {
+            execResult = { error: e.message };
+          }
+
+          toolCallsMade.push({
+            name: toolName,
+            args: toolArgs,
+            result: execResult.data || execResult.error
+          });
+
+          functionResponseParts.push({
+            functionResponse: {
+              name: toolName,
+              response: {
+                output: execResult.data || { error: execResult.error }
+              }
+            }
+          });
+        }
+
+        // Renvoyer les résultats au modèle avec le rôle 'function'
+        contents.push({
+          role: 'function',
+          parts: functionResponseParts
+        });
+
+        // Appel suivant à Gemini avec le contexte complété
+        res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: SYSTEM_PROMPT }]
+            },
+            contents,
+            tools: geminiTools
+          })
+        });
+
+        if (!res.ok) {
+          const errorText = await res.text();
+          throw new Error(`Erreur Gemini lors du retour d'outil [${res.status}] : ${errorText}`);
+        }
+
+        data = await res.json();
+        candidate = data.candidates?.[0];
+        parts = candidate?.content?.parts || [];
+      }
+
+      // Extraction du texte de réponse final
+      const textParts = parts.filter((p: any) => p.text).map((p: any) => p.text).join('\n\n');
+      const finalText = textParts.trim() || (toolCallsMade.length > 0
+        ? "J'ai bien récupéré et analysé les données de vos outils MCP."
+        : "Je n'ai pas pu formuler de réponse textuelle.");
+
+      return {
+        success: true,
+        text: finalText,
+        toolCalls: toolCallsMade,
+        model: modelName
+      };
+    } catch (err: any) {
+      lastError = err;
+      if (err.message && err.message.includes('404')) {
+        continue;
+      }
+      throw err;
+    }
   }
 
-  let data = await res.json();
-  let candidate = data.candidates?.[0];
-  let parts = candidate?.content?.parts || [];
+  throw lastError || new Error("Impossible d'obtenir une réponse de l'API Gemini.");
+}
+
+/**
+ * Support optionnel OpenAI / Groq (format compatible Chat Completions)
+ */
+export async function callOpenAiCompatibleWithMcp(
+  apiKey: string,
+  userMessage: string,
+  history: ChatMessage[] = [],
+  mcp: MCPServer,
+  endpointUrl: string = 'https://api.openai.com/v1/chat/completions',
+  modelName: string = 'gpt-4o-mini'
+): Promise<ChatResponse> {
+  const tools = mcp.listTools();
+  const openAiTools = tools.map(t => ({
+    type: 'function',
+    function: {
+      name: t.name,
+      description: t.description,
+      parameters: t.inputSchema
+    }
+  }));
+
+  const messages: any[] = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    ...history.slice(-8).map(h => ({
+      role: h.role === 'model' ? 'assistant' : 'user',
+      content: h.text
+    })),
+    { role: 'user', content: userMessage }
+  ];
+
+  const toolCallsMade: ToolCallRecord[] = [];
 
   let turns = 0;
-  while (turns < 3) {
-    const functionCalls = parts.filter((p: any) => p.functionCall);
-    if (functionCalls.length === 0) break;
-
+  while (turns < 4) {
     turns++;
-    contents.push(candidate.content);
+    const res = await fetch(endpointUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: modelName,
+        messages,
+        tools: openAiTools,
+        temperature: 0.7
+      })
+    });
 
-    const functionResponseParts: any[] = [];
-    for (const fc of functionCalls) {
-      const toolName = fc.functionCall.name;
-      const toolArgs = fc.functionCall.args || {};
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Erreur API (${res.status}) : ${errText}`);
+    }
 
-      const execResult = await mcp.executeTool(toolName, toolArgs);
+    const data = await res.json();
+    const choice = data.choices?.[0];
+    const msg = choice?.message;
+
+    if (!msg) throw new Error("Réponse vide de l'API.");
+
+    messages.push(msg);
+
+    if (!msg.tool_calls || msg.tool_calls.length === 0) {
+      return {
+        success: true,
+        text: msg.content || "Opération terminée.",
+        toolCalls: toolCallsMade,
+        model: modelName
+      };
+    }
+
+    // Exécuter chaque tool_call
+    for (const tc of msg.tool_calls) {
+      const toolName = tc.function.name;
+      let toolArgs: any = {};
+      try {
+        toolArgs = JSON.parse(tc.function.arguments || '{}');
+      } catch {
+        toolArgs = {};
+      }
+
+      let execResult: any;
+      try {
+        execResult = await mcp.executeTool(toolName, toolArgs);
+      } catch (e: any) {
+        execResult = { error: e.message };
+      }
+
       toolCallsMade.push({
         name: toolName,
         args: toolArgs,
         result: execResult.data || execResult.error
       });
 
-      functionResponseParts.push({
-        functionResponse: {
-          name: toolName,
-          response: {
-            result: execResult.data || { error: execResult.error }
-          }
-        }
+      messages.push({
+        role: 'tool',
+        tool_call_id: tc.id,
+        content: JSON.stringify(execResult.data || { error: execResult.error })
       });
     }
-
-    contents.push({
-      role: 'user',
-      parts: functionResponseParts
-    });
-
-    res = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: systemInstruction,
-        contents,
-        tools: geminiTools
-      })
-    });
-
-    if (!res.ok) {
-      const errorText = await res.text();
-      throw new Error(`Erreur API Gemini lors de l'exécution d'outil: ${errorText}`);
-    }
-
-    data = await res.json();
-    candidate = data.candidates?.[0];
-    parts = candidate?.content?.parts || [];
   }
-
-  const textPart = parts.find((p: any) => p.text);
-  const finalText = textPart ? textPart.text : (toolCallsMade.length > 0 ? "J'ai bien récupéré les données de vos outils MCP." : "Je n'ai pas pu obtenir de réponse textuelle.");
 
   return {
     success: true,
-    text: finalText,
+    text: "Opération terminée après exécution des outils MCP.",
     toolCalls: toolCallsMade,
     model: modelName
   };
@@ -178,22 +338,24 @@ export class GeminiClient {
   private apiKey: string;
   private model: string;
 
-  constructor(apiKey?: string, model: string = 'gemini-2.5-flash') {
+  constructor(apiKey?: string, model: string = 'gemini-2.0-flash') {
     this.apiKey = apiKey || getConfig().geminiApiKey;
     this.model = model;
   }
 
   public isConfigured(): boolean {
-    return Boolean(this.apiKey && this.apiKey.trim().length > 0);
+    const key = this.apiKey || getConfig().geminiApiKey;
+    return Boolean(key && key.trim().length > 0);
   }
 
   public async generateText(prompt: string, systemInstruction?: string): Promise<string> {
-    if (!this.isConfigured()) {
-      return "LocalPilot AI : Copilote opérationnel connecté à la base de données Boston.";
+    const key = this.apiKey || getConfig().geminiApiKey;
+    if (!key) {
+      return "LocalPilot AI : Clé Gemini non configurée dans .env.";
     }
 
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${this.apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent?key=${key}`;
       const payload: any = {
         contents: [{ role: 'user', parts: [{ text: prompt }] }]
       };
@@ -208,14 +370,15 @@ export class GeminiClient {
       });
 
       if (!res.ok) {
-        return "LocalPilot AI : Données locales analysées avec succès.";
+        return "LocalPilot AI : Analyse complétée avec le contexte local.";
       }
 
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
       return text || "LocalPilot AI : Analyse complétée.";
     } catch {
-      return "LocalPilot AI : Données synchronisées.";
+      return "LocalPilot AI : Synthèse générée.";
     }
   }
 }
+

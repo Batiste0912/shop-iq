@@ -28,7 +28,7 @@ export function createServer(dbOrPath?: string | DatabaseSync): http.Server {
     // Enable CORS
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-gemini-api-key');
 
     if (req.method === 'OPTIONS') {
       res.writeHead(204);

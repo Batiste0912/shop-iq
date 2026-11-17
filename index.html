@@ -185,32 +185,29 @@
   </header>
 
   <!-- Main Content Canvas (Fond Pierre #EFE9DF) -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <main id="app-root" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
     <!-- ========================================== -->
     <!-- ONGLET 1 : BRIEF MATINAL & PRÉVISIONS IA   -->
     <!-- ========================================== -->
     <div id="view-brief" class="space-y-6">
 
-      <!-- En-tête de page & Sélecteur d'hypothèse de scénario -->
+      <!-- En-tête de page & Contexte LocalPilot -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-marine/10">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight">Le Brief Opérationnel du Matin</h1>
-          <p class="text-sm text-marine/70 mt-1">Votre synthèse intelligente croisant la météo de Boston, les événements locaux et vos stocks.</p>
+          <h1 id="page-main-title" class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight">Le Brief Opérationnel du Matin</h1>
+          <p id="page-main-subtitle" class="text-sm text-marine/70 mt-1">Votre synthèse intelligente croisant la météo de Boston, les événements locaux et vos stocks réels.</p>
         </div>
 
-        <!-- Simulation de Scénarios -->
+        <!-- Statut Données Autonomes -->
         <div class="bg-white p-2.5 rounded-xl border border-marine/10 shadow-sm flex items-center space-x-2.5">
-          <div class="flex items-center space-x-1.5 text-xs font-semibold text-brique uppercase tracking-wider pl-1">
-            <i data-lucide="sliders" class="w-4 h-4 text-brique"></i>
-            <span>Tester une hypothèse :</span>
+          <div class="flex items-center space-x-1.5 text-xs font-semibold text-patine uppercase tracking-wider pl-1">
+            <i data-lucide="database" class="w-4 h-4 text-patine"></i>
+            <span>Mode Production Réel</span>
           </div>
-          <select id="scenarioSelector" onchange="applyScenario(this.value)" class="text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-1.5 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer">
-            <option value="snow">❄️ Situation actuelle : Froid & Neige Légère (-2°C)</option>
-            <option value="rain">🌧️ Hypothèse : Pluie Verglaçante & Rafales</option>
-            <option value="celtics">🏀 Hypothèse : Forte Affluence Match TD Garden</option>
-            <option value="sunny">☀️ Hypothèse : Éclaircie Hivernale Douce (6°C)</option>
-          </select>
+          <span class="text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-1 text-marine font-medium">
+            Données SQLite & Boston Live
+          </span>
         </div>
       </div>
 
@@ -1184,66 +1181,6 @@
       // Recréer les icônes pour le contenu nouvellement affiché
       lucide.createIcons();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // Jeux de données des scénarios contextuels
-    const scenarios = {
-      snow: {
-        headline: `"Affluence forte dès 16h : Anticipez la ruée d'avant-match et la météo glaciale."`,
-        text: `Bonjour Thomas. La neige fine commence à blanchir le Boston Common. À <strong>-2°C</strong>, les promeneurs cherchent la chaleur : vos boissons chaudes seront en première ligne. Avec le match <strong>Celtics vs Knicks</strong> à guichets fermés ce soir, attendez-vous à un transit piéton important vers le métro Park Street entre <strong>17h et 19h30</strong>.`,
-        actionStock: `Préparer <strong>+40% de Chocolat Chaud Épicé</strong>. Rupture estimée à 16h45 sans réapprovisionnement.`,
-        actionHoraires: `Prolonger l'ouverture du chalet jusqu'à <strong>20h15</strong> pour capter le flux de sortie de bureau / avant-match.`,
-        actionPromo: `Activer le combo <em>"Pack Flocon"</em> (Chocolat chaud + 2 sablés érable) à 11$ au lieu de 14$.`,
-        revenue: "$1,480",
-        badge: "+32% vs samedi std",
-        footfall: "~4,200"
-      },
-      rain: {
-        headline: `"Pluie battante et vent marin : Repliez la terrasse et ciblez les bureaux voisins."`,
-        text: `Alerte météo Boston : de fortes rafales et une pluie froide à 3°C sont attendues de 11h à 15h. Le passage direct sur le Common sera réduit de 45%, mais les spectateurs sous les arcades chercheront des encas réconfortants à emporter.`,
-        actionStock: `Limiter la préparation des boissons à base d'eau, mettre en avant les <strong>sachets de sablés étanches</strong> à emporter.`,
-        actionHoraires: `Maintenir un service normal le midi, possibilité de fermer 30 min plus tôt si le vent forcit.`,
-        actionPromo: `Offre <em>"Refuge Pluie"</em> : -15% sur les commandes à emporter pour 2 personnes.`,
-        revenue: "$790",
-        badge: "-25% (Alerte météo)",
-        footfall: "~1,800"
-      },
-      celtics: {
-        headline: `"Jour de Match TD Garden : Marée verte attendue en transit sur Tremont Street !"`,
-        text: `Grand soir de derby de basket ! Plus de 19 000 supporters convergeront vers le Garden. Le passage piéton à côté de votre chalet sera à son comble entre 17h30 et 19h15. Ambiance festive et pouvoir d'achat élevé.`,
-        actionStock: `Préparer le stock maximal sur les <strong>gobelets grand format</strong> et préparer les monnaies d'avance.`,
-        actionHoraires: `Garder les machines à plein régime jusqu'à 19h45 précises (heure du coup d'envoi).`,
-        actionPromo: `Offre <em>"Go Celtics !"</em> : Mini sticker vert ou biscuit frappé du trèfle offert avec chaque boisson.`,
-        revenue: "$1,720",
-        badge: "+48% Effet Événement",
-        footfall: "~5,600"
-      },
-      sunny: {
-        headline: `"Éclaircie d'hiver et douceur (6°C) : Forte fréquentation familiale l'après-midi."`,
-        text: `Un rayon de soleil rare pour novembre ! Les familles avec enfants vont affluer sur le Common dès 13h pour patiner sur Frog Pond. C'est le moment idéal pour valoriser les sablés et coffrets cadeaux de fête.`,
-        actionStock: `Mettre en avant les <strong>coffrets de 3 bougies</strong> et sachets cadeaux en vitrine de comptoir.`,
-        actionHoraires: `Ouverture continue sans pause de 11h à 18h30.`,
-        actionPromo: `Dégustation gratuite de bouchées de chocolat à 14h30 pour attirer les groupes.`,
-        revenue: "$1,350",
-        badge: "+18% Flânerie familiale",
-        footfall: "~4,900"
-      }
-    };
-
-    function applyScenario(scenarioKey) {
-      const s = scenarios[scenarioKey];
-      if (!s) return;
-
-      document.getElementById('briefHeadline').innerHTML = s.headline;
-      document.getElementById('briefText').innerHTML = s.text;
-      document.getElementById('briefActionStock').innerHTML = s.actionStock;
-      document.getElementById('briefActionHoraires').innerHTML = s.actionHoraires;
-      document.getElementById('briefActionPromo').innerHTML = s.actionPromo;
-      document.getElementById('kpiRevenue').textContent = s.revenue;
-      document.getElementById('kpiBadge').textContent = s.badge;
-      document.getElementById('kpiFootfall').textContent = s.footfall;
-
-      showToast("Hypothèse Appliquée", "Prévisions et recommandations ajustées au scénario.");
     }
 
     // Gestion du SOS Marketing

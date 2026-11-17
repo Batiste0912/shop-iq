@@ -21,4 +21,11 @@ export function initSchema(db: DatabaseSync): void {
   const schemaPath = path.resolve(import.meta.dirname, 'schema.sql');
   const schemaSQL = fs.readFileSync(schemaPath, 'utf8');
   db.exec(schemaSQL);
+
+  // Migration safeguard for existing tables created before onboarding_completed column
+  try {
+    db.exec(`ALTER TABLE merchants ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0;`);
+  } catch {
+    // Column already exists, ignore
+  }
 }

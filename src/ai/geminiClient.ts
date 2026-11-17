@@ -75,15 +75,22 @@ export async function callGeminiWithMcp(
   userMessage: string,
   history: ChatMessage[] = [],
   mcp: MCPServer,
-  preferredModel: string = 'gemini-2.0-flash'
+  preferredModel: string = 'gemini-3-flash-preview'
 ): Promise<ChatResponse> {
   const tools = mcp.listTools();
   const geminiTools = convertMcpToGeminiTools(tools);
   const toolCallsMade: ToolCallRecord[] = [];
 
-  // Modèles Gemini à tester par ordre de préférence
-  const candidateModels = [preferredModel, 'gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro']
-    .filter((v, i, a) => a.indexOf(v) === i);
+  // Modèles Gemini actifs et supportés par ordre de robustesse
+  const candidateModels = [
+    preferredModel,
+    'gemini-3-flash-preview',
+    'gemini-3.1-flash-lite',
+    'gemini-3.1-flash-lite-preview',
+    'gemini-flash-lite-latest',
+    'gemini-3.8-flash',
+    'gemini-flash-latest'
+  ].filter((v, i, a) => a.indexOf(v) === i);
 
   // Construction de l'historique de conversation
   const contents: any[] = [];
@@ -120,9 +127,9 @@ export async function callGeminiWithMcp(
 
       if (!res.ok) {
         const errorText = await res.text();
-        // Si le modèle n'est pas disponible (404), on essaye le suivant dans la liste
-        if (res.status === 404) {
-          lastError = new Error(`Modèle ${modelName} non trouvé (404)`);
+        // Si le modèle n'est pas disponible (404) ou temporairement surchargé (503), essayer le modèle suivant
+        if (res.status === 404 || res.status === 503) {
+          lastError = new Error(`Modèle ${modelName} indisponible [${res.status}]`);
           continue;
         }
         throw new Error(`Erreur API Gemini [${res.status}] : ${errorText}`);

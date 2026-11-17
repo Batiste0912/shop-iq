@@ -21,7 +21,7 @@ test('chat_copilot_mcp: handleChatRoutes status, config, and key requirement sec
   assert.strictEqual(statusHead, 200);
   const statusObj = JSON.parse(statusWritten);
   assert.strictEqual(statusObj.mcpToolsCount, 6);
-  assert.strictEqual(statusObj.defaultModel, 'gemini-2.0-flash');
+  assert.strictEqual(statusObj.defaultModel, 'gemini-3-flash-preview');
 
   // 2. POST /api/chat without any key -> MUST reject with 401 and requiresApiKey (NO prefabricated fake answers)
   let chatWritten = '';
@@ -36,7 +36,7 @@ test('chat_copilot_mcp: handleChatRoutes status, config, and key requirement sec
     mockResChat,
     db,
     new URL('http://localhost:3000/api/chat'),
-    { message: 'Bonjour, qui es-tu et que peux-tu faire ?' }
+    { message: 'Bonjour, qui es-tu et que peux-tu faire ?', ignoreEnvKey: true }
   );
   assert.strictEqual(handledChat, true);
   assert.strictEqual(chatHead, 401);

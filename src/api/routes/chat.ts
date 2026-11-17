@@ -31,7 +31,7 @@ export function handleChatRoutes(
       hasServerApiKey: hasKey,
       keySource: inMemoryApiKey ? 'ui_session' : (envKey ? 'server_env' : 'none'),
       provider: inMemoryProvider,
-      defaultModel: 'gemini-2.0-flash',
+      defaultModel: 'gemini-3-flash-preview',
       mcpToolsCount: 6
     }));
     return true;
@@ -105,7 +105,9 @@ export function handleChatRoutes(
     const headerKey = typeof req.headers['x-gemini-api-key'] === 'string' ? req.headers['x-gemini-api-key'].trim() : '';
     const envKey = (process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || '').trim();
 
-    const rawKey = clientKey || headerKey || inMemoryApiKey || envKey;
+    const rawKey = body.ignoreEnvKey
+      ? (clientKey || headerKey)
+      : (clientKey || headerKey || inMemoryApiKey || envKey);
     const effectiveApiKey = rawKey.includes('test-fake-key') ? '' : rawKey;
     const mcp = new MCPServer(db);
 
@@ -123,7 +125,7 @@ export function handleChatRoutes(
 
     // Détection du fournisseur selon la clé ou le paramètre
     const provider = body.provider || (effectiveApiKey.startsWith('sk-') ? 'openai' : (effectiveApiKey.startsWith('gsk_') ? 'groq' : 'gemini'));
-    const model = body.model || (provider === 'gemini' ? 'gemini-2.0-flash' : (provider === 'groq' ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini'));
+    const model = body.model || (provider === 'gemini' ? 'gemini-3-flash-preview' : (provider === 'groq' ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini'));
 
     // Exécution avec le fournisseur approprié
     const chatPromise = provider === 'gemini'

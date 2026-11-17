@@ -1251,7 +1251,7 @@
             </div>
             <div>
               <p class="text-xs font-bold text-marine leading-none">Copilote LocalPilot • Boston</p>
-              <p id="chatModelIndicator" class="text-[10px] text-marine/60 mt-0.5">Gemini 2.0 Flash + 6 Outils MCP</p>
+              <p id="chatModelIndicator" class="text-[10px] text-marine/60 mt-0.5">Gemini 3 Flash + 6 Outils MCP</p>
             </div>
           </div>
 
@@ -2221,7 +2221,7 @@
         console.warn('Impossible de sauvegarder sur le serveur:', e);
       }
 
-      showToast("Clé IA Enregistrée", "Véritable IA Gemini 2.0 Flash activée avec vos outils MCP.");
+      showToast("Clé IA Enregistrée", "Véritable IA Gemini 3 Flash activée avec vos outils MCP.");
       toggleApiKeyModal();
       await checkChatApiKeyStatus();
     }
@@ -2261,7 +2261,7 @@
             btnStatus.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition cursor-pointer";
           }
           if (modelIndicator) {
-            modelIndicator.textContent = "Gemini 2.0 Flash (En direct) + 6 Outils MCP";
+            modelIndicator.textContent = "Gemini 3 Flash (En direct) + 6 Outils MCP";
           }
         } else {
           if (badgeText) badgeText.textContent = "🔴 Clé IA Requise";
@@ -2422,7 +2422,7 @@
             `;
           }
 
-          const modelName = data.model || 'Gemini 2.0 Flash';
+          const modelName = data.model || 'Gemini 3 Flash';
           const modelNotice = `<span class="inline-flex items-center gap-1 text-[10px] text-emerald-800 font-bold uppercase tracking-wider bg-emerald-100 px-2.5 py-0.5 rounded-full"><i data-lucide="sparkles" class="w-3 h-3 text-emerald-600"></i><span>${modelName}</span></span>`;
 
           if (container) {

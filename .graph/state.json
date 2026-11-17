@@ -1,455 +1,210 @@
 {
-  "project": "boston-project-functional",
+  "project": "boston-project-production",
   "approved": true,
-  "run": "awaiting_human",
-  "attempts_total": 10,
+  "run": "running",
+  "attempts_total": 1,
   "limits": {
     "max_parallel": 3,
     "max_retries": 3,
     "max_fix_attempts": 2,
-    "max_total_attempts": 45,
+    "max_total_attempts": 35,
     "same_error_stop": 2
   },
   "nodes": [
     {
-      "id": "db_schema_seed",
-      "title": "Base de Données, Seed & Configuration Env (.env)",
+      "id": "db_context_seed",
+      "title": "BDD Autonome, Contexte Boston & Profil Marchand",
       "kind": "task",
-      "spec": "Mise en place de la base de données relationnelle locale (SQLite) avec schéma strict (merchants, products, sales_history, daily_sales, boston_weather, boston_events) et script de seed de fausses données réalistes. Intègre la gestion des variables d'environnement (.env.example et module de config typé validant GEMINI_API_KEY, PORT, DATABASE_URL).",
+      "spec": "Mise à niveau de la BDD SQLite locale : table merchants avec flag onboarding_completed (false par défaut pour les nouveaux utilisateurs), génération de données météo horaires réalistes pour Boston (températures d'hiver, chutes de neige, vent) et calendrier des événements (Celtics au TD Garden, marché Boston Common). Zéro dépendance vers des APIs externes.",
       "needs": [],
       "owns": [
-        "src/config/env.ts",
-        ".env.example",
         "src/db/schema.sql",
-        "src/db/connection.ts",
-        "src/db/seed.ts",
-        "src/db/repositories.ts"
+        "src/db/repositories.ts",
+        "src/db/autonomousBostonData.ts",
+        "src/db/seed.ts"
       ],
       "tests": [
-        "npm test tests/db_schema_seed.test.ts"
+        "node --experimental-strip-types --test tests/db_context_seed.test.ts"
       ],
       "locked": [
-        "tests/db_schema_seed.test.ts"
+        "tests/db_context_seed.test.ts"
       ],
       "status": "passed",
-      "step": "",
+      "step": "done",
       "attempt": 1,
       "cap": 3,
       "role": "implementer",
       "fix_used": false,
       "results": [
         {
-          "cmd": "npm test tests/db_schema_seed.test.ts",
+          "cmd": "node --experimental-strip-types --test tests/db_context_seed.test.ts",
           "ok": true
         }
       ],
       "conformance": {
         "ok": true,
-        "reason": "SQLite schema, seed dataset and env config validated."
+        "files": [
+          "src/db/schema.sql",
+          "src/db/repositories.ts",
+          "src/db/autonomousBostonData.ts",
+          "src/db/seed.ts"
+        ],
+        "tested_at": "2026-11-17T12:02:18-05:00"
       },
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []
     },
     {
-      "id": "rest_api",
-      "title": "Serveur API REST (Exposition des Données)",
+      "id": "onboarding_flow",
+      "title": "Flux & API d'Onboarding Initial",
       "kind": "task",
-      "spec": "Serveur API HTTP exposant les endpoints CRUD et de consultation pour l'UI : /api/products (avec calcul DLUO/péremption), /api/sales (historique et saisie quotidienne), /api/context (météo et événements du jour de Boston) et /api/merchant.",
+      "spec": "Module d'accueil obligatoire pour les nouveaux utilisateurs : questionnaire d'onboarding complet (Nom du commerce, emplacement à Boston, catégorie d'activité, saisie des premiers produits réels et suivi DLUO, compte Instagram) avec API GET /api/onboarding/status et POST /api/onboarding/setup. Enregistre le commerçant et ses produits en BDD et bascule le statut vers terminé.",
       "needs": [
         {
-          "id": "db_schema_seed",
-          "reads": "connection.ts, repositories.ts, env.ts"
+          "id": "db_context_seed",
+          "reads": "Table merchants, products, repositories CRUD"
         }
       ],
       "owns": [
-        "src/api/server.ts",
-        "src/api/routes/products.ts",
-        "src/api/routes/sales.ts",
-        "src/api/routes/context.ts"
+        "src/api/routes/onboarding.ts",
+        "src/ui/onboardingView.ts"
       ],
       "tests": [
-        "npm test tests/rest_api.test.ts"
+        "node --experimental-strip-types --test tests/onboarding_flow.test.ts"
       ],
       "locked": [
-        "tests/rest_api.test.ts"
+        "tests/onboarding_flow.test.ts"
       ],
-      "status": "passed",
-      "step": "",
+      "status": "running",
+      "step": "writing tests",
       "attempt": 1,
       "cap": 3,
       "role": "implementer",
       "fix_used": false,
-      "results": [
-        {
-          "cmd": "npm test tests/rest_api.test.ts",
-          "ok": true
-        }
-      ],
-      "conformance": {
-        "ok": true,
-        "reason": "Endpoints /api/products, /api/sales, /api/context and health check operational."
-      },
+      "results": [],
+      "conformance": null,
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []
     },
     {
-      "id": "mcp_server",
-      "title": "Serveur MCP (Model Context Protocol)",
+      "id": "clean_real_ui",
+      "title": "Purge Démo & Dynamisation 100% Réelle",
       "kind": "task",
-      "spec": "Serveur MCP exposant les outils et ressources : tool get_inventory(stand_id), tool get_critical_perishables(threshold_days), tool get_boston_weather(date), tool get_boston_events(date) et tool get_sales_baseline(day_of_week). Permet à Gemini d'interroger la BDD en direct via Function Calling.",
+      "spec": "Refonte de l'interface principale : suppression totale du sélecteur d'hypothèses/démo et de tous les produits ou KPIs codés en dur dans le HTML. Rendu dynamique exclusif depuis l'API REST (/api/products, /api/context, /api/sales). Aiguillage automatique : si l'onboarding n'est pas complété, affiche l'onboarding ; sinon, affiche le dashboard réel.",
       "needs": [
         {
-          "id": "db_schema_seed",
-          "reads": "repositories.ts, env.ts"
+          "id": "db_context_seed",
+          "reads": "Routes API REST /api/products, /api/context"
         }
       ],
       "owns": [
-        "src/mcp/server.ts",
-        "src/mcp/tools/inventoryTools.ts",
-        "src/mcp/tools/contextTools.ts",
-        "src/mcp/tools/salesTools.ts"
+        "index.html",
+        "src/ui/appState.ts",
+        "src/ui/renderRealUI.ts"
       ],
       "tests": [
-        "npm test tests/mcp_server.test.ts"
+        "node --experimental-strip-types --test tests/clean_real_ui.test.ts"
       ],
       "locked": [
-        "tests/mcp_server.test.ts"
+        "tests/clean_real_ui.test.ts"
       ],
-      "status": "passed",
+      "status": "pending",
       "step": "",
-      "attempt": 1,
+      "attempt": 0,
       "cap": 3,
       "role": "implementer",
       "fix_used": false,
-      "results": [
-        {
-          "cmd": "npm test tests/mcp_server.test.ts",
-          "ok": true
-        }
-      ],
-      "conformance": {
-        "ok": true,
-        "reason": "MCP tools get_stand_inventory, get_critical_perishables, get_boston_weather, get_boston_events, get_sales_baseline operational."
-      },
+      "results": [],
+      "conformance": null,
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []
     },
     {
-      "id": "data_gate",
-      "title": "Gate 1 : Intégration BDD, API REST & MCP",
-      "kind": "gate",
-      "spec": "Vérifie la cohérence stricte des données entre l'API REST et les outils MCP : toute donnée écrite en BDD doit être lisible identiquement par l'API et par les tools du serveur MCP.",
+      "id": "dynamic_copilot_engine",
+      "title": "Moteur IA Copilote sur Données Réelles",
+      "kind": "task",
+      "spec": "Moteur analytique Gemini & MCP opérant exclusivement sur les données réelles saisies par le commerçant : calcul du CA prévisionnel et de la courbe horaire (10h-20h) basé sur ses vrais produits, Brief Matinal ciblant sa DLUO la plus critique et post SOS Marketing personnalisé prêt à copier.",
       "needs": [
         {
-          "id": "rest_api",
-          "reads": "Endpoints REST HTTP"
+          "id": "onboarding_flow",
+          "reads": "Produits et profil créés par l'onboarding"
         },
         {
-          "id": "mcp_server",
-          "reads": "Outils MCP JSON-RPC"
-        }
-      ],
-      "owns": [],
-      "tests": [
-        "npm test tests/integration_data_gate.test.ts"
-      ],
-      "locked": [
-        "tests/integration_data_gate.test.ts"
-      ],
-      "status": "passed",
-      "step": "",
-      "attempt": 1,
-      "cap": 1,
-      "role": "",
-      "fix_used": false,
-      "results": [
-        {
-          "cmd": "npm test tests/integration_data_gate.test.ts",
-          "ok": true
-        }
-      ],
-      "conformance": {
-        "ok": true,
-        "reason": "Cross-parity between REST API and MCP Server verified."
-      },
-      "last_failure": "",
-      "same_error_count": 0,
-      "blocked_by": []
-    },
-    {
-      "id": "ai_mcp_copilot",
-      "title": "Copilote IA Gemini (Function Calling MCP & Prévisions)",
-      "kind": "task",
-      "spec": "Client IA utilisant l'API Google Gemini (clé GEMINI_API_KEY) et le Function Calling connecté au serveur MCP. Génère les prévisions de ventes (CA & courbe 10h-20h), applique les simulations de scénarios (froid/neige/Celtics) et produit le Brief Matinal ainsi que les posts SOS Marketing (avec mode mock de secours pour les tests automatiques).",
-      "needs": [
-        {
-          "id": "data_gate",
-          "reads": "Serveur MCP opérationnel, config env.ts"
+          "id": "clean_real_ui",
+          "reads": "Client API et déclencheurs UI"
         }
       ],
       "owns": [
-        "src/ai/geminiClient.ts",
         "src/ai/forecastEngine.ts",
         "src/ai/briefGenerator.ts",
         "src/ai/sosMarketing.ts"
       ],
       "tests": [
-        "npm test tests/ai_mcp_copilot.test.ts"
+        "node --experimental-strip-types --test tests/dynamic_copilot_engine.test.ts"
       ],
       "locked": [
-        "tests/ai_mcp_copilot.test.ts"
+        "tests/dynamic_copilot_engine.test.ts"
       ],
-      "status": "passed",
+      "status": "pending",
       "step": "",
-      "attempt": 1,
+      "attempt": 0,
       "cap": 3,
       "role": "implementer",
       "fix_used": false,
-      "results": [
-        {
-          "cmd": "npm test tests/ai_mcp_copilot.test.ts",
-          "ok": true
-        }
-      ],
-      "conformance": {
-        "ok": true,
-        "reason": "Gemini MCP client, forecast engine, scenarios, brief and SOS marketing operational."
-      },
+      "results": [],
+      "conformance": null,
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []
     },
     {
-      "id": "csv_sales_service",
-      "title": "Parseur CSV & Service de Saisie Ventes",
-      "kind": "task",
-      "spec": "Module de traitement des ventes : parseur CSV robuste validant le format (date, produit, quantite, total) avec insertion par lot en BDD via l'API, et formulaire de saisie quotidienne du CA du jour.",
-      "needs": [
-        {
-          "id": "data_gate",
-          "reads": "Routes /api/sales"
-        }
-      ],
-      "owns": [
-        "src/services/csvParser.ts",
-        "src/services/salesService.ts"
-      ],
-      "tests": [
-        "npm test tests/csv_sales_service.test.ts"
-      ],
-      "locked": [
-        "tests/csv_sales_service.test.ts"
-      ],
-      "status": "passed",
-      "step": "",
-      "attempt": 1,
-      "cap": 3,
-      "role": "implementer",
-      "fix_used": false,
-      "results": [
-        {
-          "cmd": "npm test tests/csv_sales_service.test.ts",
-          "ok": true
-        }
-      ],
-      "conformance": {
-        "ok": true,
-        "reason": "CSV parser and daily sales service operational."
-      },
-      "last_failure": "",
-      "same_error_count": 0,
-      "blocked_by": []
-    },
-    {
-      "id": "engine_gate",
-      "title": "Gate 2 : Intégration IA Gemini, MCP & Flux de Vente",
+      "id": "final_production_gate",
+      "title": "Gate Finale : Test E2E Production Réelle",
       "kind": "gate",
-      "spec": "Vérifie que l'ingestion d'un nouveau CSV ou la déclaration d'une vente en BDD est immédiatement prise en compte par le serveur MCP et actualise les prévisions et briefs générés par Gemini.",
+      "spec": "Test E2E complet automatisé vérifiant la chaîne de bout en bout : Arrivée d'un commerçant vierge -> Questionnaire d'onboarding -> Enregistrement BDD -> Redirection interface réelle sans artifices -> Calculs IA dynamiques (CA, DLUO, Brief, SOS Marketing).",
       "needs": [
         {
-          "id": "ai_mcp_copilot",
-          "reads": "Brief & Forecast générés par Gemini"
-        },
-        {
-          "id": "csv_sales_service",
-          "reads": "Insertion CSV & Ventes en BDD"
+          "id": "dynamic_copilot_engine",
+          "reads": "Chaîne applicative réelle connectée"
         }
       ],
       "owns": [],
       "tests": [
-        "npm test tests/integration_engine_gate.test.ts"
+        "node --experimental-strip-types --test tests/e2e_production_real.test.ts"
       ],
       "locked": [
-        "tests/integration_engine_gate.test.ts"
+        "tests/e2e_production_real.test.ts"
       ],
-      "status": "passed",
+      "status": "pending",
       "step": "",
-      "attempt": 1,
+      "attempt": 0,
       "cap": 1,
       "role": "",
       "fix_used": false,
-      "results": [
-        {
-          "cmd": "npm test tests/integration_engine_gate.test.ts",
-          "ok": true
-        }
-      ],
-      "conformance": {
-        "ok": true,
-        "reason": "Integration between CSV ingestion, MCP baseline and AI forecast confirmed."
-      },
+      "results": [],
+      "conformance": null,
       "last_failure": "",
       "same_error_count": 0,
       "blocked_by": []
     },
     {
-      "id": "ui_binding",
-      "title": "Câblage UI & Connexion API REST",
-      "kind": "task",
-      "spec": "Connecte l'interface visuelle (les 5 onglets) à l'API REST locale : affichage dynamique des produits et alertes DLUO réelles, soumission du formulaire d'ajout/suppression, upload CSV, déclenchement des scénarios IA Gemini et copie du post SOS.",
-      "needs": [
-        {
-          "id": "engine_gate",
-          "reads": "Endpoints REST et endpoints IA validés"
-        }
-      ],
-      "owns": [
-        "src/ui/apiClient.ts",
-        "src/ui/stateSync.ts",
-        "index.html"
-      ],
-      "tests": [
-        "npm test tests/ui_binding.test.ts"
-      ],
-      "locked": [
-        "tests/ui_binding.test.ts"
-      ],
-      "status": "passed",
-      "step": "",
-      "attempt": 1,
-      "cap": 3,
-      "role": "implementer",
-      "fix_used": false,
-      "results": [
-        {
-          "cmd": "npm test tests/ui_binding.test.ts",
-          "ok": true
-        }
-      ],
-      "conformance": {
-        "ok": true,
-        "reason": "UI API client and reactive state synchronization operational."
-      },
-      "last_failure": "",
-      "same_error_count": 0,
-      "blocked_by": []
-    },
-    {
-      "id": "containerization",
-      "title": "Conteneurisation Docker & Manifestes k3s",
-      "kind": "task",
-      "spec": "Création de la configuration de conteneurisation et déploiement Kubernetes k3s : Dockerfile multi-stage optimisé (Node Alpine), .dockerignore, docker-compose.yml et manifestes k3s (Deployment, Service NodePort/ClusterIP, PVC pour la persistance de la BDD SQLite et Secret template pour GEMINI_API_KEY).",
-      "needs": [
-        {
-          "id": "engine_gate",
-          "reads": "Structure applicative et variables d'environnement requises"
-        }
-      ],
-      "owns": [
-        "Dockerfile",
-        ".dockerignore",
-        "docker-compose.yml",
-        "k8s/deployment.yaml",
-        "k8s/service.yaml",
-        "k8s/pvc.yaml",
-        "k8s/secret.example.yaml"
-      ],
-      "tests": [
-        "npm test tests/containerization.test.ts"
-      ],
-      "locked": [
-        "tests/containerization.test.ts"
-      ],
-      "status": "passed",
-      "step": "",
-      "attempt": 1,
-      "cap": 3,
-      "role": "implementer",
-      "fix_used": false,
-      "results": [
-        {
-          "cmd": "npm test tests/containerization.test.ts",
-          "ok": true
-        }
-      ],
-      "conformance": {
-        "ok": true,
-        "reason": "Dockerfile, docker-compose, and k3s manifests with PVC and Secret validated."
-      },
-      "last_failure": "",
-      "same_error_count": 0,
-      "blocked_by": []
-    },
-    {
-      "id": "final_gate",
-      "title": "Gate Finale : Test E2E & Validité Conteneur",
-      "kind": "gate",
-      "spec": "Test E2E complet automatisé vérifiant la chaîne globale (BDD -> MCP -> Gemini -> API -> UI) et la validité syntaxique/configuration des manifestes k3s et Dockerfile.",
-      "needs": [
-        {
-          "id": "ui_binding",
-          "reads": "Application complète câblée"
-        },
-        {
-          "id": "containerization",
-          "reads": "Dockerfile et manifestes k3s validés"
-        }
-      ],
-      "owns": [],
-      "tests": [
-        "npm test tests/e2e_full_chain.test.ts"
-      ],
-      "locked": [
-        "tests/e2e_full_chain.test.ts"
-      ],
-      "status": "passed",
-      "step": "",
-      "attempt": 1,
-      "cap": 1,
-      "role": "",
-      "fix_used": false,
-      "results": [
-        {
-          "cmd": "npm test tests/e2e_full_chain.test.ts",
-          "ok": true
-        }
-      ],
-      "conformance": {
-        "ok": true,
-        "reason": "Full 23/23 tests green across E2E user journey and containerization."
-      },
-      "last_failure": "",
-      "same_error_count": 0,
-      "blocked_by": []
-    },
-    {
-      "id": "human_approval",
-      "title": "Validation Humaine & Livraison",
+      "id": "human_production_signoff",
+      "title": "Validation Finale & Clôture",
       "kind": "human",
-      "spec": "Validation par l'utilisateur du bon fonctionnement de l'application, des variables d'environnement (.env.example), de l'IA Gemini et des manifestes k3s.",
+      "spec": "Validation par l'utilisateur du bon fonctionnement de l'application réelle, test du questionnaire d'onboarding et de l'interface dynamique.",
       "needs": [
         {
-          "id": "final_gate",
-          "reads": "E2E green, conteneur et app validés"
+          "id": "final_production_gate",
+          "reads": "Rapport E2E 100% vert"
         }
       ],
       "owns": [],
       "tests": [],
       "locked": [],
-      "status": "awaiting_human",
+      "status": "pending",
       "step": "",
       "attempt": 0,
       "cap": 1,

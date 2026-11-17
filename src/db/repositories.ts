@@ -8,6 +8,7 @@ export interface Merchant {
   instagram_handle: string;
   notification_sms: number;
   notification_email: number;
+  onboarding_completed: number;
 }
 
 export interface Product {
@@ -67,6 +68,37 @@ export interface LocalEvent {
 export function getMerchant(db: DatabaseSync): Merchant | null {
   const stmt = db.prepare('SELECT * FROM merchants LIMIT 1');
   return (stmt.get() as Merchant) || null;
+}
+
+export function setOnboardingStatus(db: DatabaseSync, merchantId: string, status: number): void {
+  const stmt = db.prepare('UPDATE merchants SET onboarding_completed = ? WHERE id = ?');
+  stmt.run(status, merchantId);
+}
+
+export function upsertMerchant(db: DatabaseSync, m: { id?: string; name: string; location: string; activity_type: string; instagram_handle: string; notification_sms?: number; notification_email?: number; onboarding_completed?: number }): Merchant {
+  const existing = getMerchant(db);
+  const sms = m.notification_sms ?? 1;
+  const email = m.notification_email ?? 1;
+  const onboarding = m.onboarding_completed ?? 0;
+
+  if (existing) {
+    const stmt = db.prepare(`
+      UPDATE merchants SET 
+        name = ?, location = ?, activity_type = ?, instagram_handle = ?, 
+        notification_sms = ?, notification_email = ?, onboarding_completed = ?
+      WHERE id = ?
+    `);
+    stmt.run(m.name, m.location, m.activity_type, m.instagram_handle, sms, email, onboarding, existing.id);
+    return getMerchant(db)!;
+  } else {
+    const id = m.id || 'merchant_main';
+    const stmt = db.prepare(`
+      INSERT INTO merchants (id, name, location, activity_type, instagram_handle, notification_sms, notification_email, onboarding_completed)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    stmt.run(id, m.name, m.location, m.activity_type, m.instagram_handle, sms, email, onboarding);
+    return getMerchant(db)!;
+  }
 }
 
 export function getProducts(db: DatabaseSync): Product[] {

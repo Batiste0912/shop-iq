@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS merchants (
   instagram_handle TEXT NOT NULL,
   notification_sms INTEGER DEFAULT 1,
   notification_email INTEGER DEFAULT 1,
+  onboarding_completed INTEGER NOT NULL DEFAULT 0,
   created_at TEXT DEFAULT (datetime('now'))
 );
 

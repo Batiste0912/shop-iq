@@ -371,12 +371,26 @@
     <!-- Conteneur Dashboard Réel pour marchands configurés -->
     <div id="dashboard-root" class="space-y-6">
 
-      <!-- En-tête de page & Action IA -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-marine/10">
-        <div>
-          <h1 id="page-main-title" class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight">Le Brief Opérationnel du Matin</h1>
-          <p id="page-main-subtitle" class="text-sm text-marine/70 mt-1">Votre synthèse intelligente croisant la météo de Boston, les événements locaux et vos stocks réels.</p>
+      <!-- Bandeau invitant à la configuration si non complétée -->
+      <div id="unconfigured-banner" class="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 hidden">
+        <div class="flex items-center gap-2">
+          <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <span>Votre commerce n'a pas encore été configuré. Renseignez votre enseigne et vos produits réels pour calibrer le copilote IA.</span>
         </div>
+        <button type="button" onclick="showOnboardingWizard()" class="font-bold text-amber-900 underline hover:text-brique cursor-pointer shrink-0">
+          Configurer mon stand &rarr;
+        </button>
+      </div>
+
+      <!-- ONGLET 0 : BRIEF MATINAL & PRÉVISIONS -->
+      <div id="view-brief" class="space-y-6">
+
+        <!-- En-tête de page & Action IA -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-marine/10">
+          <div>
+            <h1 id="page-main-title" class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight">Le Brief Opérationnel du Matin</h1>
+            <p id="page-main-subtitle" class="text-sm text-marine/70 mt-1">Votre synthèse intelligente croisant la météo de Boston, les événements locaux et vos stocks réels.</p>
+          </div>
 
         <!-- Bouton Génération IA -->
         <div class="flex items-center gap-3">
@@ -632,7 +646,7 @@
             </div>
           </div>
           <div class="flex items-baseline space-x-2">
-            <span id="kpiTotalProducts" class="text-2xl font-bold font-serif text-marine">6</span>
+            <span id="kpiTotalProducts" class="text-2xl font-bold font-serif text-marine">0</span>
             <span class="text-xs font-medium text-marine/60">articles déclarés</span>
           </div>
           <p class="text-[11px] text-marine/60 mt-2">Prêts pour l'analyse prévisionnelle IA</p>
@@ -646,10 +660,10 @@
             </div>
           </div>
           <div class="flex items-baseline space-x-2">
-            <span id="kpiExpiringCount" class="text-2xl font-bold font-serif text-brique">2</span>
-            <span class="text-xs font-semibold text-brique bg-brique-light px-2 py-0.5 rounded-full">À écouler vite</span>
+            <span id="kpiExpiringCount" class="text-2xl font-bold font-serif text-brique">0</span>
+            <span id="kpiExpiringBadge" class="text-xs font-semibold text-brique bg-brique-light px-2 py-0.5 rounded-full">À surveiller</span>
           </div>
-          <p class="text-[11px] text-brique font-medium mt-2">DLUO &le; 3 jours (Lait d'avoine & Chocolat)</p>
+          <p id="kpiExpiringSub" class="text-[11px] text-brique font-medium mt-2">DLUO &le; 3 jours</p>
         </div>
 
         <div class="glass-card p-5">
@@ -660,10 +674,10 @@
             </div>
           </div>
           <div class="flex items-baseline space-x-2">
-            <span id="kpiLowStockCount" class="text-2xl font-bold font-serif text-amber-700">1</span>
-            <span class="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Sous le seuil</span>
+            <span id="kpiLowStockCount" class="text-2xl font-bold font-serif text-amber-700">0</span>
+            <span id="kpiLowStockBadge" class="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Sous le seuil</span>
           </div>
-          <p class="text-[11px] text-marine/60 mt-2">Chocolat Chaud Épicé (35 / 40)</p>
+          <p id="kpiLowStockSub" class="text-[11px] text-marine/60 mt-2">Seuil d'alerte paramétré</p>
         </div>
 
         <div class="glass-card p-5">
@@ -674,10 +688,10 @@
             </div>
           </div>
           <div class="flex items-baseline space-x-2">
-            <span id="kpiTotalStockValue" class="text-2xl font-bold font-serif text-marine">$1,942</span>
+            <span id="kpiTotalStockValue" class="text-2xl font-bold font-serif text-marine">$0</span>
             <span class="text-xs font-semibold text-patine bg-patine-light px-2 py-0.5 rounded-full">En rayon</span>
           </div>
-          <p class="text-[11px] text-patine font-semibold mt-2">Marge brute moyenne : 71%</p>
+          <p id="kpiMarginSub" class="text-[11px] text-patine font-semibold mt-2">Marge brute moyenne : —</p>
         </div>
 
       </div>
@@ -687,14 +701,14 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-marine/10">
           <!-- Filtres -->
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="filterProducts('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-marine text-white transition">
-              Tous les produits (<span id="count-all">6</span>)
+            <button onclick="filterProducts('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-marine text-white transition cursor-pointer">
+              Tous les produits (<span id="count-all">0</span>)
             </button>
-            <button onclick="filterProducts('expiring')" id="filter-expiring" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-pierre-light text-brique border border-brique/20 hover:bg-brique-light transition">
-              ⚠️ Périssables / DLUO Courte (<span id="count-expiring">2</span>)
+            <button onclick="filterProducts('expiring')" id="filter-expiring" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-pierre-light text-brique border border-brique/20 hover:bg-brique-light transition cursor-pointer">
+              ⚠️ Périssables / DLUO Courte (<span id="count-expiring">0</span>)
             </button>
-            <button onclick="filterProducts('lowstock')" id="filter-lowstock" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-pierre-light text-marine/80 border border-marine/10 hover:bg-pierre transition">
-              📉 Stock d'alerte (<span id="count-lowstock">1</span>)
+            <button onclick="filterProducts('lowstock')" id="filter-lowstock" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-pierre-light text-marine/80 border border-marine/10 hover:bg-pierre transition cursor-pointer">
+              📉 Stock d'alerte (<span id="count-lowstock">0</span>)
             </button>
           </div>
 
@@ -752,17 +766,17 @@
             </div>
           </div>
 
-          <form onsubmit="handleFormSubmit(event)" class="space-y-4">
+          <form onsubmit="handleDailySaleSubmit(event)" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-semibold text-marine mb-1">Date de vente</label>
-                <input type="date" value="2026-11-16" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
+                <label class="block text-xs font-semibold text-marine mb-1">Date de vente *</label>
+                <input type="date" id="saleDateInput" required class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
               </div>
               <div>
-                <label class="block text-xs font-semibold text-marine mb-1">Chiffre d'Affaires du jour ($)</label>
+                <label class="block text-xs font-semibold text-marine mb-1">Chiffre d'Affaires du jour ($) *</label>
                 <div class="relative">
                   <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-xs text-marine/40 font-bold">$</span>
-                  <input type="number" placeholder="ex: 1140" value="1140" class="w-full text-xs pl-7 bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
+                  <input type="number" step="0.01" id="saleRevenueInput" required placeholder="ex: 850.00" class="w-full text-xs pl-7 bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
                 </div>
               </div>
             </div>
@@ -770,25 +784,22 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-semibold text-marine mb-1">Nombre de transactions</label>
-                <input type="number" placeholder="ex: 88" value="88" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
+                <input type="number" id="saleTransactionsInput" placeholder="ex: 65" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
               </div>
               <div>
-                <label class="block text-xs font-semibold text-marine mb-1">Produit Star du jour</label>
-                <select class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-                  <option selected>Chocolat Chaud Épicé</option>
-                  <option>Biscuits Érable & Noix</option>
-                  <option>Tablette Chocolat Noir 70%</option>
-                  <option>Caramels Fondants</option>
+                <label class="block text-xs font-semibold text-marine mb-1">Produit Vedette du jour</label>
+                <select id="saleStarProduct" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer">
+                  <option value="">Sélectionnez un produit...</option>
                 </select>
               </div>
             </div>
 
             <div>
               <label class="block text-xs font-semibold text-marine mb-1">Notes & Contexte (optionnel pour l'IA)</label>
-              <textarea rows="2" placeholder="Ex: Beaucoup de vent vers 14h, affluence soudaine à 17h..." class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine focus:ring-2 focus:ring-brique focus:outline-none">Marché de Noël animé, vent d'est frais, forte demande de boissons réconfortantes.</textarea>
+              <textarea id="saleNotesInput" rows="2" placeholder="Ex: Beaucoup de vent vers 14h, affluence soudaine à 17h..." class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine focus:ring-2 focus:ring-brique focus:outline-none"></textarea>
             </div>
 
-            <button type="submit" class="w-full bg-marine hover:bg-marine-light text-white font-medium py-2.5 px-4 rounded-lg text-xs flex items-center justify-center space-x-2 transition shadow-sm">
+            <button type="submit" id="btnSubmitSale" class="w-full bg-marine hover:bg-marine-light text-white font-medium py-2.5 px-4 rounded-lg text-xs flex items-center justify-center space-x-2 transition shadow-sm cursor-pointer">
               <i data-lucide="check" class="w-4 h-4 text-patine"></i>
               <span>Enregistrer le chiffre du jour</span>
             </button>
@@ -805,66 +816,44 @@
                 </div>
                 <div>
                   <h2 class="text-lg font-serif font-bold text-marine">Import Historique CSV</h2>
-                  <p class="text-xs text-marine/60">Glissez un fichier CSV exporté de votre ancienne caisse</p>
+                  <p class="text-xs text-marine/60">Glissez un fichier CSV de ventes passées pour calibrer l'IA</p>
                 </div>
               </div>
-              <span class="text-[11px] bg-patine-light text-patine px-2.5 py-1 rounded-full font-semibold border border-patine/20">Fichiers .CSV pris en charge</span>
+              <span class="text-[11px] bg-patine-light text-patine px-2.5 py-1 rounded-full font-semibold border border-patine/20">Fichiers .CSV</span>
             </div>
 
+            <!-- Input invisible -->
+            <input type="file" id="csvFileInput" accept=".csv" class="hidden" onchange="handleCsvFileSelected(event)">
+
             <!-- Dropzone Visuelle -->
-            <div class="border-2 border-dashed border-marine/20 hover:border-brique rounded-xl p-6 text-center bg-pierre-light/50 transition cursor-pointer group">
+            <div onclick="document.getElementById('csvFileInput').click()" class="border-2 border-dashed border-marine/20 hover:border-brique rounded-xl p-6 text-center bg-pierre-light/50 transition cursor-pointer group">
               <div class="w-12 h-12 mx-auto rounded-full bg-pierre-dark flex items-center justify-center text-marine group-hover:text-brique mb-3 transition">
                 <i data-lucide="upload-cloud" class="w-6 h-6"></i>
               </div>
-              <p class="text-xs font-semibold text-marine">Déposez votre fichier .CSV ici</p>
-              <p class="text-[11px] text-marine/60 mt-1">Colonnes requises : <code class="bg-pierre px-1.5 py-0.5 rounded text-marine font-mono">date, produit, quantite, total</code></p>
-              <button type="button" class="mt-4 px-3 py-1.5 rounded-lg bg-white border border-marine/15 text-marine text-xs font-medium hover:bg-pierre transition shadow-xs">
+              <p class="text-xs font-semibold text-marine">Cliquez ou déposez votre fichier .CSV ici</p>
+              <p class="text-[11px] text-marine/60 mt-1">Colonnes : <code class="bg-pierre px-1.5 py-0.5 rounded text-marine font-mono">date, produit, quantite, total</code></p>
+              <button type="button" class="mt-4 px-3 py-1.5 rounded-lg bg-white border border-marine/15 text-marine text-xs font-medium hover:bg-pierre transition shadow-xs pointer-events-none">
                 Parcourir les fichiers
               </button>
             </div>
-
-            <div class="flex items-center justify-between text-[11px] text-marine/60 mt-3 px-1">
-              <span>Besoin du modèle ?</span>
-              <a href="#" class="text-brique font-medium hover:underline flex items-center space-x-1">
-                <i data-lucide="download" class="w-3 h-3"></i>
-                <span>Télécharger le gabarit CSV (Boston_Format.csv)</span>
-              </a>
-            </div>
           </div>
 
-          <!-- Historique des Derniers Imports -->
+          <!-- Historique des Données Chargées -->
           <div class="glass-card p-4">
-            <h3 class="text-xs font-bold text-marine uppercase tracking-wider mb-3">Historique des Données Chargées</h3>
-            <div class="space-y-2">
-              <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/5 text-xs">
-                <div class="flex items-center space-x-2.5">
-                  <i data-lucide="file-spreadsheet" class="w-4 h-4 text-patine"></i>
-                  <div>
-                    <p class="font-medium text-marine">ventes_novembre_boston_common.csv</p>
-                    <p class="text-[10px] text-marine/50">420 lignes traitées • Précision IA ajustée</p>
-                  </div>
-                </div>
-                <span class="badge-patine px-2 py-0.5 rounded text-[10px] font-semibold">Validé</span>
-              </div>
-
-              <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/5 text-xs">
-                <div class="flex items-center space-x-2.5">
-                  <i data-lucide="file-spreadsheet" class="w-4 h-4 text-patine"></i>
-                  <div>
-                    <p class="font-medium text-marine">historique_marche_noel_2025.csv</p>
-                    <p class="text-[10px] text-marine/50">1,180 lignes traitées • Météo croisée</p>
-                  </div>
-                </div>
-                <span class="badge-patine px-2 py-0.5 rounded text-[10px] font-semibold">Validé</span>
-              </div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-bold text-marine uppercase tracking-wider">Historique des Ventes Enregistrées</h3>
+              <span id="salesHistoryCount" class="text-[11px] text-marine/50 font-mono">0 entrée</span>
+            </div>
+            <div id="salesHistoryList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+              <!-- Chargé dynamiquement depuis SQLite -->
+              <p class="text-xs text-marine/50 text-center py-4">Aucune vente enregistrée pour le moment.</p>
             </div>
           </div>
 
         </div>
-
       </div>
 
-    </div>
+    </div> <!-- Fin #view-ventes -->
 
 
     <!-- ========================================== -->
@@ -899,40 +888,40 @@
             <div class="space-y-3 text-xs">
               <div class="bg-pierre-light p-3 rounded-lg border border-marine/10 flex items-center justify-between">
                 <span class="text-marine/70">Météo Boston injectée :</span>
-                <span class="font-semibold text-marine flex items-center space-x-1">
+                <span id="sosWeatherCtx" class="font-semibold text-marine flex items-center space-x-1">
                   <i data-lucide="cloud-snow" class="w-3.5 h-3.5 text-blue-500"></i>
-                  <span>-2°C / Chute de neige</span>
+                  <span>-2°C / Froid d'hiver</span>
                 </span>
               </div>
 
               <div class="bg-pierre-light p-3 rounded-lg border border-marine/10 flex items-center justify-between">
                 <span class="text-marine/70">Événement local injecté :</span>
-                <span class="font-semibold text-marine flex items-center space-x-1">
+                <span id="sosEventCtx" class="font-semibold text-marine flex items-center space-x-1">
                   <i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-500"></i>
-                  <span>Match Celtics @ TD Garden</span>
+                  <span>Événements Boston du jour</span>
                 </span>
               </div>
 
               <div class="bg-pierre-light p-3 rounded-lg border border-marine/10 flex items-center justify-between">
                 <span class="text-marine/70">Objectif commercial :</span>
-                <span class="font-semibold text-brique">Écouler le Chocolat Chaud Épicé</span>
+                <span id="sosTargetCtx" class="font-semibold text-brique">Priorité aux stocks critiques & DLUO</span>
               </div>
             </div>
 
             <div class="pt-4 mt-4 border-t border-marine/10 space-y-3">
               <label class="block text-xs font-semibold text-marine">Tonalité souhaitée</label>
               <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="changeSosTone('warm')" id="tone-warm" class="px-3 py-2 rounded-lg text-xs font-semibold border border-brique bg-brique-light text-brique text-center transition">
+                <button type="button" onclick="changeSosTone('warm')" id="tone-warm" class="px-3 py-2 rounded-lg text-xs font-semibold border border-brique bg-brique-light text-brique text-center transition cursor-pointer">
                   ☕ Chaleureux & Festif
                 </button>
-                <button type="button" onclick="changeSosTone('celtics')" id="tone-celtics" class="px-3 py-2 rounded-lg text-xs font-semibold border border-marine/20 bg-white text-marine hover:bg-pierre-light text-center transition">
-                  🏀 Fan des Celtics
+                <button type="button" onclick="changeSosTone('celtics')" id="tone-celtics" class="px-3 py-2 rounded-lg text-xs font-semibold border border-marine/20 bg-white text-marine hover:bg-pierre-light text-center transition cursor-pointer">
+                  🏀 Match & Événement
                 </button>
               </div>
 
-              <button onclick="regenerateSos()" class="w-full mt-2 bg-marine hover:bg-marine-light text-white py-2.5 px-4 rounded-lg text-xs font-medium flex items-center justify-center space-x-2 transition shadow-sm">
+              <button onclick="regenerateSos()" class="w-full mt-2 bg-marine hover:bg-marine-light text-white py-2.5 px-4 rounded-lg text-xs font-medium flex items-center justify-center space-x-2 transition shadow-sm cursor-pointer">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                <span>Régénérer avec une autre variante</span>
+                <span>Régénérer avec l'IA</span>
               </button>
             </div>
           </div>
@@ -941,8 +930,8 @@
           <div class="p-4 rounded-xl bg-patine-light border border-patine/30 text-xs text-patine-dark flex items-start space-x-2.5">
             <i data-lucide="clock" class="w-4 h-4 shrink-0 text-patine mt-0.5"></i>
             <div>
-              <p class="font-bold">Heure optimale de publication : 16h15</p>
-              <p class="text-[11px] text-patine-dark/80 mt-0.5">Publiez 45 minutes avant le flux piéton d'avant-match vers le TD Garden pour capter l'attention des supporters.</p>
+              <p class="font-bold">Heure optimale de publication : <span id="sosOptimalTime">16h15</span></p>
+              <p id="sosAdviceText" class="text-[11px] text-patine-dark/80 mt-0.5">Publiez 45 minutes avant le flux d'affluence pour capter l'attention des passants.</p>
             </div>
           </div>
 
@@ -959,13 +948,13 @@
                 <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-0.5">
                   <div class="w-full h-full bg-white rounded-full p-0.5">
                     <div class="w-full h-full bg-marine rounded-full flex items-center justify-center text-white text-[10px] font-bold">
-                      BP
+                      LP
                     </div>
                   </div>
                 </div>
                 <div>
-                  <p class="text-xs font-bold text-marine leading-none">boston_maple_coco</p>
-                  <p class="text-[10px] text-gray-500">Boston Common Holiday Market</p>
+                  <p id="sosIgAccount" class="text-xs font-bold text-marine leading-none">@mon_commerce</p>
+                  <p id="sosIgLocation" class="text-[10px] text-gray-500">Boston</p>
                 </div>
               </div>
               <i data-lucide="more-horizontal" class="w-4 h-4 text-gray-400"></i>
@@ -978,7 +967,7 @@
               
               <!-- Badge contextuel incrusté -->
               <div class="absolute bottom-3 left-3 bg-marine/85 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/20 text-white text-xs">
-                <span class="text-brique font-bold">Chalet #14</span> • Boston Common
+                <span id="sosStandBadge" class="text-brique font-bold">Mon Stand</span> • <span id="sosLocationBadge">Boston</span>
               </div>
             </div>
 
@@ -996,16 +985,12 @@
               <!-- Texte généré par l'IA (Prêt à l'emploi) -->
               <div class="space-y-1.5 text-xs text-marine leading-relaxed">
                 <p>
-                  <span class="font-bold">boston_maple_coco</span> 
+                  <span id="sosIgAccountHandle" class="font-bold">@mon_commerce</span> 
                   <span id="instagramCaption">
-                    ❄️ Les premiers flocons tombent sur le Boston Common ! Avant de vous geler en route pour encourager les @celtics au TD Garden ce soir, venez vous réchauffer au Chalet #14 ☕🔥
-                    <br><br>
-                    Notre fameux <strong>Chocolat Chaud Épicé au Sirop d'Érable</strong> coule à flots. Montrez ce post à Thomas au comptoir pour recevoir un mini-sablé cannelle offert avec votre tasse ! 🍪
-                    <br><br>
-                    #BostonCommon #BostonHolidayMarket #BostonEats #CelticsNation #TDGarden #BostonWinter #LocalPilot
+                    ❄️ Prêt pour l'hiver à Boston ! Venez vous réchauffer à notre stand avec nos spécialités chaudes du jour.
                   </span>
                 </p>
-                <p class="text-[10px] text-gray-400 font-medium uppercase mt-2">Il y a 3 minutes • Généré par LocalPilot AI</p>
+                <p class="text-[10px] text-gray-400 font-medium uppercase mt-2">Généré par LocalPilot AI • Données réelles</p>
               </div>
 
               <!-- Bouton Copier en 1 clic -->
@@ -1046,7 +1031,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- Formulaire Informations Stand -->
-        <div class="lg:col-span-7 glass-card p-6 space-y-5">
+        <form id="profileMerchantForm" onsubmit="handleProfileSubmit(event)" class="lg:col-span-7 glass-card p-6 space-y-5">
           
           <h2 class="text-lg font-serif font-bold text-marine border-b border-marine/10 pb-3 flex items-center space-x-2">
             <i data-lucide="store" class="w-4 h-4 text-brique"></i>
@@ -1055,76 +1040,62 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-marine mb-1">Nom commercial</label>
-              <input type="text" value="New England Maple & Cocoa Co." class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
+              <label class="block text-xs font-semibold text-marine mb-1">Nom commercial *</label>
+              <input type="text" id="profileMerchantName" required placeholder="Nom de votre stand" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-marine mb-1">Emplacement actuel</label>
-              <input type="text" value="Boston Common Holiday Market (Chalet #14)" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
+              <label class="block text-xs font-semibold text-marine mb-1">Emplacement à Boston *</label>
+              <select id="profileMerchantLocation" required class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer">
+                <option value="Boston Common - Tremont St">Boston Common - Tremont St</option>
+                <option value="Faneuil Hall Marketplace">Faneuil Hall Marketplace</option>
+                <option value="Newbury Street - Back Bay">Newbury Street - Back Bay</option>
+                <option value="Seaport Boulevard">Seaport Boulevard</option>
+                <option value="Beacon Hill - Charles St">Beacon Hill - Charles St</option>
+                <option value="Harvard Square (Cambridge)">Harvard Square (Cambridge)</option>
+                <option value="TD Garden - Causeway St">TD Garden - Causeway St</option>
+              </select>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-marine mb-1">Type d'activité</label>
-              <select class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-                <option selected>Boissons chaudes & Biscuiterie artisanale</option>
-                <option>Artisanat textile & Laine</option>
-                <option>Bijoux & Accessoires faits main</option>
-                <option>Bougies & Décorations de fête</option>
+              <label class="block text-xs font-semibold text-marine mb-1">Type d'activité *</label>
+              <select id="profileMerchantCategory" required class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer">
+                <option value="Crêpes, Gaufres & Boissons Chaudes">Crêpes, Gaufres & Boissons Chaudes</option>
+                <option value="Café Artisanal & Pâtisseries">Café Artisanal & Pâtisseries</option>
+                <option value="Food Truck Street Food">Food Truck Street Food</option>
+                <option value="Soupes Chaudes & Paninis">Soupes Chaudes & Paninis</option>
+                <option value="Boutique & Cadeaux d'Hiver">Boutique & Cadeaux d'Hiver</option>
+                <option value="Commerce Général">Commerce Général</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-marine mb-1">Compte Instagram (SOS Marketing)</label>
-              <input type="text" value="@boston_maple_coco" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
+              <label class="block text-xs font-semibold text-marine mb-1">Compte Instagram</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-xs text-marine/50">@</span>
+                <input type="text" id="profileMerchantInstagram" placeholder="votre_compte" class="w-full pl-7 text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
+              </div>
             </div>
           </div>
 
-          <h3 class="text-xs font-bold text-marine uppercase tracking-wider pt-3 border-t border-marine/10">Produits Principaux Déclarés</h3>
+          <div class="pt-3 border-t border-marine/10 flex items-center justify-between">
+            <h3 class="text-xs font-bold text-marine uppercase tracking-wider">Produits Déclarés en Rayon</h3>
+            <button type="button" onclick="switchTab('products')" class="text-xs font-semibold text-brique hover:underline flex items-center gap-1 cursor-pointer">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              Gérer les produits
+            </button>
+          </div>
           
-          <div class="space-y-2">
-            <!-- Produit 1 -->
-            <div class="flex items-center justify-between p-3 rounded-lg bg-pierre-light border border-marine/10 text-xs">
-              <div class="flex items-center space-x-3">
-                <span class="w-6 h-6 rounded bg-marine text-white flex items-center justify-center font-bold text-[10px]">1</span>
-                <div>
-                  <p class="font-bold text-marine">Chocolat Chaud Épicé au Sirop d'Érable</p>
-                  <p class="text-[11px] text-marine/60">Prix vente: 6.50$ • Coût matière: 1.80$</p>
-                </div>
-              </div>
-              <span class="badge-brique px-2 py-0.5 rounded text-[10px] font-semibold">Sensibilité grand froid : +80%</span>
-            </div>
-
-            <!-- Produit 2 -->
-            <div class="flex items-center justify-between p-3 rounded-lg bg-pierre-light border border-marine/10 text-xs">
-              <div class="flex items-center space-x-3">
-                <span class="w-6 h-6 rounded bg-marine text-white flex items-center justify-center font-bold text-[10px]">2</span>
-                <div>
-                  <p class="font-bold text-marine">Sachet de Sablés Érable & Noix de Pécan</p>
-                  <p class="text-[11px] text-marine/60">Prix vente: 7.00$ • Coût matière: 2.10$</p>
-                </div>
-              </div>
-              <span class="badge-patine px-2 py-0.5 rounded text-[10px] font-semibold">Produit d'impulsion</span>
-            </div>
-
-            <!-- Produit 3 -->
-            <div class="flex items-center justify-between p-3 rounded-lg bg-pierre-light border border-marine/10 text-xs">
-              <div class="flex items-center space-x-3">
-                <span class="w-6 h-6 rounded bg-marine text-white flex items-center justify-center font-bold text-[10px]">3</span>
-                <div>
-                  <p class="font-bold text-marine">Bougie Parfumée "Feu de Bois & Pain d'Épices"</p>
-                  <p class="text-[11px] text-marine/60">Prix vente: 18.00$ • Coût matière: 5.50$</p>
-                </div>
-              </div>
-              <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded text-[10px] font-semibold">Cadeau de Noël</span>
-            </div>
+          <div id="profileProductsList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+            <!-- Rendu dynamique depuis SQLite -->
+            <p class="text-xs text-marine/50 italic py-2">Aucun produit déclaré pour l'instant.</p>
           </div>
 
-          <button type="button" onclick="showSavedToast()" class="bg-brique hover:bg-brique-hover text-white text-xs font-semibold py-2 px-4 rounded-lg transition shadow-sm flex items-center space-x-2">
+          <button type="submit" id="btnSaveProfile" class="bg-brique hover:bg-brique-hover text-white text-xs font-semibold py-2.5 px-4 rounded-lg transition shadow-sm flex items-center space-x-2 cursor-pointer">
             <i data-lucide="save" class="w-3.5 h-3.5"></i>
             <span>Mettre à jour la fiche exposant</span>
           </button>
-        </div>
+        </form>
 
         <!-- Colonne Droite : Paramètres des Alertes & Contexte Live -->
         <div class="lg:col-span-5 space-y-4">
@@ -1190,7 +1161,7 @@
                   <i data-lucide="database" class="w-4 h-4 text-marine"></i>
                   <span class="font-medium text-marine">Historique Ventes Stand</span>
                 </div>
-                <span class="text-[10px] font-medium text-marine/60">420 transactions</span>
+                <span id="profileSalesCount" class="text-[10px] font-medium text-marine/60">0 vente enregistrée</span>
               </div>
             </div>
           </div>
@@ -1339,84 +1310,32 @@
   <!-- Script d'Interactivité Visuelle & Gestion d'État -->
   <script>
     // Initialiser les icônes Lucide
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
 
-    // Gestion du changement d'onglets
-    function switchTab(tabId) {
-      const views = ['brief', 'products', 'ventes', 'sos', 'profile'];
-      
-      views.forEach(v => {
-        const viewEl = document.getElementById('view-' + v);
-        const tabBtn = document.getElementById('tab-' + v);
-        
-        if (v === tabId) {
-          viewEl.classList.remove('hidden');
-          tabBtn.className = "tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 bg-brique text-white shadow-sm";
-        } else {
-          viewEl.classList.add('hidden');
-          tabBtn.className = "tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-pierre/80 hover:text-white hover:bg-white/5";
-        }
-      });
+    // État local de l'application (synchronisé avec SQLite)
+    let products = [];
+    let currentProductFilter = 'all';
+    let currentSearchTerm = '';
+    let currentSosTone = 'warm';
+    let currentMerchant = null;
 
-      // Recréer les icônes pour le contenu nouvellement affiché
-      lucide.createIcons();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Calcul du nombre de jours avant expiration (DLUO)
+    function calculateDaysLeft(dateStr) {
+      if (!dateStr) return null;
+      const target = new Date(dateStr);
+      const today = new Date('2026-11-17');
+      const diffTime = target - today;
+      return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     }
 
-    // Gestion du SOS Marketing
-    function changeSosTone(tone) {
-      const btnWarm = document.getElementById('tone-warm');
-      const btnCeltics = document.getElementById('tone-celtics');
-      const caption = document.getElementById('instagramCaption');
-
-      if (tone === 'warm') {
-        btnWarm.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-brique bg-brique-light text-brique text-center transition";
-        btnCeltics.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-marine/20 bg-white text-marine hover:bg-pierre-light text-center transition";
-        caption.innerHTML = `❄️ Les premiers flocons tombent sur le Boston Common ! Avant de vous geler en route pour encourager les @celtics au TD Garden ce soir, venez vous réchauffer au Chalet #14 ☕🔥<br><br>Notre fameux <strong>Chocolat Chaud Épicé au Sirop d'Érable</strong> coule à flots. Montrez ce post à Thomas au comptoir pour recevoir un mini-sablé cannelle offert avec votre tasse ! 🍪<br><br>#BostonCommon #BostonHolidayMarket #BostonEats #CelticsNation #TDGarden #BostonWinter #LocalPilot`;
-      } else {
-        btnCeltics.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-patine bg-patine-light text-patine text-center transition";
-        btnWarm.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-marine/20 bg-white text-marine hover:bg-pierre-light text-center transition";
-        caption.innerHTML = `🏀 Match Night à Boston ! Qui est prêt à voir briller les @celtics ce soir ? ☘️<br><br>Sur le chemin du TD Garden, faites le plein d'énergie au Chalet #14 du Boston Common Holiday Market. Pour tout combo Chaud + Sablé commandé avant 19h, un biscuit Trèfle porte-bonheur est offert ! 💚<br><br>#BleedGreen #CelticsGame #BostonFoodies #BostonCommon #HolidayMarket #LocalPilot`;
-      }
-      showToast("Ton Modifié", "Légende Instagram mise à jour avec succès.");
-    }
-
-    function regenerateSos() {
-      showToast("Variante Générée", "Nouvelle proposition rédigée par l'IA.");
-    }
-
-    function copyCaption() {
-      const btn = document.getElementById('btnCopyCaption');
-      const originalText = btn.innerHTML;
-      
-      btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Copié dans le presse-papier !</span>`;
-      btn.classList.remove('bg-brique', 'hover:bg-brique-hover');
-      btn.classList.add('bg-patine');
-      lucide.createIcons();
-
-      showToast("Texte Copié !", "La légende et les hashtags sont prêts à être collés sur Instagram.");
-
-      setTimeout(() => {
-        btn.innerHTML = originalText;
-        btn.classList.remove('bg-patine');
-        btn.classList.add('bg-brique', 'hover:bg-brique-hover');
-        lucide.createIcons();
-      }, 2500);
-    }
-
-    function handleFormSubmit(e) {
-      e.preventDefault();
-      showToast("Journée Enregistrée", "Chiffre du jour ajouté à l'historique de prévision.");
-    }
-
-    function showSavedToast() {
-      showToast("Profil Mis à Jour", "Configuration de l'exposant sauvegardée.");
-    }
-
+    // Toast de notification
     function showToast(title, message) {
       const toast = document.getElementById('toast');
-      document.getElementById('toastTitle').textContent = title;
-      document.getElementById('toastMessage').textContent = message;
+      if (!toast) return;
+      const tTitle = document.getElementById('toastTitle');
+      const tMsg = document.getElementById('toastMessage');
+      if (tTitle) tTitle.textContent = title;
+      if (tMsg) tMsg.textContent = message;
 
       toast.classList.remove('translate-y-20', 'opacity-0');
       toast.classList.add('translate-y-0', 'opacity-100');
@@ -1424,113 +1343,80 @@
       setTimeout(() => {
         toast.classList.remove('translate-y-0', 'opacity-100');
         toast.classList.add('translate-y-20', 'opacity-0');
-      }, 3000);
+      }, 3200);
     }
 
-    // ==========================================
-    // GESTION DU CATALOGUE PRODUITS & PÉRISSABLES
-    // ==========================================
-    let products = [
-      {
-        id: 1,
-        name: "Chocolat Chaud Épicé au Sirop d'Érable",
-        category: "Boissons Chaudes",
-        price: 6.50,
-        cost: 1.80,
-        stock: 35,
-        threshold: 40,
-        perishable: true,
-        expiryDate: "2026-11-18",
-        daysLeft: 2,
-        sensitivity: "Boost Grand Froid (+80%)"
-      },
-      {
-        id: 2,
-        name: "Lait d'Avoine Artisanal Spécial Barista",
-        category: "Ingrédients Frais",
-        price: 4.00,
-        cost: 1.20,
-        stock: 12,
-        threshold: 15,
-        perishable: true,
-        expiryDate: "2026-11-17",
-        daysLeft: 1,
-        sensitivity: "Périssable rapide"
-      },
-      {
-        id: 3,
-        name: "Sablés Pur Beurre & Noix de Pécan",
-        category: "Biscuiterie",
-        price: 7.00,
-        cost: 2.10,
-        stock: 68,
-        threshold: 20,
-        perishable: true,
-        expiryDate: "2026-11-28",
-        daysLeft: 12,
-        sensitivity: "Impulsion après-midi"
-      },
-      {
-        id: 4,
-        name: "Caramels Fondants au Sel de Cape Cod",
-        category: "Chocolaterie",
-        price: 5.50,
-        cost: 1.50,
-        stock: 45,
-        threshold: 15,
-        perishable: true,
-        expiryDate: "2026-12-15",
-        daysLeft: 29,
-        sensitivity: "Cadeau d'impulsion"
-      },
-      {
-        id: 5,
-        name: "Tablette Chocolat Noir 72% Érable Croustillant",
-        category: "Chocolaterie",
-        price: 8.50,
-        cost: 2.80,
-        stock: 52,
-        threshold: 20,
-        perishable: false,
-        expiryDate: null,
-        daysLeft: null,
-        sensitivity: "Vente régulière"
-      },
-      {
-        id: 6,
-        name: "Bougie Cire Végétale 'Feu de Bois & Pain d'Épices'",
-        category: "Artisanat & Décoration",
-        price: 18.00,
-        cost: 5.50,
-        stock: 24,
-        threshold: 10,
-        perishable: false,
-        expiryDate: null,
-        daysLeft: null,
-        sensitivity: "Cadeau de Noël"
+    // Bascule vers l'assistant d'onboarding
+    function showOnboardingWizard() {
+      const onboardingRoot = document.getElementById('onboarding-root');
+      const dashboardRoot = document.getElementById('dashboard-root');
+      if (dashboardRoot) dashboardRoot.classList.add('hidden');
+      if (onboardingRoot) onboardingRoot.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // Navigation par onglets (fiable, ne crash jamais)
+    function switchTab(tabId) {
+      const views = ['brief', 'products', 'ventes', 'sos', 'profile'];
+      
+      // Si l'utilisateur clique sur un onglet, s'assurer que le dashboard est actif
+      const dashboardRoot = document.getElementById('dashboard-root');
+      const onboardingRoot = document.getElementById('onboarding-root');
+      if (dashboardRoot) dashboardRoot.classList.remove('hidden');
+      if (onboardingRoot) onboardingRoot.classList.add('hidden');
+
+      views.forEach(v => {
+        const viewEl = document.getElementById('view-' + v);
+        const tabBtn = document.getElementById('tab-' + v);
+        
+        if (viewEl) {
+          if (v === tabId) {
+            viewEl.classList.remove('hidden');
+          } else {
+            viewEl.classList.add('hidden');
+          }
+        }
+
+        if (tabBtn) {
+          if (v === tabId) {
+            tabBtn.className = "tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 bg-brique text-white shadow-sm";
+          } else {
+            tabBtn.className = "tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-pierre/80 hover:text-white hover:bg-white/5";
+          }
+        }
+      });
+
+      // Chargement spécifique par vue
+      if (tabId === 'ventes') {
+        loadSalesHistory();
+        populateStarProductSelect();
+        const dateInput = document.getElementById('saleDateInput');
+        if (dateInput && !dateInput.value) dateInput.value = '2026-11-17';
+      } else if (tabId === 'profile') {
+        renderProfileProducts();
+        loadSalesHistory();
+      } else if (tabId === 'sos') {
+        updateSosPreviewUI();
+      } else if (tabId === 'products') {
+        renderProducts();
       }
-    ];
 
-    let currentProductFilter = 'all';
-    let currentSearchTerm = '';
-
-    function calculateDaysLeft(dateStr) {
-      if (!dateStr) return null;
-      const target = new Date(dateStr);
-      const today = new Date('2026-11-16');
-      const diffTime = target - today;
-      return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      if (window.lucide) lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    // ==========================================
+    // ONGLET 1 : CATALOGUE & GESTION DES STOCKS
+    // ==========================================
     function renderProducts() {
       const tbody = document.getElementById('productsTableBody');
       if (!tbody) return;
 
       // Filtrage
       let filtered = products.filter(p => {
-        const matchesSearch = p.name.toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
-                              p.category.toLowerCase().includes(currentSearchTerm.toLowerCase());
-        
+        const matchesSearch = (p.name || '').toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
+                              (p.category || '').toLowerCase().includes(currentSearchTerm.toLowerCase());
         if (!matchesSearch) return false;
 
         if (currentProductFilter === 'expiring') {
@@ -1546,31 +1432,44 @@
       const expiringCount = products.filter(p => p.perishable && p.daysLeft !== null && p.daysLeft <= 3).length;
       const lowStockCount = products.filter(p => p.stock <= p.threshold).length;
       const totalStockVal = products.reduce((acc, p) => acc + (p.stock * p.price), 0);
+      const totalCostVal = products.reduce((acc, p) => acc + (p.stock * p.cost), 0);
+      const avgMargin = totalStockVal > 0 ? Math.round(((totalStockVal - totalCostVal) / totalStockVal) * 100) : 0;
 
-      document.getElementById('kpiTotalProducts').textContent = totalCount;
-      document.getElementById('kpiExpiringCount').textContent = expiringCount;
-      document.getElementById('kpiLowStockCount').textContent = lowStockCount;
-      document.getElementById('kpiTotalStockValue').textContent = '$' + totalStockVal.toLocaleString();
+      const elTotal = document.getElementById('kpiTotalProducts');
+      if (elTotal) elTotal.textContent = totalCount;
+      const elExp = document.getElementById('kpiExpiringCount');
+      if (elExp) elExp.textContent = expiringCount;
+      const elLow = document.getElementById('kpiLowStockCount');
+      if (elLow) elLow.textContent = lowStockCount;
+      const elVal = document.getElementById('kpiTotalStockValue');
+      if (elVal) elVal.textContent = '$' + totalStockVal.toLocaleString();
+      const elMargin = document.getElementById('kpiMarginSub');
+      if (elMargin) elMargin.textContent = totalStockVal > 0 ? `Marge brute moyenne : ${avgMargin}%` : `Marge brute moyenne : —`;
 
-      document.getElementById('count-all').textContent = totalCount;
-      document.getElementById('count-expiring').textContent = expiringCount;
-      document.getElementById('count-lowstock').textContent = lowStockCount;
+      const cAll = document.getElementById('count-all');
+      if (cAll) cAll.textContent = totalCount;
+      const cExp = document.getElementById('count-expiring');
+      if (cExp) cExp.textContent = expiringCount;
+      const cLow = document.getElementById('count-lowstock');
+      if (cLow) cLow.textContent = lowStockCount;
 
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
             <td colspan="6" class="text-center py-8 text-marine/50">
               <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 text-marine/30"></i>
-              <p class="font-medium">Aucun produit ne correspond à vos critères de recherche.</p>
+              <p class="font-medium">${totalCount === 0 ? "Votre catalogue est actuellement vide." : "Aucun produit ne correspond à vos critères de recherche."}</p>
+              <p class="text-[11px] text-marine/40 mt-1">${totalCount === 0 ? "Cliquez sur 'Ajouter un produit' pour enregistrer vos premiers articles." : "Essayez de modifier vos filtres ou termes de recherche."}</p>
             </td>
           </tr>
         `;
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
+        updateStockAlertWidget(products);
         return;
       }
 
       tbody.innerHTML = filtered.map(p => {
-        const marginPct = Math.round(((p.price - p.cost) / p.price) * 100);
+        const marginPct = p.price > 0 ? Math.round(((p.price - p.cost) / p.price) * 100) : 0;
         const isLowStock = p.stock <= p.threshold;
 
         // Badge péremption
@@ -1578,14 +1477,14 @@
         if (!p.perishable) {
           expiryBadge = `<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
             <i data-lucide="shield" class="w-3 h-3"></i>
-            <span>Longue conservation</span>
+            <span>Non périssable</span>
           </span>`;
-        } else if (p.daysLeft !== null && p.daysLeft <= 2) {
+        } else if (p.daysLeft !== null && p.daysLeft <= 1) {
           expiryBadge = `<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-brique-light text-brique border border-brique/30 animate-pulse">
             <i data-lucide="alert-circle" class="w-3 h-3"></i>
             <span>DLUO : J-${p.daysLeft} (${p.expiryDate})</span>
           </span>`;
-        } else if (p.daysLeft !== null && p.daysLeft <= 5) {
+        } else if (p.daysLeft !== null && p.daysLeft <= 3) {
           expiryBadge = `<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-300">
             <i data-lucide="clock" class="w-3 h-3"></i>
             <span>DLUO : J-${p.daysLeft} (${p.expiryDate})</span>
@@ -1593,7 +1492,7 @@
         } else {
           expiryBadge = `<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-patine-light text-patine border border-patine/30">
             <i data-lucide="check" class="w-3 h-3"></i>
-            <span>Frais (${p.expiryDate})</span>
+            <span>Frais (${p.expiryDate || 'OK'})</span>
           </span>`;
         }
 
@@ -1612,21 +1511,21 @@
                 <span class="text-[10px] text-marine/50">/ seuil ${p.threshold}</span>
               </div>
               <div class="w-24 bg-pierre-dark h-1.5 rounded-full mt-1 overflow-hidden">
-                <div class="${isLowStock ? 'bg-brique' : 'bg-patine'} h-full rounded-full" style="width: ${Math.min(100, Math.round((p.stock / (p.threshold * 2)) * 100))}%"></div>
+                <div class="${isLowStock ? 'bg-brique' : 'bg-patine'} h-full rounded-full" style="width: ${Math.min(100, Math.round((p.stock / Math.max(1, p.threshold * 2)) * 100))}%"></div>
               </div>
             </td>
             <td class="py-3 px-3">
-              <p class="font-bold text-marine">$${p.price.toFixed(2)}</p>
-              <p class="text-[10px] text-patine font-semibold">Marge : ${marginPct}% (Coût: $${p.cost.toFixed(2)})</p>
+              <p class="font-bold text-marine">$${Number(p.price).toFixed(2)}</p>
+              <p class="text-[10px] text-patine font-semibold">Marge : ${marginPct}% (Coût: $${Number(p.cost).toFixed(2)})</p>
             </td>
             <td class="py-3 px-3">
               <span class="inline-flex items-center space-x-1 text-[11px] text-marine/80 bg-white border border-marine/10 px-2 py-0.5 rounded-md">
                 <i data-lucide="sparkles" class="w-3 h-3 text-brique"></i>
-                <span>${p.sensitivity}</span>
+                <span>${p.sensitivity || 'Neutre'}</span>
               </span>
             </td>
             <td class="py-3 px-3 text-right">
-              <button onclick="deleteProduct(${p.id})" class="p-1.5 text-marine/40 hover:text-brique hover:bg-brique-light rounded-lg transition" title="Supprimer ce produit">
+              <button onclick="deleteProduct(${p.id})" class="p-1.5 text-marine/40 hover:text-brique hover:bg-brique-light rounded-lg transition cursor-pointer" title="Supprimer ce produit">
                 <i data-lucide="trash-2" class="w-4 h-4"></i>
               </button>
             </td>
@@ -1634,23 +1533,22 @@
         `;
       }).join('');
 
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
       updateStockAlertWidget(products);
     }
 
     function filterProducts(filterType) {
       currentProductFilter = filterType;
-      
       const filters = ['all', 'expiring', 'lowstock'];
       filters.forEach(f => {
         const btn = document.getElementById('filter-' + f);
+        if (!btn) return;
         if (f === filterType) {
-          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-marine text-white transition";
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-marine text-white transition cursor-pointer";
         } else {
-          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-pierre-light text-marine/80 border border-marine/10 hover:bg-pierre transition";
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-pierre-light text-marine/80 border border-marine/10 hover:bg-pierre transition cursor-pointer";
         }
       });
-
       renderProducts();
     }
 
@@ -1660,19 +1558,22 @@
     }
 
     function openProductModal() {
-      document.getElementById('productModal').classList.remove('hidden');
-      lucide.createIcons();
-      updateStockAlertWidget(products);
+      const modal = document.getElementById('productModal');
+      if (modal) modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeProductModal() {
-      document.getElementById('productModal').classList.add('hidden');
-      document.getElementById('newProductForm').reset();
+      const modal = document.getElementById('productModal');
+      if (modal) modal.classList.add('hidden');
+      const form = document.getElementById('newProductForm');
+      if (form) form.reset();
       togglePerishableDate(true);
     }
 
     function togglePerishableDate(isChecked) {
       const container = document.getElementById('expiryDateContainer');
+      if (!container) return;
       if (isChecked) {
         container.classList.remove('hidden');
       } else {
@@ -1680,58 +1581,627 @@
       }
     }
 
-    function handleCreateProduct(e) {
+    async function handleCreateProduct(e) {
       e.preventDefault();
-      
-      const name = document.getElementById('prodName').value;
+      const name = document.getElementById('prodName').value.trim();
       const category = document.getElementById('prodCategory').value;
       const sensitivity = document.getElementById('prodSensitivity').value;
       const price = parseFloat(document.getElementById('prodPrice').value);
-      const cost = parseFloat(document.getElementById('prodCost').value);
-      const stock = parseInt(document.getElementById('prodStock').value);
-      const threshold = parseInt(document.getElementById('prodThreshold').value);
+      const cost = parseFloat(document.getElementById('prodCost').value || '0');
+      const stock = parseInt(document.getElementById('prodStock').value || '0', 10);
+      const threshold = parseInt(document.getElementById('prodThreshold').value || '10', 10);
       const perishable = document.getElementById('prodPerishable').checked;
-      const expiryDate = perishable ? document.getElementById('prodExpiry').value : null;
-      const daysLeft = perishable ? calculateDaysLeft(expiryDate) : null;
+      const expiry_date = perishable ? document.getElementById('prodExpiry').value : null;
 
-      const newProd = {
-        id: Date.now(),
-        name,
-        category,
-        price,
-        cost,
-        stock,
-        threshold,
-        perishable,
-        expiryDate,
-        daysLeft,
-        sensitivity
-      };
+      if (!name || isNaN(price)) {
+        showToast("Champs requis", "Veuillez renseigner le nom et le prix.");
+        return;
+      }
 
-      products.unshift(newProd);
-      renderProducts();
-      closeProductModal();
-
-      showToast("Produit Ajouté", `"${name}" a été ajouté avec succès au catalogue.`);
+      try {
+        const res = await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            category,
+            price,
+            cost,
+            stock,
+            threshold,
+            perishable: perishable ? 1 : 0,
+            expiry_date,
+            sensitivity
+          })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast("Produit Ajouté", `"${name}" a été ajouté au catalogue.`);
+          closeProductModal();
+          await loadLiveProductsAndContext();
+        } else {
+          showToast("Erreur", data.error || "Impossible d'ajouter le produit.");
+        }
+      } catch (err) {
+        showToast("Erreur Réseau", "Impossible de joindre le serveur.");
+      }
     }
 
-    function deleteProduct(id) {
+    async function deleteProduct(id) {
       const prod = products.find(p => p.id === id);
       const prodName = prod ? prod.name : "Le produit";
-      
-      products = products.filter(p => p.id !== id);
-      renderProducts();
 
-      showToast("Produit Supprimé", `"${prodName}" a été retiré du catalogue.`);
+      try {
+        const res = await fetch(`/api/products/${id}`, { method: 'DELETE' });
+        if (res.ok) {
+          showToast("Produit Supprimé", `"${prodName}" a été retiré du catalogue.`);
+          await loadLiveProductsAndContext();
+        } else {
+          showToast("Erreur", "Impossible de supprimer le produit.");
+        }
+      } catch (err) {
+        showToast("Erreur Réseau", "Impossible de joindre le serveur.");
+      }
     }
 
-    // -------------------------------------------------------------------------
-    // ONBOARDING CONTROLLER & ROUTING DYNAMIQUE
-    // -------------------------------------------------------------------------
+    // ==========================================
+    // ONGLET 2 : SAISIE & IMPORT VENTES
+    // ==========================================
+    function populateStarProductSelect() {
+      const sel = document.getElementById('saleStarProduct');
+      if (!sel) return;
+      const currentVal = sel.value;
+      sel.innerHTML = '<option value="">Sélectionnez un produit...</option>' +
+        products.map(p => `<option value="${p.name}">${p.name} ($${Number(p.price).toFixed(2)})</option>`).join('');
+      if (currentVal) sel.value = currentVal;
+    }
+
+    async function handleDailySaleSubmit(e) {
+      e.preventDefault();
+      const date = document.getElementById('saleDateInput').value;
+      const rev = parseFloat(document.getElementById('saleRevenueInput').value || '0');
+      const trans = parseInt(document.getElementById('saleTransactionsInput').value || '0', 10);
+      const star = document.getElementById('saleStarProduct').value;
+      const notes = document.getElementById('saleNotesInput').value.trim();
+
+      if (!date || isNaN(rev)) {
+        showToast("Champs Requis", "Veuillez renseigner au moins la date et le chiffre d'affaires.");
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmitSale');
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/sales/daily', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            date,
+            total_revenue: rev,
+            transaction_count: trans,
+            star_product: star,
+            context_notes: notes
+          })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast("Vente Enregistrée", `CA du ${date} ($${rev.toFixed(2)}) sauvegardé avec succès.`);
+          document.getElementById('saleRevenueInput').value = '';
+          document.getElementById('saleTransactionsInput').value = '';
+          document.getElementById('saleNotesInput').value = '';
+          loadSalesHistory();
+        } else {
+          showToast("Erreur", data.error || "Impossible d'enregistrer la vente.");
+        }
+      } catch (err) {
+        showToast("Erreur Réseau", "Impossible de joindre le serveur.");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function handleCsvFileSelected(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const text = e.target.result;
+          const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          if (lines.length <= 1) {
+            showToast("Fichier CSV Vide", "Le fichier ne contient aucune ligne de données.");
+            return;
+          }
+
+          const headerLine = lines[0].toLowerCase();
+          const delimiter = headerLine.includes(';') ? ';' : ',';
+          const records = [];
+          const days = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+
+          for (let i = 1; i < lines.length; i++) {
+            const parts = lines[i].split(delimiter).map(p => p.trim().replace(/^["']|["']$/g, ''));
+            if (parts.length < 2) continue;
+
+            let date = parts[0] || '2026-11-17';
+            let prod = parts[1] || 'Produit';
+            let qty = parseInt(parts[2] || '1', 10) || 1;
+            let rev = parseFloat(parts[3] || '0') || 0;
+
+            const dayName = days[new Date(date).getDay()] || 'Samedi';
+            records.push({
+              date,
+              day_of_week: dayName,
+              product_name: prod,
+              quantity: qty,
+              revenue: rev
+            });
+          }
+
+          if (records.length === 0) {
+            showToast("Erreur CSV", "Impossible d'extraire des lignes valides du fichier.");
+            return;
+          }
+
+          const res = await fetch('/api/sales/import-batch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ records })
+          });
+          const data = await res.json();
+          if (data.success) {
+            showToast("Import Réussi", `${data.count} ventes passées importées dans votre historique.`);
+            loadSalesHistory();
+          } else {
+            showToast("Erreur Import", data.error || "Erreur lors de l'import.");
+          }
+        } catch (err) {
+          showToast("Erreur Fichier", "Impossible de lire le fichier CSV.");
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function loadSalesHistory() {
+      const container = document.getElementById('salesHistoryList');
+      const countSpan = document.getElementById('salesHistoryCount');
+      const profileSalesSpan = document.getElementById('profileSalesCount');
+
+      try {
+        const res = await fetch('/api/sales');
+        if (!res.ok) return;
+        const data = await res.json();
+        const daily = Array.isArray(data.daily) ? data.daily : [];
+        const history = Array.isArray(data.history) ? data.history : [];
+        const totalCount = daily.length + history.length;
+
+        if (countSpan) countSpan.textContent = `${totalCount} entrée${totalCount > 1 ? 's' : ''}`;
+        if (profileSalesSpan) profileSalesSpan.textContent = `${totalCount} vente${totalCount > 1 ? 's' : ''} enregistrée${totalCount > 1 ? 's' : ''}`;
+
+        if (totalCount === 0) {
+          if (container) {
+            container.innerHTML = `
+              <div class="text-center py-6 text-marine/50">
+                <i data-lucide="calculator" class="w-6 h-6 mx-auto mb-1 text-marine/30"></i>
+                <p class="text-xs">Aucune vente enregistrée pour le moment.</p>
+                <p class="text-[11px] text-marine/40">Saisissez un chiffre du jour ou importez un CSV pour calibrer vos prévisions.</p>
+              </div>
+            `;
+            if (window.lucide) lucide.createIcons();
+          }
+          return;
+        }
+
+        let itemsHtml = '';
+        daily.forEach(d => {
+          itemsHtml += `
+            <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/10 text-xs">
+              <div>
+                <div class="flex items-center gap-1.5 font-bold text-marine">
+                  <i data-lucide="check-circle" class="w-3.5 h-3.5 text-patine"></i>
+                  <span>${d.date}</span>
+                  ${d.star_product ? `<span class="text-[10px] font-semibold text-brique bg-brique-light px-1.5 py-0.2 rounded">${d.star_product}</span>` : ''}
+                </div>
+                <p class="text-[11px] text-marine/60 mt-0.5">${d.transaction_count || 0} transactions ${d.context_notes ? `· "${d.context_notes}"` : ''}</p>
+              </div>
+              <div class="text-right">
+                <span class="font-serif font-bold text-marine text-sm">$${Number(d.total_revenue).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                <p class="text-[10px] text-patine font-semibold">Déclaré</p>
+              </div>
+            </div>
+          `;
+        });
+
+        history.slice(0, 20).forEach(h => {
+          itemsHtml += `
+            <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light/60 border border-marine/5 text-xs">
+              <div>
+                <div class="flex items-center gap-1.5 font-medium text-marine">
+                  <i data-lucide="file-text" class="w-3.5 h-3.5 text-marine/40"></i>
+                  <span>${h.date} (${h.day_of_week || 'Jour'})</span>
+                  <span class="text-[10px] text-marine/70">${h.product_name}</span>
+                </div>
+                <p class="text-[10px] text-marine/50 mt-0.5">Quantité : ${h.quantity}</p>
+              </div>
+              <div class="text-right">
+                <span class="font-medium text-marine text-xs">$${Number(h.revenue).toFixed(2)}</span>
+                <p class="text-[9px] text-marine/40">CSV</p>
+              </div>
+            </div>
+          `;
+        });
+
+        if (container) {
+          container.innerHTML = itemsHtml;
+          if (window.lucide) lucide.createIcons();
+        }
+      } catch (err) {
+        console.error('Erreur chargement ventes:', err);
+      }
+    }
+
+    // ==========================================
+    // ONGLET 3 : SOS MARKETING & INSTAGRAM
+    // ==========================================
+    async function changeSosTone(tone) {
+      currentSosTone = tone;
+      const btnWarm = document.getElementById('tone-warm');
+      const btnCeltics = document.getElementById('tone-celtics');
+
+      if (tone === 'warm') {
+        if (btnWarm) btnWarm.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-brique bg-brique-light text-brique text-center transition cursor-pointer";
+        if (btnCeltics) btnCeltics.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-marine/20 bg-white text-marine hover:bg-pierre-light text-center transition cursor-pointer";
+      } else {
+        if (btnCeltics) btnCeltics.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-patine bg-patine-light text-patine text-center transition cursor-pointer";
+        if (btnWarm) btnWarm.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-marine/20 bg-white text-marine hover:bg-pierre-light text-center transition cursor-pointer";
+      }
+
+      await fetchSosPost(tone);
+    }
+
+    async function regenerateSos() {
+      await fetchSosPost(currentSosTone);
+    }
+
+    async function fetchSosPost(tone) {
+      try {
+        const res = await fetch('/api/copilot/sos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tone, date: '2026-11-17' })
+        });
+        const data = await res.json();
+        if (data.success && data.sos) {
+          applySosData(data.sos, data.merchant);
+          showToast("Post IA Actualisé", `Légende Instagram rédigée en tonalité "${tone === 'warm' ? 'Chaleureux' : 'Match & Événement'}".`);
+        }
+      } catch (err) {
+        showToast("Erreur IA", "Impossible de générer le post SOS.");
+      }
+    }
+
+    function applySosData(sos, merchant) {
+      if (!sos) return;
+      const captionEl = document.getElementById('instagramCaption');
+      const accountEl = document.getElementById('sosIgAccount');
+      const accountHandleEl = document.getElementById('sosIgAccountHandle');
+      const locEl = document.getElementById('sosIgLocation');
+      const standBadge = document.getElementById('sosStandBadge');
+      const locBadge = document.getElementById('sosLocationBadge');
+      const optimalTimeEl = document.getElementById('sosOptimalTime');
+
+      if (captionEl) captionEl.innerHTML = sos.caption.replace(/\n/g, '<br>');
+      if (accountEl) accountEl.textContent = sos.account;
+      if (accountHandleEl) accountHandleEl.textContent = sos.account;
+      if (locEl) locEl.textContent = sos.location;
+      if (standBadge) standBadge.textContent = merchant?.name || currentMerchant?.name || 'Mon Stand';
+      if (locBadge) locBadge.textContent = merchant?.location || currentMerchant?.location || 'Boston';
+      if (optimalTimeEl && sos.optimal_time) optimalTimeEl.textContent = sos.optimal_time;
+    }
+
+    function updateSosPreviewUI() {
+      if (currentMerchant) {
+        applyMerchantData(currentMerchant);
+      }
+    }
+
+    function copyCaption() {
+      const caption = document.getElementById('instagramCaption');
+      if (!caption) return;
+      const textToCopy = caption.innerText;
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        const btn = document.getElementById('btnCopyCaption');
+        if (!btn) return;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Copié dans le presse-papier !</span>`;
+        btn.classList.remove('bg-brique', 'hover:bg-brique-hover');
+        btn.classList.add('bg-patine');
+        if (window.lucide) lucide.createIcons();
+
+        showToast("Texte Copié !", "Légende et hashtags prêts à être collés sur Instagram.");
+
+        setTimeout(() => {
+          btn.innerHTML = originalText;
+          btn.classList.remove('bg-patine');
+          btn.classList.add('bg-brique', 'hover:bg-brique-hover');
+          if (window.lucide) lucide.createIcons();
+        }, 2500);
+      });
+    }
+
+    // ==========================================
+    // ONGLET 4 : PROFIL EXPOSANT & PARAMÈTRES
+    // ==========================================
+    async function handleProfileSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('profileMerchantName').value.trim();
+      const location = document.getElementById('profileMerchantLocation').value;
+      const category = document.getElementById('profileMerchantCategory').value;
+      const instagram = document.getElementById('profileMerchantInstagram').value.trim();
+
+      if (!name) {
+        showToast("Nom Requis", "Veuillez renseigner le nom commercial.");
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveProfile');
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/merchant', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            location,
+            category,
+            instagram
+          })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          showToast("Profil Mis à Jour", `Informations de "${name}" enregistrées.`);
+          currentMerchant = data.merchant;
+          applyMerchantData(currentMerchant);
+        } else {
+          showToast("Erreur", data.error || "Impossible de mettre à jour le profil.");
+        }
+      } catch (err) {
+        showToast("Erreur Réseau", "Impossible de joindre le serveur.");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function renderProfileProducts() {
+      const list = document.getElementById('profileProductsList');
+      if (!list) return;
+
+      if (!products || products.length === 0) {
+        list.innerHTML = `
+          <div class="p-3 text-center text-xs text-marine/50 bg-pierre-light rounded-lg border border-marine/10">
+            <p class="font-medium">Aucun produit déclaré dans le catalogue.</p>
+            <p class="text-[11px] text-marine/40 mt-1">Rendez-vous dans l'onglet "Catalogue & Stocks" pour ajouter vos produits.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = products.map((p, idx) => {
+        const marginPct = p.price > 0 ? Math.round(((p.price - p.cost) / p.price) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/10 text-xs">
+            <div class="flex items-center space-x-2.5">
+              <span class="w-5 h-5 rounded bg-marine text-white flex items-center justify-center font-bold text-[10px]">${idx + 1}</span>
+              <div>
+                <p class="font-bold text-marine">${p.name}</p>
+                <p class="text-[11px] text-marine/60">Prix : $${Number(p.price).toFixed(2)} • Coût : $${Number(p.cost).toFixed(2)} (Marge: ${marginPct}%)</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded ${p.perishable ? 'bg-brique-light text-brique' : 'bg-patine-light text-patine'}">
+              ${p.sensitivity || (p.perishable ? 'Périssable' : 'Standard')}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // WIDGET D'ALERTE DE STOCK RÉEL (PAGE 0)
+    // ==========================================
+    function updateStockAlertWidget(productList) {
+      const nameEl = document.getElementById('kpiStockName');
+      const detailEl = document.getElementById('kpiStockDetail');
+      const barEl = document.getElementById('kpiStockBar');
+      const iconBgEl = document.getElementById('kpiStockIconBg');
+
+      if (!nameEl || !detailEl || !barEl) return;
+
+      if (!productList || productList.length === 0) {
+        nameEl.textContent = "Aucun produit";
+        nameEl.className = "text-lg font-bold text-marine/50";
+        detailEl.textContent = "Catalogue vide (ajoutez des produits)";
+        barEl.style.width = "0%";
+        barEl.className = "bg-marine/30 h-full rounded-full";
+        if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-marine/10 text-marine/40 flex items-center justify-center";
+        return;
+      }
+
+      const alertItems = productList.filter(p => {
+        const isLow = (p.stock || 0) <= (p.threshold || 10);
+        const isExpiring = p.perishable && p.daysLeft !== null && p.daysLeft <= 3;
+        return isLow || isExpiring;
+      });
+
+      if (alertItems.length === 0) {
+        nameEl.textContent = "Stocks optimaux";
+        nameEl.className = "text-lg font-bold text-patine";
+        detailEl.textContent = `Tous vos ${productList.length} produits sont au-dessus des seuils`;
+        barEl.style.width = "100%";
+        barEl.className = "bg-patine h-full rounded-full";
+        if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-patine-light text-patine flex items-center justify-center";
+        return;
+      }
+
+      const crit = alertItems.sort((a, b) => {
+        const ratioA = (a.stock || 0) / (a.threshold || 10);
+        const ratioB = (b.stock || 0) / (b.threshold || 10);
+        return ratioA - ratioB;
+      })[0];
+
+      nameEl.textContent = crit.name;
+      nameEl.className = "text-lg font-bold text-brique";
+      const thresholdVal = crit.threshold || 10;
+      const pct = Math.min(100, Math.max(10, Math.round(((crit.stock || 0) / thresholdVal) * 100)));
+      const expiryText = crit.expiryDate ? ` · DLUO: ${crit.expiryDate}` : '';
+      detailEl.textContent = `${crit.stock} doses restantes (Seuil: ${thresholdVal})${expiryText}`;
+      barEl.style.width = `${pct}%`;
+      barEl.className = "bg-brique h-full rounded-full";
+      if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-brique-light text-brique flex items-center justify-center";
+    }
+
+    // ==========================================
+    // COPILOT IA : GÉNÉRATION DU BRIEF DU JOUR
+    // ==========================================
+    async function generateDailyBriefWithAI() {
+      const btn = document.getElementById('btn-generate-ai');
+      const btnText = document.getElementById('btn-generate-ai-text');
+      
+      if (!products || products.length === 0) {
+        showToast("Catalogue Vide", "Veuillez ajouter au moins un produit dans l'onglet 'Catalogue & Stocks' pour calculer vos prévisions.");
+        switchTab('products');
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      if (btnText) btnText.textContent = "Analyse IA en cours...";
+
+      try {
+        const res = await fetch('/api/copilot/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date: '2026-11-17' })
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          showToast("Erreur IA", data.message || data.error || "Impossible de générer le brief.");
+          return;
+        }
+
+        // 1. Brief Matinal
+        const headlineEl = document.getElementById('briefHeadline');
+        if (headlineEl) headlineEl.textContent = `"${data.brief.headline}"`;
+        const textEl = document.getElementById('briefText');
+        if (textEl) textEl.innerHTML = data.brief.text;
+        const tagEl = document.getElementById('briefTag');
+        if (tagEl) tagEl.textContent = `Généré à ${data.brief.generated_at} • ${data.merchant?.location || 'Boston'}`;
+        const actStock = document.getElementById('briefActionStock');
+        if (actStock) actStock.innerHTML = data.brief.actions.stock;
+        const actHours = document.getElementById('briefActionHoraires');
+        if (actHours) actHours.innerHTML = data.brief.actions.hours;
+        const actPromo = document.getElementById('briefActionPromo');
+        if (actPromo) actPromo.innerHTML = data.brief.actions.promotion;
+
+        // 2. SOS Marketing Preview
+        if (data.sos) {
+          const previewEl = document.getElementById('briefSosPreview');
+          if (previewEl) previewEl.textContent = data.sos.caption;
+          const dotEl = document.getElementById('briefSosDot');
+          if (dotEl) dotEl.className = "w-2 h-2 rounded-full bg-brique animate-pulse";
+          applySosData(data.sos, data.merchant);
+        }
+
+        // 3. KPIs
+        const kpiRev = document.getElementById('kpiRevenue');
+        if (kpiRev) kpiRev.textContent = `$${Number(data.forecast.projected_revenue).toLocaleString()}`;
+        const kpiBdg = document.getElementById('kpiBadge');
+        if (kpiBdg) {
+          kpiBdg.textContent = `${data.forecast.boost_percentage >= 0 ? '+' : ''}${data.forecast.boost_percentage}% impact`;
+          kpiBdg.className = "text-xs font-semibold text-patine bg-patine-light px-2 py-0.5 rounded-full";
+        }
+        const kpiFoot = document.getElementById('kpiFootfall');
+        if (kpiFoot) kpiFoot.textContent = `~${Number(data.forecast.pedestrian_footfall).toLocaleString()}`;
+        const kpiFootBdg = document.getElementById('kpiFootfallBadge');
+        if (kpiFootBdg) {
+          kpiFootBdg.textContent = "Affluence forte";
+          kpiFootBdg.className = "text-xs font-semibold text-marine bg-marine/10 px-2 py-0.5 rounded-full";
+        }
+
+        // 4. Courbe horaire SVG
+        renderHourlyChart(data.forecast.hourly_curve);
+
+        showToast("Brief Généré !", "Votre copilote a synchronisé votre catalogue avec la météo et les événements de Boston.");
+      } catch (err) {
+        console.error('Erreur génération brief IA:', err);
+        showToast("Erreur", "Erreur réseau lors de la communication avec le serveur IA.");
+      } finally {
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.textContent = "Actualiser avec l'IA";
+      }
+    }
+
+    function renderHourlyChart(hourlyCurve) {
+      if (!Array.isArray(hourlyCurve) || hourlyCurve.length === 0) return;
+
+      const pending = document.getElementById('chartPendingState');
+      const active = document.getElementById('chartActiveState');
+      if (pending) pending.classList.add('hidden');
+      if (active) active.classList.remove('hidden');
+
+      const maxRev = Math.max(...hourlyCurve.map(h => h.projected_revenue), 100);
+      const points = hourlyCurve.map((h, i) => {
+        const x = Math.round((i / (hourlyCurve.length - 1)) * 800);
+        const y = Math.round(140 - ((h.projected_revenue / maxRev) * 110));
+        return { x, y, hour: h.hour, rev: h.projected_revenue, isPeak: h.is_peak };
+      });
+
+      const pathD = points.reduce((acc, p, i) => {
+        return i === 0 ? `M ${p.x},${p.y}` : `${acc} L ${p.x},${p.y}`;
+      }, '');
+      const areaD = `${pathD} L 800,160 L 0,160 Z`;
+
+      const svgLine = document.getElementById('svgLinePath');
+      const svgArea = document.getElementById('svgAreaPath');
+      if (svgLine) svgLine.setAttribute('d', pathD);
+      if (svgArea) svgArea.setAttribute('d', areaD);
+
+      const ptsGroup = document.getElementById('svgPointsGroup');
+      if (ptsGroup) {
+        ptsGroup.innerHTML = points.map(p => `
+          <circle cx="${p.x}" cy="${p.y}" r="${p.isPeak ? 6 : 4}" fill="#B5412F" stroke="#FFFFFF" stroke-width="2"></circle>
+          ${p.isPeak ? `<circle cx="${p.x}" cy="${p.y}" r="10" fill="#B5412F" fill-opacity="0.25"></circle>` : ''}
+        `).join('');
+      }
+
+      const labelsContainer = document.getElementById('hourlyLabelsContainer');
+      if (labelsContainer) {
+        labelsContainer.innerHTML = points.map(p => `
+          <span class="${p.isPeak ? 'font-bold text-brique' : ''}">
+            ${p.hour}h00 ($${p.rev})
+          </span>
+        `).join('');
+      }
+
+      const peakBadge = document.getElementById('chartPeakBadge');
+      const peakPoint = points.find(p => p.isPeak);
+      if (peakPoint && peakBadge) {
+        peakBadge.classList.remove('hidden');
+        peakBadge.textContent = `🔥 Pic : ${peakPoint.hour}h00 ($${peakPoint.rev})`;
+      }
+    }
+
+    // ==========================================
+    // CONTRÔLE D'ONBOARDING & INTÉGRATION REST
+    // ==========================================
     let rowIdCounter = 1;
     document.getElementById('add-product-btn')?.addEventListener('click', () => {
       rowIdCounter++;
       const tbody = document.getElementById('products-table-body');
+      if (!tbody) return;
       const tr = document.createElement('tr');
       tr.className = 'product-row';
       tr.setAttribute('data-row-id', rowIdCounter);
@@ -1758,7 +2228,7 @@
           <input type="date" class="prod-expiry w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" disabled>
         </td>
         <td class="p-2 text-center">
-          <button type="button" onclick="if(document.querySelectorAll('.product-row').length > 1) this.closest('tr').remove();" class="text-marine/40 hover:text-brique transition" title="Supprimer">
+          <button type="button" onclick="if(document.querySelectorAll('.product-row').length > 1) this.closest('tr').remove();" class="text-marine/40 hover:text-brique transition cursor-pointer" title="Supprimer">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
         </td>
@@ -1805,8 +2275,10 @@
       }
 
       const finishBtn = document.getElementById('finish-onboarding-btn');
-      finishBtn.disabled = true;
-      finishBtn.innerText = 'Configuration en cours...';
+      if (finishBtn) {
+        finishBtn.disabled = true;
+        finishBtn.innerText = 'Configuration en cours...';
+      }
 
       try {
         const res = await fetch('/api/onboarding/setup', {
@@ -1824,183 +2296,63 @@
         const data = await res.json();
         if (data.success) {
           showToast('Bienvenue !', 'Votre commerce est configuré. Chargement du copilote...');
-          setTimeout(() => {
-            window.location.reload();
-          }, 800);
+          currentMerchant = data.merchant;
+          applyMerchantData(currentMerchant);
+          const onboardingRoot = document.getElementById('onboarding-root');
+          const dashboardRoot = document.getElementById('dashboard-root');
+          const unconfiguredBanner = document.getElementById('unconfigured-banner');
+          if (onboardingRoot) onboardingRoot.classList.add('hidden');
+          if (dashboardRoot) dashboardRoot.classList.remove('hidden');
+          if (unconfiguredBanner) unconfiguredBanner.classList.add('hidden');
+          await loadLiveProductsAndContext();
+          switchTab('brief');
         } else {
           showToast('Erreur', data.error || 'Erreur lors de la configuration');
-          finishBtn.disabled = false;
-          finishBtn.innerText = 'Accéder à mon LocalPilot AI';
+          if (finishBtn) {
+            finishBtn.disabled = false;
+            finishBtn.innerText = 'Accéder à mon LocalPilot AI';
+          }
         }
       } catch (err) {
         showToast('Erreur', 'Impossible de joindre le serveur LocalPilot.');
-        finishBtn.disabled = false;
-        finishBtn.innerText = 'Accéder à mon LocalPilot AI';
+        if (finishBtn) {
+          finishBtn.disabled = false;
+          finishBtn.innerText = 'Accéder à mon LocalPilot AI';
+        }
       }
     });
 
-    // Mise à jour dynamique du widget d'alerte de stock (100% réel depuis SQLite)
-    function updateStockAlertWidget(productList) {
-      const nameEl = document.getElementById('kpiStockName');
-      const detailEl = document.getElementById('kpiStockDetail');
-      const barEl = document.getElementById('kpiStockBar');
-      const iconBgEl = document.getElementById('kpiStockIconBg');
+    function applyMerchantData(m) {
+      if (!m) return;
+      currentMerchant = m;
 
-      if (!nameEl || !detailEl || !barEl) return;
-
-      if (!productList || productList.length === 0) {
-        nameEl.textContent = "Aucun produit";
-        nameEl.className = "text-lg font-bold text-marine/50";
-        detailEl.textContent = "Catalogue vide (ajoutez des produits)";
-        barEl.style.width = "0%";
-        barEl.className = "bg-marine/30 h-full rounded-full";
-        if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-marine/10 text-marine/40 flex items-center justify-center";
-        return;
-      }
-
-      // Filtrer les produits en alerte (stock <= seuil OU périssable avec DLUO <= 3 jours)
-      const alertItems = productList.filter(p => {
-        const isLow = (p.stock || 0) <= (p.threshold || 10);
-        const isExpiring = p.perishable && p.daysLeft !== null && p.daysLeft <= 3;
-        return isLow || isExpiring;
-      });
-
-      if (alertItems.length === 0) {
-        // Tous les stocks sont au-dessus des seuils
-        nameEl.textContent = "Stocks optimaux";
-        nameEl.className = "text-lg font-bold text-patine";
-        detailEl.textContent = `Tous vos ${productList.length} produits sont au-dessus des seuils`;
-        barEl.style.width = "100%";
-        barEl.className = "bg-patine h-full rounded-full";
-        if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-patine-light text-patine flex items-center justify-center";
-        return;
-      }
-
-      // Sélectionner le produit le plus critique
-      const crit = alertItems.sort((a, b) => {
-        const ratioA = (a.stock || 0) / (a.threshold || 10);
-        const ratioB = (b.stock || 0) / (b.threshold || 10);
-        return ratioA - ratioB;
-      })[0];
-
-      nameEl.textContent = crit.name;
-      nameEl.className = "text-lg font-bold text-brique";
-      const thresholdVal = crit.threshold || 10;
-      const pct = Math.min(100, Math.max(10, Math.round(((crit.stock || 0) / thresholdVal) * 100)));
-      const expiryText = crit.expiryDate ? ` · DLUO: ${crit.expiryDate}` : '';
-      detailEl.textContent = `${crit.stock} doses restantes (Seuil: ${thresholdVal})${expiryText}`;
-      barEl.style.width = `${pct}%`;
-      barEl.className = "bg-brique h-full rounded-full";
-      if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-brique-light text-brique flex items-center justify-center";
-    }
-
-    // Déclenchement de la génération IA du brief et des prévisions
-    async function generateDailyBriefWithAI() {
-      const btn = document.getElementById('btn-generate-ai');
-      const btnText = document.getElementById('btn-generate-ai-text');
+      const standInfo = document.getElementById('header-merchant-info');
+      if (standInfo) standInfo.textContent = `${m.name} • ${m.activity_type || 'Commerce'}`;
       
-      if (!products || products.length === 0) {
-        showToast("Catalogue Vide", "Veuillez ajouter au moins un produit dans l'onglet 'Catalogue & Stocks' pour calculer vos prévisions.");
-        switchTab('products');
-        return;
-      }
+      const locPill = document.getElementById('header-location');
+      if (locPill) locPill.textContent = m.location;
 
-      if (btn) btn.disabled = true;
-      if (btnText) btnText.textContent = "Analyse IA en cours...";
+      // Profile inputs
+      const pName = document.getElementById('profileMerchantName');
+      if (pName) pName.value = m.name || '';
+      const pLoc = document.getElementById('profileMerchantLocation');
+      if (pLoc && m.location) pLoc.value = m.location;
+      const pCat = document.getElementById('profileMerchantCategory');
+      if (pCat && m.activity_type) pCat.value = m.activity_type;
+      const pIg = document.getElementById('profileMerchantInstagram');
+      if (pIg) pIg.value = (m.instagram_handle || '').replace(/^@/, '');
 
-      try {
-        const res = await fetch('/api/copilot/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date: '2026-11-17' })
-        });
-        const data = await res.json();
-
-        if (!data.success) {
-          showToast("Erreur IA", data.message || data.error || "Impossible de générer le brief.");
-          return;
-        }
-
-        // 1. Mettre à jour le Brief Matinal
-        document.getElementById('briefHeadline').textContent = `"${data.brief.headline}"`;
-        document.getElementById('briefText').innerHTML = data.brief.text;
-        document.getElementById('briefTag').textContent = `Généré à ${data.brief.generated_at} • ${data.merchant?.location || 'Boston'}`;
-        document.getElementById('briefActionStock').innerHTML = data.brief.actions.stock;
-        document.getElementById('briefActionHoraires').innerHTML = data.brief.actions.hours;
-        document.getElementById('briefActionPromo').innerHTML = data.brief.actions.promotion;
-
-        // 2. Mettre à jour l'aperçu SOS Marketing
-        if (data.sos) {
-          document.getElementById('briefSosPreview').textContent = data.sos.caption;
-          document.getElementById('briefSosDot').className = "w-2 h-2 rounded-full bg-brique animate-pulse";
-          const igCaption = document.getElementById('instagramCaption');
-          if (igCaption) igCaption.textContent = data.sos.caption;
-        }
-
-        // 3. Mettre à jour les KPIs
-        document.getElementById('kpiRevenue').textContent = `$${Number(data.forecast.projected_revenue).toLocaleString()}`;
-        document.getElementById('kpiBadge').textContent = `${data.forecast.boost_percentage >= 0 ? '+' : ''}${data.forecast.boost_percentage}% impact`;
-        document.getElementById('kpiBadge').className = "text-xs font-semibold text-patine bg-patine-light px-2 py-0.5 rounded-full";
-        document.getElementById('kpiFootfall').textContent = `~${Number(data.forecast.pedestrian_footfall).toLocaleString()}`;
-        document.getElementById('kpiFootfallBadge').textContent = "Affluence forte";
-        document.getElementById('kpiFootfallBadge').className = "text-xs font-semibold text-marine bg-marine/10 px-2 py-0.5 rounded-full";
-
-        // 4. Mettre à jour la courbe horaire SVG
-        renderHourlyChart(data.forecast.hourly_curve);
-
-        showToast("Brief Généré !", "Votre copilote a synchronisé votre catalogue avec la météo et les événements de Boston.");
-      } catch (err) {
-        console.error('Erreur génération brief IA:', err);
-        showToast("Erreur", "Erreur réseau lors de la communication avec le serveur IA.");
-      } finally {
-        if (btn) btn.disabled = false;
-        if (btnText) btnText.textContent = "Actualiser avec l'IA";
-      }
-    }
-
-    function renderHourlyChart(hourlyCurve) {
-      if (!Array.isArray(hourlyCurve) || hourlyCurve.length === 0) return;
-
-      document.getElementById('chartPendingState').classList.add('hidden');
-      document.getElementById('chartActiveState').classList.remove('hidden');
-
-      const maxRev = Math.max(...hourlyCurve.map(h => h.projected_revenue), 100);
-      const points = hourlyCurve.map((h, i) => {
-        const x = Math.round((i / (hourlyCurve.length - 1)) * 800);
-        const y = Math.round(140 - ((h.projected_revenue / maxRev) * 110));
-        return { x, y, hour: h.hour, rev: h.projected_revenue, isPeak: h.is_peak };
-      });
-
-      // Construct SVG path
-      const pathD = points.reduce((acc, p, i) => {
-        return i === 0 ? `M ${p.x},${p.y}` : `${acc} L ${p.x},${p.y}`;
-      }, '');
-      const areaD = `${pathD} L 800,160 L 0,160 Z`;
-
-      document.getElementById('svgLinePath').setAttribute('d', pathD);
-      document.getElementById('svgAreaPath').setAttribute('d', areaD);
-
-      // Points Group
-      const ptsGroup = document.getElementById('svgPointsGroup');
-      ptsGroup.innerHTML = points.map(p => `
-        <circle cx="${p.x}" cy="${p.y}" r="${p.isPeak ? 6 : 4}" fill="#B5412F" stroke="#FFFFFF" stroke-width="2"></circle>
-        ${p.isPeak ? `<circle cx="${p.x}" cy="${p.y}" r="10" fill="#B5412F" fill-opacity="0.25"></circle>` : ''}
-      `).join('');
-
-      // Labels X
-      const labelsContainer = document.getElementById('hourlyLabelsContainer');
-      labelsContainer.innerHTML = points.map(p => `
-        <span class="${p.isPeak ? 'font-bold text-brique' : ''}">
-          ${p.hour}h00 ($${p.rev})
-        </span>
-      `).join('');
-
-      const peakBadge = document.getElementById('chartPeakBadge');
-      const peakPoint = points.find(p => p.isPeak);
-      if (peakPoint && peakBadge) {
-        peakBadge.classList.remove('hidden');
-        peakBadge.textContent = `🔥 Pic : ${peakPoint.hour}h00 ($${peakPoint.rev})`;
-      }
+      // SOS Marketing preview
+      const sosAccount = document.getElementById('sosIgAccount');
+      if (sosAccount) sosAccount.textContent = m.instagram_handle || `@${m.name.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+      const sosAccountHandle = document.getElementById('sosIgAccountHandle');
+      if (sosAccountHandle) sosAccountHandle.textContent = m.instagram_handle || `@${m.name.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+      const sosLoc = document.getElementById('sosIgLocation');
+      if (sosLoc) sosLoc.textContent = m.location || 'Boston';
+      const sosStand = document.getElementById('sosStandBadge');
+      if (sosStand) sosStand.textContent = m.name || 'Mon Stand';
+      const sosLocBadge = document.getElementById('sosLocationBadge');
+      if (sosLocBadge) sosLocBadge.textContent = m.location || 'Boston';
     }
 
     async function checkOnboardingStatusAndRoute() {
@@ -2009,41 +2361,38 @@
         const data = await res.json();
         const onboardingRoot = document.getElementById('onboarding-root');
         const dashboardRoot = document.getElementById('dashboard-root');
+        const unconfiguredBanner = document.getElementById('unconfigured-banner');
 
-        // Les onglets restent TOUJOURS visibles
         if (!data.completed) {
-          // Afficher le bandeau invitant à l'onboarding sur le dashboard
-          onboardingRoot.classList.add('hidden');
-          dashboardRoot.classList.remove('hidden');
+          // Premier utilisateur : afficher l'assistant d'onboarding
+          if (onboardingRoot) onboardingRoot.classList.remove('hidden');
+          if (dashboardRoot) dashboardRoot.classList.add('hidden');
+          if (unconfiguredBanner) unconfiguredBanner.classList.remove('hidden');
           const headerInfo = document.getElementById('header-merchant-info');
           if (headerInfo) headerInfo.textContent = "Commerce Non Configuré";
         } else {
-          onboardingRoot.classList.add('hidden');
-          dashboardRoot.classList.remove('hidden');
+          // Marchand existant : afficher directement le dashboard
+          if (onboardingRoot) onboardingRoot.classList.add('hidden');
+          if (dashboardRoot) dashboardRoot.classList.remove('hidden');
+          if (unconfiguredBanner) unconfiguredBanner.classList.add('hidden');
           if (data.merchant) {
             applyMerchantData(data.merchant);
           }
         }
 
         await loadLiveProductsAndContext();
+        await loadSalesHistory();
       } catch (err) {
         console.warn('Erreur vérification statut:', err);
       }
     }
 
-    function applyMerchantData(m) {
-      const standInfo = document.getElementById('header-merchant-info');
-      if (standInfo) standInfo.textContent = `${m.name} • ${m.activity_type}`;
-      
-      const locPill = document.getElementById('header-location');
-      if (locPill) locPill.textContent = m.location;
-    }
-
     async function loadLiveProductsAndContext() {
       try {
-        const [prodRes, ctxRes] = await Promise.all([
+        const [prodRes, ctxRes, onbRes] = await Promise.all([
           fetch('/api/products'),
-          fetch('/api/context')
+          fetch('/api/context'),
+          fetch('/api/onboarding/status')
         ]);
 
         if (prodRes.ok) {
@@ -2064,6 +2413,15 @@
             }));
             renderProducts();
             updateStockAlertWidget(products);
+            populateStarProductSelect();
+            renderProfileProducts();
+          }
+        }
+
+        if (onbRes.ok) {
+          const onbData = await onbRes.json();
+          if (onbData.merchant) {
+            applyMerchantData(onbData.merchant);
           }
         }
 
@@ -2074,28 +2432,38 @@
             const tempStr = `${todayWeather.temperature_c > 0 ? `+${todayWeather.temperature_c}` : todayWeather.temperature_c}°C`;
             const feelsStr = `Ressenti ${todayWeather.feels_like_c > 0 ? `+${todayWeather.feels_like_c}` : todayWeather.feels_like_c}°C`;
             
-            document.getElementById('kpiWeatherTemp').textContent = tempStr;
-            document.getElementById('kpiWeatherFeels').textContent = feelsStr;
-            document.getElementById('kpiWeatherAdvice').textContent = todayWeather.description || "Conditions hivernales";
-            document.getElementById('header-weather').textContent = `${tempStr} • ${todayWeather.condition}`;
+            const wTempEl = document.getElementById('kpiWeatherTemp');
+            if (wTempEl) wTempEl.textContent = tempStr;
+            const wFeelsEl = document.getElementById('kpiWeatherFeels');
+            if (wFeelsEl) wFeelsEl.textContent = feelsStr;
+            const wAdviceEl = document.getElementById('kpiWeatherAdvice');
+            if (wAdviceEl) wAdviceEl.textContent = todayWeather.description || "Conditions hivernales";
+            const hWeatherEl = document.getElementById('header-weather');
+            if (hWeatherEl) hWeatherEl.textContent = `${tempStr} • ${todayWeather.condition}`;
+            const sosWeatherEl = document.getElementById('sosWeatherCtx');
+            if (sosWeatherEl) sosWeatherEl.innerHTML = `<i data-lucide="cloud-snow" class="w-3.5 h-3.5 text-blue-500"></i><span>${tempStr} • ${todayWeather.condition}</span>`;
           }
 
           if (ctxData.events && ctxData.events.length > 0) {
             const topEvent = ctxData.events[0];
-            document.getElementById('header-event').textContent = `${topEvent.title} (${topEvent.time})`;
-            document.getElementById('kpiFootfallSub').textContent = `${topEvent.title} à ${topEvent.location}`;
+            const hEventEl = document.getElementById('header-event');
+            if (hEventEl) hEventEl.textContent = `${topEvent.title} (${topEvent.time})`;
+            const kFootfallSub = document.getElementById('kpiFootfallSub');
+            if (kFootfallSub) kFootfallSub.textContent = `${topEvent.title} à ${topEvent.location}`;
+            const sosEventEl = document.getElementById('sosEventCtx');
+            if (sosEventEl) sosEventEl.innerHTML = `<i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-500"></i><span>${topEvent.title} (${topEvent.location})</span>`;
           }
+          if (window.lucide) lucide.createIcons();
         }
       } catch (err) {
         console.warn('Erreur chargement données réelles:', err);
       }
     }
 
-    // Lancement du contrôle d'onboarding au démarrage
+    // Démarrage initial
     checkOnboardingStatusAndRoute();
-
-    // Initialisation du catalogue au chargement
     renderProducts();
   </script>
+
 </body>
 </html>

@@ -59,5 +59,33 @@ export function handleCopilotRoutes(
     return true;
   }
 
+  // POST /api/copilot/sos (Generate or re-tone marketing post)
+  if (url.pathname === '/api/copilot/sos' && req.method === 'POST') {
+    const tone = body?.tone || 'warm';
+    const date = body?.date || '2026-11-17';
+    const mcp = new MCPServer(db);
+    const sosGenerator = new SosMarketingGenerator(mcp);
+
+    sosGenerator.generatePost(tone, date)
+      .then(sos => {
+        const merchant = getMerchant(db);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          success: true,
+          merchant,
+          sos
+        }));
+      })
+      .catch(err => {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          success: false,
+          error: err.message
+        }));
+      });
+
+    return true;
+  }
+
   return false;
 }

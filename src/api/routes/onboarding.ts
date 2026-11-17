@@ -21,7 +21,34 @@ export function handleOnboardingRoutes(
     return true;
   }
 
-  // POST /api/onboarding/setup
+  // PUT or POST /api/merchant (Update merchant profile without touching products)
+  if (url.pathname === '/api/merchant' && (req.method === 'PUT' || req.method === 'POST')) {
+    if (!body || !body.name) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Le champ name est requis' }));
+      return true;
+    }
+    const existing = getMerchant(db);
+    const updatedMerchant = upsertMerchant(db, {
+      id: existing?.id || 'default',
+      name: String(body.name).trim(),
+      location: String(body.location || existing?.location || 'Boston Common').trim(),
+      activity_type: String(body.category || body.activity_type || existing?.activity_type || 'Commerce').trim(),
+      instagram_handle: String(body.instagram || body.instagram_handle || existing?.instagram_handle || '').trim(),
+      notification_sms: body.notification_sms !== undefined ? (body.notification_sms ? 1 : 0) : (existing?.notification_sms ?? 1),
+      notification_email: body.notification_email !== undefined ? (body.notification_email ? 1 : 0) : (existing?.notification_email ?? 1),
+      onboarding_completed: existing ? existing.onboarding_completed : 1
+    });
+
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      success: true,
+      merchant: updatedMerchant
+    }));
+    return true;
+  }
+
+  // POST /api/onboarding/setup (Full initial setup)
   if (url.pathname === '/api/onboarding/setup' && req.method === 'POST') {
     if (
       !body ||
@@ -46,8 +73,8 @@ export function handleOnboardingRoutes(
       location: body.location.trim(),
       activity_type: body.category.trim(),
       instagram_handle: (body.instagram || '').trim(),
-      notification_sms: 0,
-      notification_email: 0,
+      notification_sms: 1,
+      notification_email: 1,
       onboarding_completed: 1
     });
 

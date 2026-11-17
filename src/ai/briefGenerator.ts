@@ -1,5 +1,6 @@
 import { MCPServer } from '../mcp/server.ts';
 import { GeminiClient } from './geminiClient.ts';
+import { getMerchant } from '../db/repositories.ts';
 
 export interface MorningBrief {
   generated_at: string;
@@ -26,27 +27,47 @@ export class BriefGenerator {
     this.gemini = new GeminiClient();
   }
 
-  public async generateMorningBrief(): Promise<MorningBrief> {
-    const weatherRes = await this.mcp.executeTool('get_boston_weather', { date: '2026-11-16' });
-    const eventsRes = await this.mcp.executeTool('get_boston_events', { date: '2026-11-16' });
-    const perishablesRes = await this.mcp.executeTool('get_critical_perishables', { threshold_days: 2 });
+  public async generateMorningBrief(date: string = '2026-11-16'): Promise<MorningBrief> {
+    const merchant = getMerchant(this.mcp.getDb()) || {
+      name: 'Mon Commerce',
+      location: 'Boston Common',
+      activity_type: 'Commerce de bouche'
+    };
+
+    const weatherRes = await this.mcp.executeTool('get_boston_weather', { date });
+    const eventsRes = await this.mcp.executeTool('get_boston_events', { date });
+    const perishablesRes = await this.mcp.executeTool('get_critical_perishables', { threshold_days: 3 });
 
     const criticalItems = perishablesRes.data?.critical_perishables || [];
-    const criticalName = criticalItems.length > 0 ? criticalItems[0].name : 'Chocolat Chaud Épicé';
+    const criticalProduct = criticalItems.length > 0 ? criticalItems[0] : null;
+
+    const weatherForecast = weatherRes.data?.forecast || [];
+    const tempStr = weatherForecast.length > 0
+      ? `${weatherForecast[0].temp_c > 0 ? `+${weatherForecast[0].temp_c}` : weatherForecast[0].temp_c}°C (${weatherForecast[0].condition})`
+      : '-2°C (Froid & Neige)';
+
+    const eventNames = (eventsRes.data?.events || []).map((e: any) => e.title || e.name || 'Événement local');
+
+    const criticalName = criticalProduct ? criticalProduct.name : 'votre stock frais';
+    const criticalExpiry = criticalProduct?.expiry_date ? ` (DLUO : ${criticalProduct.expiry_date})` : '';
+    const criticalStockNum = criticalProduct ? `${criticalProduct.stock} unités` : 'stock standard';
+
+    const headline = `Affluence attendue à ${merchant.location} : Anticipez la demande et la météo hivernale.`;
+    const text = `Bonjour à l'équipe de ${merchant.name}. Ce matin à ${merchant.location}, les conditions sont hivernales avec ${tempStr}. Vos clients chercheront des produits réconfortants. ${eventNames.length > 0 ? `Événement notable aujourd'hui : ${eventNames.join(', ')}.` : ''}`;
 
     return {
       generated_at: '08h15',
-      headline: "Affluence forte dès 16h : Anticipez la ruée d'avant-match et la météo glaciale.",
-      text: "Bonjour Thomas. La neige fine commence à blanchir le Boston Common. À -2°C, les promeneurs cherchent la chaleur : vos boissons chaudes seront en première ligne. Avec le match Celtics vs Knicks à guichets fermés ce soir, attendez-vous à un transit piéton important vers le métro Park Street entre 17h et 19h30.",
+      headline,
+      text,
       actions: {
-        stock: `Préparer +40% de ${criticalName}. Rupture estimée à 16h45 sans réapprovisionnement.`,
-        hours: "Prolonger l'ouverture du chalet jusqu'à 20h15 pour capter le flux de sortie de bureau / avant-match.",
-        promotion: "Activer le combo 'Pack Flocon' (Chocolat chaud + 2 sablés érable) à 11$ au lieu de 14$."
+        stock: `Priorité DLUO : surveiller ${criticalName}${criticalExpiry}. Ajustez les préparations du matin.`,
+        hours: `Maintenir un service continu sur ${merchant.location} pour capter les flux d'heures de pointe.`,
+        promotion: `Mettre en avant une offre combo incluant ${criticalName} pour dynamiser l'écoulement.`
       },
       context_summary: {
-        temperature: '-2°C (Ressenti -6°C)',
-        events: ['Match NBA Celtics vs Knicks (TD Garden)', 'Illumination Boston Common Frog Pond'],
-        critical_stock: `${criticalName} (35 unités restantes)`
+        temperature: tempStr,
+        events: eventNames.length > 0 ? eventNames : ['Activité normale sur Boston'],
+        critical_stock: `${criticalName} (${criticalStockNum}${criticalExpiry})`
       }
     };
   }

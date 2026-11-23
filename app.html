@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light" data-sidebar="patine">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopIQ — Tableau de bord commerçant</title>
+  <link rel="stylesheet" href="/styles/tokens.css">
+  <link rel="stylesheet" href="/styles/app.css">
+</head>
+<body>
+
+  <div class="sidebar-scrim" id="sidebarScrim"></div>
+
+  <div class="app-shell">
+    <!-- Barre latérale pleine hauteur (Patine Profond par défaut, Marine en option) -->
+    <aside class="app-sidebar" id="appSidebar" aria-label="Navigation principale">
+      <div class="sidebar-top">
+        <div class="sidebar-brand-row">
+          <a href="/index.html" class="shopiq-brand" style="color: #FFFFFF;">
+            <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="10" fill="#5B8E7D"/>
+              <path d="M5 7C5 5.89543 5.89543 5 7 5H33C34.1046 5 35 5.89543 35 7V10H5V7Z" fill="#14213D"/>
+              <path d="M5 10H10V15.5C10 16.8807 8.88071 18 7.5 18C6.11929 18 5 16.8807 5 15.5V10Z" fill="#B5412F"/>
+              <path d="M10 10H15V15.5C15 16.8807 13.8807 18 12.5 18C11.1193 18 10 16.8807 10 15.5V10Z" fill="#F5F2EC"/>
+              <path d="M15 10H20V15.5C20 16.8807 18.8807 18 17.5 18C16.1193 18 15 16.8807 15 15.5V10Z" fill="#B5412F"/>
+              <path d="M20 10H25V15.5C25 16.8807 23.8807 18 22.5 18C21.1193 18 20 16.8807 20 15.5V10Z" fill="#F5F2EC"/>
+              <path d="M25 10H30V15.5C30 16.8807 28.8807 18 27.5 18C26.1193 18 25 16.8807 25 15.5V10Z" fill="#B5412F"/>
+              <path d="M30 10H35V15.5C35 16.8807 33.8807 18 32.5 18C31.1193 18 30 16.8807 30 15.5V10Z" fill="#F5F2EC"/>
+              <rect x="13" y="25" width="3" height="8.5" rx="1.5" fill="#FFFFFF"/>
+              <circle cx="14.5" cy="21.5" r="2.1" fill="#B5412F"/>
+              <circle cx="24" cy="28" r="5" stroke="#FFFFFF" stroke-width="2.7"/>
+              <path d="M26.5 30.5L30 34" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round"/>
+            </svg>
+            <span>ShopIQ</span>
+          </a>
+
+          <button type="button" class="sidebar-close-btn" id="closeSidebarBtn" aria-label="Fermer le menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-item is-active" data-view="dashboard" aria-current="page">
+            <span class="nav-item-main">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+              <span>Tableau de bord</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="products">
+            <span class="nav-item-main">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.3L12 12l8.7-4.7M12 22V12"/></svg>
+              <span>Catalogue &amp; Stocks</span>
+            </span>
+            <span class="nav-badge tabular is-hidden" id="sidebarAlertBadge">0</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="sales">
+            <span class="nav-item-main">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+              <span>Ventes &amp; Import</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="sos">
+            <span class="nav-item-main">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 010 8M5 11v2a2 2 0 002 2h2l5 4V5L9 9H7a2 2 0 00-2 2z"/></svg>
+              <span>Réseaux sociaux</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="chat">
+            <span class="nav-item-main">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-8 8H5l-2 2 1-5a8 8 0 1117-5z"/></svg>
+              <span>Copilote IA</span>
+            </span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="settings">
+            <span class="nav-item-main">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-4h16l1 4M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9"/><path d="M9 20v-6h6v6"/></svg>
+              <span>Mon Commerce</span>
+            </span>
+          </button>
+        </nav>
+
+        <div>
+          <div class="sidebar-divider"></div>
+          <a href="/index.html" class="sidebar-home-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+            <span>Page d'accueil</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Sélecteur Clair / Sombre -->
+      <div class="theme-pill-switch" role="group" aria-label="Apparence">
+        <button type="button" class="theme-pill-btn is-active" data-theme="light" data-theme-set="light" aria-pressed="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span>Clair</span>
+        </button>
+        <button type="button" class="theme-pill-btn" data-theme="dark" data-theme-set="dark" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+          <span>Sombre</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Zone Principale -->
+    <div class="app-workspace">
+      <!-- Barre Supérieure -->
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-nav-trigger" id="openSidebarBtn" aria-label="Ouvrir la navigation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+
+          <div class="topbar-search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input type="search" id="globalSearchInput" placeholder="Rechercher un produit..." aria-label="Recherche globale">
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="context-chip context-pill" id="contextPopoverBtn" data-popover-target="contextPopover" aria-haspopup="true" aria-expanded="false">
+            <span id="topbarLocationText">Boston</span>
+            <span class="context-chip-sep"></span>
+            <span class="tabular" id="topbarTempText">--°C</span>
+            <span class="context-chip-sep"></span>
+            <span id="topbarEventText" style="color: var(--color-brique);">Météo &amp; Événements</span>
+          </button>
+
+          <button type="button" class="icon-square-btn" id="notifPopoverBtn" data-popover-target="notifPopover" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+            <span class="notif-dot is-hidden" id="notifDot"></span>
+          </button>
+
+          <button type="button" class="account-trigger" id="accountPopoverBtn" data-popover-target="accountPopover" aria-label="Compte commerçant" aria-haspopup="true" aria-expanded="false">
+            <div class="account-avatar" id="topbarAvatar">S</div>
+            <div class="account-meta">
+              <strong id="topbarOwnerName">Commerçant</strong>
+              <span id="topbarShopName">Mon Commerce</span>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+
+          <!-- Popover Météo & Événement -->
+          <div class="topbar-popover is-hidden" id="contextPopover" hidden>
+            <div class="popover-head">
+              <strong>Contexte local Boston</strong>
+              <span class="pill-badge pill-patine">En direct</span>
+            </div>
+            <div class="popover-list" id="contextPopoverList">
+              <div class="popover-item">Chargement du contexte météo et des événements...</div>
+            </div>
+          </div>
+
+          <!-- Popover Notifications -->
+          <div class="topbar-popover is-hidden" id="notifPopover" hidden>
+            <div class="popover-head">
+              <strong>Alertes du jour</strong>
+              <span class="pill-badge pill-brique" id="notifCountPill">0 alerte</span>
+            </div>
+            <div class="popover-list" id="notifPopoverList">
+              <div class="popover-item">Aucune alerte DLUO ou rupture aujourd'hui.</div>
+            </div>
+          </div>
+
+          <!-- Popover Compte -->
+          <div class="topbar-popover is-hidden" id="accountPopover" style="width: 220px; padding: 8px;" hidden>
+            <button type="button" class="popover-menu-btn" data-jump-view="settings">Mon Commerce</button>
+            <a href="/auth.html?mode=signup" class="popover-menu-btn">Créer un autre stand</a>
+            <a href="/index.html" class="popover-menu-btn">Retour à l'accueil</a>
+          </div>
+        </div>
+      </header>
+
+      <!-- VUES APPLICATIVES (montées dynamiquement par appShell.js) -->
+      <main class="app-main">
+        <section id="view-dashboard"></section>
+        <section id="view-products" class="is-hidden" hidden></section>
+        <section id="view-sales" class="is-hidden" hidden></section>
+        <section id="view-sos" class="is-hidden" hidden></section>
+        <section id="view-chat" class="is-hidden" hidden></section>
+        <section id="view-settings" class="is-hidden" hidden></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="appToast" role="status" aria-live="polite">
+    <span class="toast-dot"></span>
+    <div>
+      <p class="toast-title" id="appToastTitle">Action effectuée</p>
+      <p class="toast-desc" id="appToastDesc"></p>
+    </div>
+  </div>
+
+  <script type="module" src="/js/appShell.js"></script>
+</body>
+</html>

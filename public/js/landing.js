@@ -1,59 +1,70 @@
 /**
  * ShopIQ Landing Page Interactions
  * Handles mobile menu drawer, SOS social copy preview, interactive day-rhythm switcher,
- * and monthly/annual pricing toggle.
+ * monthly/annual pricing toggle, FR/EN i18n switching, and persistent session header state.
  */
+
+import { getOnboardingStatus } from './api.js';
+import {
+  getLocale,
+  setLocale,
+  t,
+  applyTranslations,
+  onLocaleChange,
+} from './i18n.js';
+
+const LOGGED_OUT_KEY = 'shopiq_logged_out';
 
 const DAY_STATES = {
   morning: {
-    title: "Calibrer la mise en place avant d'ouvrir",
-    desc: "En un coup d'œil, vous connaissez le chiffre d'affaires attendu, la météo horaire et les produits périssables à mettre en avant dès l'ouverture.",
-    bullets: [
-      'Alerte sur les 14 gaufres dont la DLUO arrive demain',
-      'Réassort recommandé de +18 portions de chocolat chaud',
-      "Ouverture prolongée suggérée jusqu'à 20h30 (soir de match)",
+    titleKey: 'landing.dayMorningTitle',
+    descKey: 'landing.dayMorningDesc',
+    bulletKeys: [
+      'landing.dayMorningBullet1',
+      'landing.dayMorningBullet2',
+      'landing.dayMorningBullet3',
     ],
-    heading: 'Brief Matinal · 07h30',
-    badge: '3 actions prêtes',
+    headingKey: 'landing.dayMorningHeading',
+    badgeKey: 'landing.dayMorningBadge',
     badgeClass: 'pill-patine',
     rows: [
-      { label: '<strong>Action Stock</strong> · Mettre en avant Gaufres Maison', tag: 'Prioritaire', cls: 'pill-brique' },
-      { label: "<strong>Horaires</strong> · Tenir jusqu'à 20h30", tag: '+28% flux', cls: 'pill-patine' },
-      { label: '<strong>Offre flash</strong> · Combo Gaufre + Chocolat à $8.50', tag: 'Prêt', cls: 'pill-marine' },
+      { labelKey: 'landing.dayMorningRow1', tagKey: 'landing.dayMorningRow1Tag', cls: 'pill-brique' },
+      { labelKey: 'landing.dayMorningRow2', tagKey: 'landing.dayMorningRow2Tag', cls: 'pill-patine' },
+      { labelKey: 'landing.dayMorningRow3', tagKey: 'landing.dayMorningRow3Tag', cls: 'pill-marine' },
     ],
   },
   noon: {
-    title: 'Réagir pendant les heures creuses ou avant le pic',
-    desc: "Avant le flux de fin d'après-midi, déclenchez un message ciblé sur vos réseaux sociaux pour écouler vos surplus frais sans brader vos marges.",
-    bullets: [
-      'Publication recommandée à 16h15 avant la sortie des bureaux',
-      'Légende déjà adaptée à la température (-2°C) et au quartier',
-      "Suivi en direct des articles passés sous le seuil d'alerte",
+    titleKey: 'landing.dayNoonTitle',
+    descKey: 'landing.dayNoonDesc',
+    bulletKeys: [
+      'landing.dayNoonBullet1',
+      'landing.dayNoonBullet2',
+      'landing.dayNoonBullet3',
     ],
-    heading: 'Relance Terrain · 14h00',
-    badge: 'Post optimal 16h15',
+    headingKey: 'landing.dayNoonHeading',
+    badgeKey: 'landing.dayNoonBadge',
     badgeClass: 'pill-brique',
     rows: [
-      { label: '<strong>Réseaux sociaux</strong> · Brouillon Instagram prêt', tag: '1 clic', cls: 'pill-brique' },
-      { label: '<strong>Météo 17h</strong> · Chute à -4°C avec vent léger', tag: 'Boissons +35%', cls: 'pill-patine' },
-      { label: '<strong>Stock</strong> · 12 chocolats chauds en réserve', tag: 'À préparer', cls: 'pill-ocre' },
+      { labelKey: 'landing.dayNoonRow1', tagKey: 'landing.dayNoonRow1Tag', cls: 'pill-brique' },
+      { labelKey: 'landing.dayNoonRow2', tagKey: 'landing.dayNoonRow2Tag', cls: 'pill-patine' },
+      { labelKey: 'landing.dayNoonRow3', tagKey: 'landing.dayNoonRow3Tag', cls: 'pill-ocre' },
     ],
   },
   evening: {
-    title: 'Boucler votre journée en 30 secondes',
-    desc: 'Saisissez votre chiffre du jour ou importez votre relevé CSV. Chaque soir affine automatiquement la précision de vos prévisions de la semaine suivante.',
-    bullets: [
-      "Saisie rapide : chiffre d'affaires, tickets et produit vedette",
-      'Comparaison instantanée avec la prévision du matin',
-      'Inventaire des invendus périssables mis à jour pour demain',
+    titleKey: 'landing.dayEveningTitle',
+    descKey: 'landing.dayEveningDesc',
+    bulletKeys: [
+      'landing.dayEveningBullet1',
+      'landing.dayEveningBullet2',
+      'landing.dayEveningBullet3',
     ],
-    heading: 'Clôture Caisse · 20h15',
-    badge: '30 secondes',
+    headingKey: 'landing.dayEveningHeading',
+    badgeKey: 'landing.dayEveningBadge',
     badgeClass: 'pill-marine',
     rows: [
-      { label: '<strong>CA réalisé</strong> · $1 510 enregistrés (+2% vs prévu)', tag: 'Validé', cls: 'pill-patine' },
-      { label: '<strong>Produit vedette</strong> · Chocolat Chaud Grand Cru', tag: '112 ventes', cls: 'pill-marine' },
-      { label: '<strong>Reste DLUO J-1</strong> · Plus que 2 gaufres', tag: 'Gaspillage évité', cls: 'pill-patine' },
+      { labelKey: 'landing.dayEveningRow1', tagKey: 'landing.dayEveningRow1Tag', cls: 'pill-patine' },
+      { labelKey: 'landing.dayEveningRow2', tagKey: 'landing.dayEveningRow2Tag', cls: 'pill-marine' },
+      { labelKey: 'landing.dayEveningRow3', tagKey: 'landing.dayEveningRow3Tag', cls: 'pill-patine' },
     ],
   },
 };
@@ -65,6 +76,36 @@ function setToggleGroupState(buttons, activeButton) {
     const isActive = btn === activeButton;
     btn.classList.toggle('is-active', isActive);
     btn.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
+function getSafeStorage(explicitStorage) {
+  if (explicitStorage !== undefined) return explicitStorage;
+  try {
+    return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function applySessionHeaderState(doc, isConnected) {
+  const containers = [
+    doc.querySelector('.header-actions'),
+    doc.getElementById('mobileDrawer'),
+  ].filter(Boolean);
+
+  containers.forEach((container) => {
+    container.querySelectorAll('[data-session-guest]').forEach((el) => {
+      el.hidden = isConnected;
+    });
+    container
+      .querySelectorAll('a[href*="/auth.html?mode=login"], a[href*="/auth.html?mode=signup"]')
+      .forEach((el) => {
+        el.hidden = isConnected;
+      });
+    container.querySelectorAll('[data-session-auth]').forEach((el) => {
+      el.hidden = !isConnected;
+    });
   });
 }
 
@@ -90,21 +131,34 @@ function wireMobileMenu(doc) {
   });
 }
 
-function wireCopySos(doc, clipboard) {
+function wireCopySos(doc, clipboard, getActiveLocale) {
   const copyBtn = doc.getElementById('landingCopySosBtn');
   const sosText = doc.getElementById('landingSosText');
   const toast = doc.getElementById('landingToast');
-  if (!copyBtn || !sosText) return;
+  const toastTitle = doc.getElementById('landingToastTitle');
+  const toastDesc = doc.getElementById('landingToastDesc');
+  if (!copyBtn || !sosText) return { syncLocale: () => {} };
 
   let resetTimer = null;
+  let isCopied = false;
+
+  const syncLabels = (locale) => {
+    if (toastTitle) toastTitle.textContent = t('landing.toastTitle', undefined, locale);
+    if (toastDesc) toastDesc.textContent = t('landing.toastDesc', undefined, locale);
+    copyBtn.textContent = isCopied
+      ? t('common.copiedToClipboard', undefined, locale)
+      : t('landing.bentoSocialCopyBtn', undefined, locale);
+  };
 
   copyBtn.addEventListener('click', () => {
+    const locale = getActiveLocale();
     const text = (sosText.textContent || '').trim();
     if (clipboard && typeof clipboard.writeText === 'function') {
       Promise.resolve(clipboard.writeText(text)).catch(() => {});
     }
 
-    copyBtn.textContent = 'Copié dans le presse-papier';
+    isCopied = true;
+    syncLabels(locale);
     if (toast) {
       toast.classList.add('is-visible');
     }
@@ -113,7 +167,8 @@ function wireCopySos(doc, clipboard) {
       clearTimeout(resetTimer);
     }
     resetTimer = setTimeout(() => {
-      copyBtn.textContent = 'Copier le texte';
+      isCopied = false;
+      syncLabels(getActiveLocale());
       if (toast) {
         toast.classList.remove('is-visible');
       }
@@ -122,11 +177,13 @@ function wireCopySos(doc, clipboard) {
       resetTimer.unref();
     }
   });
+
+  return { syncLocale: syncLabels };
 }
 
-function wireDaySwitcher(doc) {
+function wireDaySwitcher(doc, getActiveLocale) {
   const dayButtons = Array.from(doc.querySelectorAll('[data-day-tab]'));
-  if (dayButtons.length === 0) return;
+  if (dayButtons.length === 0) return { render: () => {} };
 
   const dayTitle = doc.getElementById('dayTitle');
   const dayDesc = doc.getElementById('dayDesc');
@@ -135,80 +192,144 @@ function wireDaySwitcher(doc) {
   const dayCardBadge = doc.getElementById('dayCardBadge');
   const dayCardRows = doc.getElementById('dayCardRows');
 
+  let activeDayKey =
+    dayButtons.find((b) => b.classList.contains('is-active'))?.getAttribute('data-day-tab') || 'morning';
+
+  const render = (locale = getActiveLocale()) => {
+    const data = DAY_STATES[activeDayKey] || DAY_STATES.morning;
+    if (dayTitle) dayTitle.textContent = t(data.titleKey, undefined, locale);
+    if (dayDesc) dayDesc.textContent = t(data.descKey, undefined, locale);
+    if (dayBullets) {
+      dayBullets.innerHTML = data.bulletKeys
+        .map((key) => `<li><span class="day-summary-dot"></span><span>${t(key, undefined, locale)}</span></li>`)
+        .join('');
+    }
+    if (dayCardHeading) dayCardHeading.textContent = t(data.headingKey, undefined, locale);
+    if (dayCardBadge) {
+      dayCardBadge.textContent = t(data.badgeKey, undefined, locale);
+      dayCardBadge.className = `pill-badge ${data.badgeClass}`;
+    }
+    if (dayCardRows) {
+      dayCardRows.innerHTML = data.rows
+        .map(
+          (row) =>
+            `<div class="day-preview-item"><span>${t(row.labelKey, undefined, locale)}</span><span class="pill-badge ${row.cls}">${t(row.tagKey, undefined, locale)}</span></div>`
+        )
+        .join('');
+    }
+  };
+
   dayButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const key = btn.getAttribute('data-day-tab');
-      const data = key ? DAY_STATES[key] : null;
-      if (!data) return;
-
+      if (!key || !DAY_STATES[key]) return;
+      activeDayKey = key;
       setToggleGroupState(dayButtons, btn);
-
-      if (dayTitle) dayTitle.textContent = data.title;
-      if (dayDesc) dayDesc.textContent = data.desc;
-      if (dayBullets) {
-        dayBullets.innerHTML = data.bullets
-          .map((item) => `<li><span class="day-summary-dot"></span><span>${item}</span></li>`)
-          .join('');
-      }
-      if (dayCardHeading) dayCardHeading.textContent = data.heading;
-      if (dayCardBadge) {
-        dayCardBadge.textContent = data.badge;
-        dayCardBadge.className = `pill-badge ${data.badgeClass}`;
-      }
-      if (dayCardRows) {
-        dayCardRows.innerHTML = data.rows
-          .map(
-            (row) =>
-              `<div class="day-preview-item"><span>${row.label}</span><span class="pill-badge ${row.cls}">${row.tag}</span></div>`
-          )
-          .join('');
-      }
+      render(getActiveLocale());
     });
   });
+
+  render(getActiveLocale());
+  return { render };
 }
 
-function wireBillingToggle(doc) {
+function wireBillingToggle(doc, getActiveLocale) {
   const billingButtons = Array.from(doc.querySelectorAll('[data-billing]'));
-  if (billingButtons.length === 0) return;
+  if (billingButtons.length === 0) return { render: () => {} };
 
   const proVal = doc.getElementById('proPriceValue');
   const proPeriod = doc.getElementById('proPricePeriod');
+
+  let isAnnual = /^(yearly|annual|annuel)$/i.test(
+    billingButtons.find((b) => b.classList.contains('is-active'))?.getAttribute('data-billing') || ''
+  );
+
+  const render = (locale = getActiveLocale()) => {
+    if (isAnnual) {
+      if (proVal) proVal.textContent = t('landing.planProPriceYearly', undefined, locale);
+      if (proPeriod) proPeriod.textContent = t('landing.planProPeriodYearly', undefined, locale);
+    } else {
+      if (proVal) proVal.textContent = t('landing.planProPriceMonthly', undefined, locale);
+      if (proPeriod) proPeriod.textContent = t('landing.planProPeriodMonthly', undefined, locale);
+    }
+  };
 
   billingButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = btn.getAttribute('data-billing') || '';
       setToggleGroupState(billingButtons, btn);
-
-      const isAnnual = /^(yearly|annual|annuel)$/i.test(mode);
-      if (isAnnual) {
-        if (proVal) proVal.textContent = '23 €';
-        if (proPeriod) proPeriod.textContent = '/ mois · facturé 276 € par an';
-      } else {
-        if (proVal) proVal.textContent = '29 €';
-        if (proPeriod) proPeriod.textContent = '/ mois · sans engagement';
-      }
+      isAnnual = /^(yearly|annual|annuel)$/i.test(mode);
+      render(getActiveLocale());
     });
   });
+
+  render(getActiveLocale());
+  return { render };
 }
 
 /**
  * Initialize interactive behavior for the ShopIQ landing page.
- * Accepts optional injected `{ document, clipboard }` for unit testing.
+ * Accepts optional injected `{ document, clipboard, storage, api }` for unit testing.
  */
-export function initLandingPage(options = {}) {
+export async function initLandingPage(options = {}) {
   const doc = options.document ?? globalThis.document;
   const clipboard = options.clipboard ?? globalThis.navigator?.clipboard;
+  const storage = getSafeStorage(options.storage);
+  const api = options.api || { getOnboardingStatus };
   if (!doc) return;
 
+  let currentLocale = getLocale(storage);
+  let sessionConnected = false;
+
+  const getActiveLocale = () => currentLocale;
+
+  applyTranslations(doc, currentLocale);
+  doc.title = t('landing.pageTitle', undefined, currentLocale);
+
   wireMobileMenu(doc);
-  wireCopySos(doc, clipboard);
-  wireDaySwitcher(doc);
-  wireBillingToggle(doc);
+  const sosCtrl = wireCopySos(doc, clipboard, getActiveLocale);
+  const dayCtrl = wireDaySwitcher(doc, getActiveLocale);
+  const billingCtrl = wireBillingToggle(doc, getActiveLocale);
+
+  const syncLocalizedSections = (locale) => {
+    currentLocale = locale;
+    doc.title = t('landing.pageTitle', undefined, locale);
+    applyTranslations(doc, locale);
+    dayCtrl.render(locale);
+    billingCtrl.render(locale);
+    sosCtrl.syncLocale(locale);
+    applySessionHeaderState(doc, sessionConnected);
+  };
+
+  doc.querySelectorAll('.lang-switch-btn[data-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lang = btn.getAttribute('data-lang');
+      if (!lang) return;
+      const next = setLocale(lang, { storage, document: doc });
+      syncLocalizedSections(next);
+    });
+  });
+
+  onLocaleChange((nextLocale) => {
+    syncLocalizedSections(nextLocale);
+  });
+
+  // Check persistent session status without blocking initial interactivity
+  const isLoggedOut = Boolean(storage && typeof storage.getItem === 'function' && storage.getItem(LOGGED_OUT_KEY) === '1');
+  try {
+    const status = await api.getOnboardingStatus();
+    sessionConnected = !isLoggedOut && Boolean(status && status.completed);
+  } catch {
+    sessionConnected = false;
+  }
+  applySessionHeaderState(doc, sessionConnected);
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => initLandingPage());
+    document.addEventListener('DOMContentLoaded', () => {
+      initLandingPage();
+    });
   } else {
     initLandingPage();
   }

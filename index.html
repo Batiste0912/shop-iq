@@ -12,7 +12,7 @@
   <!-- En-tête translucide -->
   <header class="site-header">
     <div class="container header-inner">
-      <a href="/" class="shopiq-brand" aria-label="ShopIQ Accueil">
+      <a href="/" class="shopiq-brand" data-i18n-aria="landing.brandAria" aria-label="ShopIQ Accueil">
         <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
           <rect width="40" height="40" rx="10" fill="#5B8E7D"/>
           <path d="M5 7C5 5.89543 5.89543 5 7 5H33C34.1046 5 35 5.89543 35 7V10H5V7Z" fill="#14213D"/>
@@ -30,18 +30,23 @@
         <span>ShopIQ</span>
       </a>
 
-      <nav class="header-nav" aria-label="Navigation principale">
-        <a href="#produit">Produit</a>
-        <a href="#journee">Une journée type</a>
-        <a href="#tarifs">Tarifs</a>
+      <nav class="header-nav" data-i18n-aria="landing.navAria" aria-label="Navigation principale">
+        <a href="#produit" data-i18n="landing.navProduct">Produit</a>
+        <a href="#journee" data-i18n="landing.navDay">Une journée type</a>
+        <a href="#tarifs" data-i18n="landing.navPricing">Tarifs</a>
       </nav>
 
       <div class="header-actions">
-        <a href="/auth.html?mode=login" class="btn btn-ghost btn-sm">Se connecter</a>
-        <a href="/auth.html?mode=signup" class="btn btn-marine btn-sm">Créer un compte</a>
+        <div class="lang-switch" role="group" data-i18n-aria="common.languageLabel" aria-label="Langue">
+          <button type="button" class="lang-switch-btn is-active" data-lang="fr" aria-pressed="true" data-i18n="common.langFr">FR</button>
+          <button type="button" class="lang-switch-btn" data-lang="en" aria-pressed="false" data-i18n="common.langEn">EN</button>
+        </div>
+        <a href="/auth.html?mode=login" class="btn btn-ghost btn-sm" data-session-guest data-i18n="landing.loginBtn">Se connecter</a>
+        <a href="/auth.html?mode=signup" class="btn btn-marine btn-sm" data-session-guest data-i18n="landing.signupBtn">Créer un compte</a>
+        <a href="/app.html" class="btn btn-primary btn-sm" data-session-auth hidden data-i18n="landing.footerDashboard">Tableau de bord</a>
       </div>
 
-      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Ouvrir le menu">
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-expanded="false" aria-controls="mobileDrawer" data-i18n-aria="landing.mobileMenuAria" aria-label="Ouvrir le menu">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
           <path d="M4 7h16M4 12h16M4 17h16"/>
         </svg>
@@ -50,14 +55,19 @@
 
     <div class="mobile-drawer" id="mobileDrawer" hidden aria-hidden="true">
       <div class="mobile-drawer-links">
-        <a href="#produit">Produit</a>
-        <a href="#journee">Une journée type</a>
-        <a href="#tarifs">Tarifs</a>
-        <a href="/app.html">Explorer le tableau de bord</a>
+        <a href="#produit" data-i18n="landing.navProduct">Produit</a>
+        <a href="#journee" data-i18n="landing.navDay">Une journée type</a>
+        <a href="#tarifs" data-i18n="landing.navPricing">Tarifs</a>
+        <a href="/app.html" data-i18n="landing.exploreDashboard">Explorer le tableau de bord</a>
+      </div>
+      <div class="lang-switch" role="group" data-i18n-aria="common.languageLabel" aria-label="Langue" style="align-self: flex-start;">
+        <button type="button" class="lang-switch-btn is-active" data-lang="fr" aria-pressed="true" data-i18n="common.langFr">FR</button>
+        <button type="button" class="lang-switch-btn" data-lang="en" aria-pressed="false" data-i18n="common.langEn">EN</button>
       </div>
       <div class="hero-cta-group" style="margin-bottom: 0;">
-        <a href="/auth.html?mode=login" class="btn btn-secondary btn-sm">Se connecter</a>
-        <a href="/auth.html?mode=signup" class="btn btn-marine btn-sm">Créer un compte</a>
+        <a href="/auth.html?mode=login" class="btn btn-secondary btn-sm" data-session-guest data-i18n="landing.loginBtn">Se connecter</a>
+        <a href="/auth.html?mode=signup" class="btn btn-marine btn-sm" data-session-guest data-i18n="landing.signupBtn">Créer un compte</a>
+        <a href="/app.html" class="btn btn-primary btn-sm" data-session-auth hidden data-i18n="landing.footerDashboard">Tableau de bord</a>
       </div>
     </div>
   </header>
@@ -67,20 +77,20 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <span class="hero-eyebrow">Pour stands, food trucks et boutiques indépendantes</span>
-          <h1 class="hero-title">Anticipez votre journée avant même d'ouvrir le rideau.</h1>
-          <p class="hero-lead">
+          <span class="hero-eyebrow" data-i18n="landing.heroEyebrow">Pour stands, food trucks et boutiques indépendantes</span>
+          <h1 class="hero-title" data-i18n="landing.heroTitle">Anticipez votre journée avant même d'ouvrir le rideau.</h1>
+          <p class="hero-lead" data-i18n="landing.heroLead">
             ShopIQ croise la météo locale, les événements de votre quartier et vos dates de péremption pour estimer vos ventes heure par heure et vous aider à écouler vos stocks frais.
           </p>
           <div class="hero-cta-group">
-            <a href="/auth.html?mode=signup" class="btn btn-primary btn-lg">Créer mon espace gratuit</a>
-            <a href="/app.html" class="btn btn-secondary btn-lg">Explorer le tableau de bord</a>
+            <a href="/auth.html?mode=signup" class="btn btn-primary btn-lg" data-i18n="landing.heroPrimaryCta">Créer mon espace gratuit</a>
+            <a href="/app.html" class="btn btn-secondary btn-lg" data-i18n="landing.heroSecondaryCta">Explorer le tableau de bord</a>
           </div>
-          <p class="hero-meta">Configuration en 2 minutes · Aucun matériel de caisse requis · 14 jours complets</p>
+          <p class="hero-meta" data-i18n="landing.heroMeta">Configuration en 2 minutes · Aucun matériel de caisse requis · 14 jours complets</p>
         </div>
 
         <!-- Aperçu produit stratifié style Apple x Doctorz -->
-        <div class="hero-stage" aria-label="Aperçu du tableau de bord ShopIQ">
+        <div class="hero-stage" data-i18n-aria="landing.stageAria" aria-label="Aperçu du tableau de bord ShopIQ">
           <div class="stage-window">
             <aside class="stage-sidebar">
               <div>
@@ -102,11 +112,11 @@
                   <span>ShopIQ</span>
                 </div>
                 <div class="stage-nav-list">
-                  <div class="stage-nav-item is-active">Tableau de bord</div>
-                  <div class="stage-nav-item">Catalogue &amp; Stocks</div>
-                  <div class="stage-nav-item">Ventes &amp; Import</div>
-                  <div class="stage-nav-item">Réseaux sociaux</div>
-                  <div class="stage-nav-item">Copilote IA</div>
+                  <div class="stage-nav-item is-active" data-i18n="shell.navDashboard">Tableau de bord</div>
+                  <div class="stage-nav-item" data-i18n="shell.navProducts">Catalogue &amp; Stocks</div>
+                  <div class="stage-nav-item" data-i18n="shell.navSales">Ventes &amp; Import</div>
+                  <div class="stage-nav-item" data-i18n="shell.navSocial">Réseaux sociaux</div>
+                  <div class="stage-nav-item" data-i18n="shell.navCopilot">Copilote IA</div>
                 </div>
               </div>
               <div class="stage-sidebar-foot">Le Chalet Gourmand</div>
@@ -115,34 +125,34 @@
             <div class="stage-main">
               <div class="stage-topbar">
                 <div class="stage-greeting">
-                  <small>Mardi 17 novembre</small>
-                  <strong>Bonjour Camille</strong>
+                  <small data-i18n="landing.stageDate">Mardi 17 novembre</small>
+                  <strong data-i18n="landing.stageGreeting">Bonjour Camille</strong>
                 </div>
-                <span class="pill-badge pill-patine">Brief à jour</span>
+                <span class="pill-badge pill-patine" data-i18n="landing.stageBadge">Brief à jour</span>
               </div>
 
               <div class="stage-kpis">
                 <div class="stage-kpi">
-                  <div class="stage-kpi-label">CA prévisionnel</div>
+                  <div class="stage-kpi-label" data-i18n="landing.stageKpiRevenueLabel">CA prévisionnel</div>
                   <div class="stage-kpi-val tabular">$1 480</div>
-                  <span class="stage-kpi-delta" style="color: var(--color-patine-deep);">+24% vs samedi</span>
+                  <span class="stage-kpi-delta" style="color: var(--color-patine-deep);" data-i18n="landing.stageKpiRevenueDelta">+24% vs samedi</span>
                 </div>
                 <div class="stage-kpi">
-                  <div class="stage-kpi-label">Affluence estimée</div>
+                  <div class="stage-kpi-label" data-i18n="landing.stageKpiFootfallLabel">Affluence estimée</div>
                   <div class="stage-kpi-val tabular">410</div>
-                  <span class="stage-kpi-delta" style="color: var(--text-secondary);">Match 19h30</span>
+                  <span class="stage-kpi-delta" style="color: var(--text-secondary);" data-i18n="landing.stageKpiFootfallDelta">Match 19h30</span>
                 </div>
                 <div class="stage-kpi">
-                  <div class="stage-kpi-label">DLUO critique</div>
-                  <div class="stage-kpi-val tabular">2 lots</div>
-                  <span class="stage-kpi-delta" style="color: var(--color-brique);">À écouler</span>
+                  <div class="stage-kpi-label" data-i18n="landing.stageKpiExpiryLabel">DLUO critique</div>
+                  <div class="stage-kpi-val tabular" data-i18n="landing.stageKpiExpiryVal">2 lots</div>
+                  <span class="stage-kpi-delta" style="color: var(--color-brique);" data-i18n="landing.stageKpiExpiryDelta">À écouler</span>
                 </div>
               </div>
 
               <div class="stage-chart-card">
                 <div class="stage-chart-head">
-                  <strong>Demande horaire prévue</strong>
-                  <span>Pic à 18h · +42%</span>
+                  <strong data-i18n="landing.stageChartTitle">Demande horaire prévue</strong>
+                  <span data-i18n="landing.stageChartPeak">Pic à 18h · +42%</span>
                 </div>
                 <div class="stage-bars">
                   <div class="stage-bar-col">
@@ -186,8 +196,8 @@
               </svg>
             </div>
             <div>
-              <strong>Boston Common · -2°C</strong>
-              <span>Match Celtics à 19h30</span>
+              <strong data-i18n="landing.floatWeatherTitle">Boston Common · -2°C</strong>
+              <span data-i18n="landing.floatWeatherSub">Match Celtics à 19h30</span>
             </div>
           </div>
 
@@ -200,8 +210,8 @@
               </svg>
             </div>
             <div>
-              <strong>Gaufres Maison · DLUO J-1</strong>
-              <span>Offre flash &amp; post Instagram prêts</span>
+              <strong data-i18n="landing.floatExpiryTitle">Gaufres Maison · DLUO J-1</strong>
+              <span data-i18n="landing.floatExpirySub">Offre flash &amp; post Instagram prêts</span>
             </div>
           </div>
         </div>
@@ -212,9 +222,9 @@
     <section class="section" id="produit">
       <div class="container">
         <div class="section-head">
-          <p class="section-kicker">Tout ce dont un commerçant a besoin le matin</p>
-          <h2 class="section-title">Quatre décisions claires, zéro tableau illisible.</h2>
-          <p class="section-desc">
+          <p class="section-kicker" data-i18n="landing.productKicker">Tout ce dont un commerçant a besoin le matin</p>
+          <h2 class="section-title" data-i18n="landing.productTitle">Quatre décisions claires, zéro tableau illisible.</h2>
+          <p class="section-desc" data-i18n="landing.productDesc">
             Chaque matin, votre espace rassemble vos stocks périssables, la météo de votre rue et le calendrier local sur une interface nette.
           </p>
         </div>
@@ -223,13 +233,13 @@
           <!-- Tuile 1 : Prévision horaire (7 cols) -->
           <article class="card bento-card bento-span-7">
             <div>
-              <h3>Prévision horaire &amp; affluence</h3>
-              <p>Visualisez les créneaux qui vont porter votre journée pour calibrer vos cuissons et vos équipes avant l'ouverture.</p>
+              <h3 data-i18n="landing.bentoForecastTitle">Prévision horaire &amp; affluence</h3>
+              <p data-i18n="landing.bentoForecastDesc">Visualisez les créneaux qui vont porter votre journée pour calibrer vos cuissons et vos équipes avant l'ouverture.</p>
             </div>
             <div class="bento-forecast-box">
               <div class="bento-forecast-top">
-                <strong style="color: var(--text-primary);">Courbe horaire · 10h à 20h</strong>
-                <span class="pill-badge pill-brique">Pic 17h–19h (+42%)</span>
+                <strong style="color: var(--text-primary);" data-i18n="landing.bentoForecastHead">Courbe horaire · 10h à 20h</strong>
+                <span class="pill-badge pill-brique" data-i18n="landing.bentoForecastPeak">Pic 17h–19h (+42%)</span>
               </div>
               <svg viewBox="0 0 540 120" width="100%" height="120" fill="none" aria-hidden="true">
                 <line x1="0" y1="30" x2="540" y2="30" stroke="rgba(20,33,61,0.08)" stroke-dasharray="4 4"/>
@@ -246,30 +256,30 @@
           <!-- Tuile 2 : Suivi DLUO (5 cols, Patine tint) -->
           <article class="card bento-card bento-span-5 bento-patine">
             <div>
-              <h3>Suivi fraîcheur &amp; DLUO</h3>
-              <p>Repérez immédiatement les lots qui expirent sous 48 heures et transformez-les en ventes avant fermeture.</p>
+              <h3 data-i18n="landing.bentoFreshTitle">Suivi fraîcheur &amp; DLUO</h3>
+              <p data-i18n="landing.bentoFreshDesc">Repérez immédiatement les lots qui expirent sous 48 heures et transformez-les en ventes avant fermeture.</p>
             </div>
             <div class="stock-preview-list">
               <div class="stock-preview-row">
                 <div>
-                  <strong>Gaufres Maison</strong>
-                  <small>14 unités restantes</small>
+                  <strong data-i18n="landing.bentoFreshRow1Name">Gaufres Maison</strong>
+                  <small data-i18n="landing.bentoFreshRow1Meta">14 unités restantes</small>
                 </div>
-                <span class="pill-badge pill-brique">DLUO J-1</span>
+                <span class="pill-badge pill-brique" data-i18n="landing.bentoFreshRow1Badge">DLUO J-1</span>
               </div>
               <div class="stock-preview-row">
                 <div>
-                  <strong>Chocolat Chaud Grand Cru</strong>
-                  <small>12 portions · seuil 15</small>
+                  <strong data-i18n="landing.bentoFreshRow2Name">Chocolat Chaud Grand Cru</strong>
+                  <small data-i18n="landing.bentoFreshRow2Meta">12 portions · seuil 15</small>
                 </div>
-                <span class="pill-badge pill-ocre">Stock bas</span>
+                <span class="pill-badge pill-ocre" data-i18n="landing.bentoFreshRow2Badge">Stock bas</span>
               </div>
               <div class="stock-preview-row">
                 <div>
-                  <strong>Cidre Chaud Épicé</strong>
-                  <small>48 unités · 5 jours</small>
+                  <strong data-i18n="landing.bentoFreshRow3Name">Cidre Chaud Épicé</strong>
+                  <small data-i18n="landing.bentoFreshRow3Meta">48 unités · 5 jours</small>
                 </div>
-                <span class="pill-badge pill-patine">Sain</span>
+                <span class="pill-badge pill-patine" data-i18n="landing.bentoFreshRow3Badge">Sain</span>
               </div>
             </div>
           </article>
@@ -277,19 +287,19 @@
           <!-- Tuile 3 : Réseaux sociaux (5 cols) -->
           <article class="card bento-card bento-span-5">
             <div>
-              <h3>Réseaux sociaux en un clic</h3>
-              <p>Un texte Instagram adapté à la météo du moment et au produit à pousser en priorité, prêt à copier.</p>
+              <h3 data-i18n="landing.bentoSocialTitle">Réseaux sociaux en un clic</h3>
+              <p data-i18n="landing.bentoSocialDesc">Un texte Instagram adapté à la météo du moment et au produit à pousser en priorité, prêt à copier.</p>
             </div>
             <div class="ig-mini-card">
               <div class="ig-mini-head">
                 <strong>@chaletgourmand_boston</strong>
-                <span class="pill-badge pill-patine">Publier à 16h15</span>
+                <span class="pill-badge pill-patine" data-i18n="landing.bentoSocialTime">Publier à 16h15</span>
               </div>
-              <div class="ig-mini-body" id="landingSosText">
+              <div class="ig-mini-body" id="landingSosText" data-i18n="landing.bentoSocialBody">
                 -2°C sur Boston Common : nos gaufres tièdes et notre chocolat chaud vous attendent devant l'allée centrale jusqu'à 20h.
               </div>
               <div>
-                <button type="button" class="btn btn-secondary btn-sm" id="landingCopySosBtn">Copier le texte</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="landingCopySosBtn" data-i18n="landing.bentoSocialCopyBtn">Copier le texte</button>
               </div>
             </div>
           </article>
@@ -297,14 +307,14 @@
           <!-- Tuile 4 : Copilote conversationnel (7 cols, Marine contrast) -->
           <article class="card bento-card bento-span-7 bento-marine">
             <div>
-              <h3>Un copilote qui connaît vos vrais chiffres</h3>
-              <p>Posez une question en langage courant sur vos marges, vos stocks ou l'effet d'un match ce soir.</p>
+              <h3 data-i18n="landing.bentoCopilotTitle">Un copilote qui connaît vos vrais chiffres</h3>
+              <p data-i18n="landing.bentoCopilotDesc">Posez une question en langage courant sur vos marges, vos stocks ou l'effet d'un match ce soir.</p>
             </div>
             <div class="chat-mini-stack">
-              <div class="chat-mini-q">Que dois-je préparer en priorité avant 17h ?</div>
+              <div class="chat-mini-q" data-i18n="landing.bentoCopilotQ">Que dois-je préparer en priorité avant 17h ?</div>
               <div class="chat-mini-a">
-                Avec -2°C et le match des Celtics à 19h30, préparez <strong>+30% de chocolat chaud</strong> et proposez un combo gaufre + boisson pour écouler vos 14 gaufres (DLUO demain).
-                <div class="chat-mini-sources">Sources : Stocks réels · Météo Boston · Calendrier TD Garden</div>
+                <span data-i18n-html="landing.bentoCopilotA">Avec -2°C et le match des Celtics à 19h30, préparez <strong>+30% de chocolat chaud</strong> et proposez un combo gaufre + boisson pour écouler vos 14 gaufres (DLUO demain).</span>
+                <div class="chat-mini-sources" data-i18n="landing.bentoCopilotSources">Sources : Stocks réels · Météo Boston · Calendrier TD Garden</div>
               </div>
             </div>
           </article>
@@ -316,20 +326,20 @@
     <section class="section" id="journee">
       <div class="container">
         <div class="section-head">
-          <p class="section-kicker">Au rythme du comptoir</p>
-          <h2 class="section-title">Une journée avec ShopIQ, de l'ouverture à la caisse.</h2>
+          <p class="section-kicker" data-i18n="landing.dayKicker">Au rythme du comptoir</p>
+          <h2 class="section-title" data-i18n="landing.dayTitle">Une journée avec ShopIQ, de l'ouverture à la caisse.</h2>
         </div>
 
         <div class="card day-panel">
           <div>
-            <div class="segmented" role="tablist" aria-label="Moments de la journée">
-              <button type="button" class="segmented-btn is-active" data-day-tab="morning" aria-pressed="true">07h30 · Préparation</button>
-              <button type="button" class="segmented-btn" data-day-tab="noon" aria-pressed="false">14h00 · En service</button>
-              <button type="button" class="segmented-btn" data-day-tab="evening" aria-pressed="false">20h15 · Clôture</button>
+            <div class="segmented" role="tablist" data-i18n-aria="landing.dayTabsAria" aria-label="Moments de la journée">
+              <button type="button" class="segmented-btn is-active" data-day-tab="morning" aria-pressed="true" data-i18n="landing.dayTabMorning">07h30 · Préparation</button>
+              <button type="button" class="segmented-btn" data-day-tab="noon" aria-pressed="false" data-i18n="landing.dayTabNoon">14h00 · En service</button>
+              <button type="button" class="segmented-btn" data-day-tab="evening" aria-pressed="false" data-i18n="landing.dayTabEvening">20h15 · Clôture</button>
             </div>
 
-            <h3 id="dayTitle" style="font-size: 22px; margin: 22px 0 10px;">Calibrer la mise en place avant d'ouvrir</h3>
-            <p id="dayDesc" style="color: var(--text-secondary); margin: 0;">
+            <h3 id="dayTitle" style="font-size: 22px; margin: 22px 0 10px;" data-i18n="landing.dayMorningTitle">Calibrer la mise en place avant d'ouvrir</h3>
+            <p id="dayDesc" style="color: var(--text-secondary); margin: 0;" data-i18n="landing.dayMorningDesc">
               En un coup d'œil, vous connaissez le chiffre d'affaires attendu, la météo horaire et les produits périssables à mettre en avant dès l'ouverture.
             </p>
             <ul class="day-summary-list" id="dayBullets">
@@ -367,8 +377,8 @@
     <section class="section">
       <div class="container">
         <div class="section-head">
-          <p class="section-kicker">Conçu pour le terrain</p>
-          <h2 class="section-title">Pensé pour les commerces où chaque heure compte.</h2>
+          <p class="section-kicker" data-i18n="landing.terrainsKicker">Conçu pour le terrain</p>
+          <h2 class="section-title" data-i18n="landing.terrainsTitle">Pensé pour les commerces où chaque heure compte.</h2>
         </div>
 
         <div class="terrains-grid">
@@ -388,8 +398,8 @@
               </svg>
             </div>
             <div class="terrain-body">
-              <h3>Marchés &amp; chalets</h3>
-              <p>Anticipez l'effet immédiat d'une chute de température ou d'un marché du week-end sur vos boissons et pâtisseries.</p>
+              <h3 data-i18n="landing.terrain1Title">Marchés &amp; chalets</h3>
+              <p data-i18n="landing.terrain1Desc">Anticipez l'effet immédiat d'une chute de température ou d'un marché du week-end sur vos boissons et pâtisseries.</p>
             </div>
           </article>
 
@@ -405,8 +415,8 @@
               </svg>
             </div>
             <div class="terrain-body">
-              <h3>Food trucks itinérants</h3>
-              <p>Adaptez vos préparations à chaque emplacement de la semaine et gardez vos marges nettes sous contrôle.</p>
+              <h3 data-i18n="landing.terrain2Title">Food trucks itinérants</h3>
+              <p data-i18n="landing.terrain2Desc">Adaptez vos préparations à chaque emplacement de la semaine et gardez vos marges nettes sous contrôle.</p>
             </div>
           </article>
 
@@ -422,8 +432,8 @@
               </svg>
             </div>
             <div class="terrain-body">
-              <h3>Cafés &amp; boutiques locales</h3>
-              <p>Évitez le gaspillage de fin de journée grâce aux alertes DLUO et au déclencheur de post Instagram géolocalisé.</p>
+              <h3 data-i18n="landing.terrain3Title">Cafés &amp; boutiques locales</h3>
+              <p data-i18n="landing.terrain3Desc">Évitez le gaspillage de fin de journée grâce aux alertes DLUO et au déclencheur de post Instagram géolocalisé.</p>
             </div>
           </article>
         </div>
@@ -435,13 +445,13 @@
       <div class="container">
         <div class="pricing-head">
           <div>
-            <p class="section-kicker">Tarifs simples</p>
-            <h2 class="section-title" style="margin-bottom: 0;">Commencez gratuitement, évoluez quand votre stand grandit.</h2>
+            <p class="section-kicker" data-i18n="landing.pricingKicker">Tarifs simples</p>
+            <h2 class="section-title" style="margin-bottom: 0;" data-i18n="landing.pricingTitle">Commencez gratuitement, évoluez quand votre stand grandit.</h2>
           </div>
 
-          <div class="segmented" role="group" aria-label="Période de facturation">
-            <button type="button" class="segmented-btn is-active" data-billing="monthly" aria-pressed="true">Mensuel</button>
-            <button type="button" class="segmented-btn" data-billing="yearly" aria-pressed="false">Annuel (-20%)</button>
+          <div class="segmented" role="group" data-i18n-aria="landing.billingAria" aria-label="Période de facturation">
+            <button type="button" class="segmented-btn is-active" data-billing="monthly" aria-pressed="true" data-i18n="landing.billingMonthly">Mensuel</button>
+            <button type="button" class="segmented-btn" data-billing="yearly" aria-pressed="false" data-i18n="landing.billingYearly">Annuel (-20%)</button>
           </div>
         </div>
 
@@ -449,63 +459,63 @@
           <article class="card price-card">
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="margin: 0; font-size: 20px;">Découverte</h3>
-                <span class="pill-badge pill-marine">1 point de vente</span>
+                <h3 style="margin: 0; font-size: 20px;" data-i18n="landing.planFreeName">Découverte</h3>
+                <span class="pill-badge pill-marine" data-i18n="landing.planFreeTag">1 point de vente</span>
               </div>
               <div class="price-amount">
-                <strong class="tabular">0 €</strong>
-                <span>/ mois</span>
+                <strong class="tabular" data-i18n="landing.planFreePrice">0 €</strong>
+                <span data-i18n="landing.planFreePeriod">/ mois</span>
               </div>
-              <p style="color: var(--text-secondary); font-size: 14px; margin: 0 0 20px;">
+              <p style="color: var(--text-secondary); font-size: 14px; margin: 0 0 20px;" data-i18n="landing.planFreeDesc">
                 Pour suivre vos produits périssables et enregistrer votre chiffre quotidien sans tableur.
               </p>
               <ul class="price-features">
                 <li>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-                  <span>Jusqu'à 25 références produits &amp; suivi DLUO</span>
+                  <span data-i18n="landing.planFreeFeat1">Jusqu'à 25 références produits &amp; suivi DLUO</span>
                 </li>
                 <li>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-                  <span>Saisie des ventes quotidiennes en 30 secondes</span>
+                  <span data-i18n="landing.planFreeFeat2">Saisie des ventes quotidiennes en 30 secondes</span>
                 </li>
                 <li>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-                  <span>Météo locale intégrée sur votre tableau de bord</span>
+                  <span data-i18n="landing.planFreeFeat3">Météo locale intégrée sur votre tableau de bord</span>
                 </li>
               </ul>
             </div>
-            <a href="/auth.html?mode=signup&plan=free" class="btn btn-secondary" style="width: 100%;">Créer un compte gratuit</a>
+            <a href="/auth.html?mode=signup&plan=free" class="btn btn-secondary" style="width: 100%;" data-i18n="landing.planFreeCta">Créer un compte gratuit</a>
           </article>
 
           <article class="card price-card is-featured">
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="margin: 0; font-size: 20px;">Commerçant Pro</h3>
-                <span class="pill-badge pill-patine">Le plus choisi</span>
+                <h3 style="margin: 0; font-size: 20px;" data-i18n="landing.planProName">Commerçant Pro</h3>
+                <span class="pill-badge pill-patine" data-i18n="landing.planProTag">Le plus choisi</span>
               </div>
               <div class="price-amount">
-                <strong class="tabular" id="proPriceValue">29 €</strong>
-                <span id="proPricePeriod">/ mois · sans engagement</span>
+                <strong class="tabular" id="proPriceValue" data-i18n="landing.planProPriceMonthly">29 €</strong>
+                <span id="proPricePeriod" data-i18n="landing.planProPeriodMonthly">/ mois · sans engagement</span>
               </div>
-              <p style="color: var(--text-secondary); font-size: 14px; margin: 0 0 20px;">
+              <p style="color: var(--text-secondary); font-size: 14px; margin: 0 0 20px;" data-i18n="landing.planProDesc">
                 L'ensemble des prévisions horaires, du Copilote IA sur vos données et du module Réseaux sociaux.
               </p>
               <ul class="price-features">
                 <li>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-                  <span>Catalogue illimité, marges nettes &amp; import CSV</span>
+                  <span data-i18n="landing.planProFeat1">Catalogue illimité, marges nettes &amp; import CSV</span>
                 </li>
                 <li>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-                  <span>Prévision horaire croisant météo &amp; événements</span>
+                  <span data-i18n="landing.planProFeat2">Prévision horaire croisant météo &amp; événements</span>
                 </li>
                 <li>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
-                  <span>Copilote IA &amp; posts Réseaux sociaux personnalisés</span>
+                  <span data-i18n="landing.planProFeat3">Copilote IA &amp; posts Réseaux sociaux personnalisés</span>
                 </li>
               </ul>
             </div>
-            <a href="/auth.html?mode=signup&plan=pro" class="btn btn-primary" style="width: 100%;">Démarrer l'essai gratuit (14 jours)</a>
+            <a href="/auth.html?mode=signup&plan=pro" class="btn btn-primary" style="width: 100%;" data-i18n="landing.planProCta">Démarrer l'essai gratuit (14 jours)</a>
           </article>
         </div>
       </div>
@@ -518,12 +528,12 @@
           <div class="awning-stripe"></div>
           <div class="cta-banner-inner">
             <div>
-              <h2>Ouvrez votre espace commerçant en deux minutes.</h2>
-              <p>Renseignez votre enseigne et vos premiers produits pour découvrir vos prévisions personnalisées dès aujourd'hui.</p>
+              <h2 data-i18n="landing.ctaBannerTitle">Ouvrez votre espace commerçant en deux minutes.</h2>
+              <p data-i18n="landing.ctaBannerDesc">Renseignez votre enseigne et vos premiers produits pour découvrir vos prévisions personnalisées dès aujourd'hui.</p>
             </div>
             <div class="cta-banner-actions">
-              <a href="/auth.html?mode=signup" class="btn btn-primary btn-lg">Créer mon compte</a>
-              <a href="/app.html" class="btn btn-outline-light btn-lg">Voir la démo interactive</a>
+              <a href="/auth.html?mode=signup" class="btn btn-primary btn-lg" data-i18n="landing.ctaBannerPrimary">Créer mon compte</a>
+              <a href="/app.html" class="btn btn-outline-light btn-lg" data-i18n="landing.ctaBannerSecondary">Voir la démo interactive</a>
             </div>
           </div>
         </div>
@@ -553,17 +563,17 @@
         </div>
 
         <div class="footer-links">
-          <a href="#produit">Produit</a>
-          <a href="#journee">Une journée type</a>
-          <a href="#tarifs">Tarifs</a>
-          <a href="/auth.html?mode=signup">Créer un compte</a>
-          <a href="/app.html">Tableau de bord</a>
+          <a href="#produit" data-i18n="landing.navProduct">Produit</a>
+          <a href="#journee" data-i18n="landing.navDay">Une journée type</a>
+          <a href="#tarifs" data-i18n="landing.navPricing">Tarifs</a>
+          <a href="/auth.html?mode=signup" data-i18n="landing.signupBtn">Créer un compte</a>
+          <a href="/app.html" data-i18n="landing.footerDashboard">Tableau de bord</a>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <span>ShopIQ · Copilote quotidien pour commerçants indépendants</span>
-        <span>Boston · Météo locale, événements &amp; stocks en direct</span>
+        <span data-i18n="landing.footerTagline">ShopIQ · Copilote quotidien pour commerçants indépendants</span>
+        <span data-i18n="landing.footerMeta">Boston · Météo locale, événements &amp; stocks en direct</span>
       </div>
     </div>
   </footer>
@@ -572,8 +582,8 @@
   <div class="toast" id="landingToast" role="status" aria-live="polite">
     <span class="toast-dot"></span>
     <div>
-      <p class="toast-title" id="landingToastTitle">Copié</p>
-      <p class="toast-desc" id="landingToastDesc">Texte prêt pour Instagram.</p>
+      <p class="toast-title" id="landingToastTitle" data-i18n="landing.toastTitle">Copié</p>
+      <p class="toast-desc" id="landingToastDesc" data-i18n="landing.toastDesc">Texte prêt pour Instagram.</p>
     </div>
   </div>
 

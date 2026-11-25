@@ -1,7 +1,9 @@
 /**
  * ShopIQ Catalog & Inventory View Controller
- * Connects #view-products & #productModal to GET/POST/DELETE /api/products.
+ * Connects #view-products & #productModal to GET/POST/PATCH/DELETE /api/products.
  */
+
+import { applyTranslations, onLocaleChange, t } from '../i18n.js';
 
 const DEFAULT_EXPIRY_DATE = () => new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
 
@@ -12,6 +14,18 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+/**
+ * Replace element HTML cleanly in both browser DOM and MockDOM.
+ * Clearing textContent first ensures MockDOM drops previous childNodes before re-parsing.
+ * @param {Element | null} el
+ * @param {string} html
+ */
+function setHtml(el, html) {
+  if (!el) return;
+  el.textContent = '';
+  el.innerHTML = html;
 }
 
 function daysUntil(dateStr) {
@@ -62,18 +76,18 @@ export function filterCatalogProducts(products, { filter = 'all', search = '' } 
 
 function buildFreshnessBadge(product) {
   if (!isPerishable(product)) {
-    return '<span class="pill-badge pill-marine">Non périssable</span>';
+    return `<span class="pill-badge pill-marine">${escapeHtml(t('common.nonPerishable'))}</span>`;
   }
   const expiry = product?.expiry_date ?? product?.expiryDate ?? null;
   const days = daysUntil(expiry);
 
   if (days !== null && days <= 1) {
-    return `<span class="pill-badge pill-brique">DLUO J-${Math.max(0, days)}</span>`;
+    return `<span class="pill-badge pill-brique">${escapeHtml(t('common.expiryShort', { days: Math.max(0, days) }))}</span>`;
   }
   if (days !== null && days <= 3) {
-    return `<span class="pill-badge pill-ocre">DLUO J-${days}</span>`;
+    return `<span class="pill-badge pill-ocre">${escapeHtml(t('common.expiryShort', { days }))}</span>`;
   }
-  return `<span class="pill-badge pill-patine">Frais · ${escapeHtml(expiry || 'OK')}</span>`;
+  return `<span class="pill-badge pill-patine">${escapeHtml(t('common.freshPrefix', { date: expiry || 'OK' }))}</span>`;
 }
 
 function buildProductRowHtml(product) {
@@ -86,29 +100,35 @@ function buildProductRowHtml(product) {
   const marginPct = price > 0 ? Math.round((unitMargin / price) * 100) : 0;
   const low = isLowStock(product);
   const pctBar = Math.min(100, Math.round((stock / Math.max(1, threshold * 2.2)) * 100));
+  const stockStatusLabel = low ? t('common.lowStock') : t('common.healthy');
+  const stockStatusClass = low ? 'pill-brique' : 'pill-patine';
 
   return `
     <tr data-product-id="${id}">
       <td>
         <strong style="display: block;">${escapeHtml(product.name)}</strong>
-        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(product.category || 'Général')}</span>
+        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(product.category || '')}</span>
       </td>
       <td>${buildFreshnessBadge(product)}</td>
       <td>
-        <span class="tabular" style="font-weight: 700; color: ${low ? 'var(--color-brique)' : 'var(--text-primary)'};">${stock}</span>
-        <span style="font-size: 12px; color: var(--text-muted);"> / seuil ${threshold}</span>
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <span class="tabular" style="font-weight: 700; color: ${low ? 'var(--color-brique)' : 'var(--text-primary)'};">${stock}</span>
+          <span style="font-size: 12px; color: var(--text-muted);">/ ${escapeHtml(t('common.thresholdPrefix', { threshold }))}</span>
+          <span class="pill-badge ${stockStatusClass}">${escapeHtml(stockStatusLabel)}</span>
+        </div>
         <div class="stock-meter">
           <div class="stock-meter-fill" style="width: ${pctBar}%; background: ${low ? 'var(--color-brique)' : 'var(--color-patine-deep)'};"></div>
         </div>
       </td>
       <td>
         <strong class="tabular">$${price.toFixed(2)}</strong>
-        <div style="font-size: 12px; color: var(--color-patine-deep);">Marge ${marginPct}% ($${unitMargin.toFixed(2)}/u)</div>
+        <div style="font-size: 12px; color: var(--color-patine-deep);">${escapeHtml(t('common.marginLine', { pct: marginPct, amount: unitMargin.toFixed(2) }))}</div>
       </td>
       <td style="text-align: right;">
         <div class="row-actions">
-          <button type="button" class="mini-action-btn" data-action="restock" data-id="${id}" data-restock-id="${id}">+10</button>
-          <button type="button" class="mini-action-btn" data-action="delete" data-id="${id}" data-delete-id="${id}" style="color: var(--color-brique);">Supprimer</button>
+          <button type="button" class="mini-action-btn" data-action="restock-one" data-delta="1" data-id="${id}">+1</button>
+          <button type="button" class="mini-action-btn" data-action="restock" data-delta="10" data-id="${id}" data-restock-id="${id}">+10</button>
+          <button type="button" class="mini-action-btn" data-action="delete" data-id="${id}" data-delete-id="${id}" style="color: var(--color-brique);">${escapeHtml(t('common.delete'))}</button>
         </div>
       </td>
     </tr>
@@ -119,56 +139,56 @@ function buildCatalogTemplate(defaultExpiry) {
   return `
     <div class="view-header">
       <div>
-        <p class="view-kicker">Gestion de l'inventaire réel</p>
-        <h1 class="view-title">Catalogue &amp; Stocks</h1>
+        <p class="view-kicker" data-i18n="catalog.kicker">${escapeHtml(t('catalog.kicker'))}</p>
+        <h1 class="view-title" data-i18n="catalog.title">${escapeHtml(t('catalog.title'))}</h1>
       </div>
       <div class="view-actions">
-        <button type="button" class="btn btn-primary" id="openProductModalBtn" data-action="open-add-modal">Ajouter un produit</button>
+        <button type="button" class="btn btn-primary" id="openProductModalBtn" data-action="open-add-modal" data-i18n="catalog.addBtn">${escapeHtml(t('catalog.addBtn'))}</button>
       </div>
     </div>
 
     <div class="kpi-grid">
       <article class="card kpi-card">
-        <span class="kpi-label">Références actives</span>
+        <span class="kpi-label" data-i18n="catalog.kpiTotalLabel">${escapeHtml(t('catalog.kpiTotalLabel'))}</span>
         <strong class="kpi-value tabular" id="catTotalCount">0</strong>
       </article>
       <article class="card kpi-card">
-        <span class="kpi-label">DLUO &le; 3 jours</span>
+        <span class="kpi-label" data-i18n="catalog.kpiExpiringLabel">${escapeHtml(t('catalog.kpiExpiringLabel'))}</span>
         <strong class="kpi-value tabular" style="color: var(--color-brique);" id="catExpiringCount">0</strong>
       </article>
       <article class="card kpi-card">
-        <span class="kpi-label">Sous le seuil</span>
+        <span class="kpi-label" data-i18n="catalog.kpiLowLabel">${escapeHtml(t('catalog.kpiLowLabel'))}</span>
         <strong class="kpi-value tabular" style="color: var(--color-ocre);" id="catLowCount">0</strong>
       </article>
       <article class="card kpi-card">
-        <span class="kpi-label">Valeur du stock</span>
+        <span class="kpi-label" data-i18n="catalog.kpiValueLabel">${escapeHtml(t('catalog.kpiValueLabel'))}</span>
         <div class="kpi-card-bottom">
           <strong class="kpi-value tabular" id="catStockValue">$0</strong>
-          <span class="kpi-delta" style="color: var(--color-patine-deep);" id="catAvgMargin">Marge —</span>
+          <span class="kpi-delta" style="color: var(--color-patine-deep);" id="catAvgMargin">${escapeHtml(t('common.avgMargin', { pct: 0 }))}</span>
         </div>
       </article>
     </div>
 
     <article class="card panel-card">
       <div class="table-toolbar">
-        <div class="segmented" role="group" aria-label="Filtrer les produits">
-          <button type="button" class="segmented-btn is-active" data-filter="all" data-prod-filter="all" aria-pressed="true">Tous</button>
-          <button type="button" class="segmented-btn" data-filter="expiring" data-prod-filter="expiring" aria-pressed="false">DLUO courte</button>
-          <button type="button" class="segmented-btn" data-filter="low" data-prod-filter="low" aria-pressed="false">Stock bas</button>
+        <div class="segmented" role="group" data-i18n-aria="catalog.filterAria" aria-label="${escapeHtml(t('catalog.filterAria'))}">
+          <button type="button" class="segmented-btn is-active" data-filter="all" data-prod-filter="all" aria-pressed="true" data-i18n="catalog.filterAll">${escapeHtml(t('catalog.filterAll'))}</button>
+          <button type="button" class="segmented-btn" data-filter="expiring" data-prod-filter="expiring" aria-pressed="false" data-i18n="catalog.filterExpiring">${escapeHtml(t('catalog.filterExpiring'))}</button>
+          <button type="button" class="segmented-btn" data-filter="low" data-prod-filter="low" aria-pressed="false" data-i18n="catalog.filterLow">${escapeHtml(t('catalog.filterLow'))}</button>
         </div>
 
-        <input type="search" id="catalogSearchInput" name="search" class="field-input" style="max-width: 260px;" placeholder="Filtrer par nom ou catégorie...">
+        <input type="search" id="catalogSearchInput" name="search" class="field-input" style="max-width: 260px;" data-i18n-placeholder="catalog.searchPlaceholder" placeholder="${escapeHtml(t('catalog.searchPlaceholder'))}">
       </div>
 
       <div class="table-scroll">
         <table class="shop-table">
           <thead>
             <tr>
-              <th>Produit</th>
-              <th>Fraîcheur / DLUO</th>
-              <th>Stock disponible</th>
-              <th>Prix &amp; Marge</th>
-              <th style="text-align: right;">Actions</th>
+              <th data-i18n="catalog.colProduct">${escapeHtml(t('catalog.colProduct'))}</th>
+              <th data-i18n="catalog.colFreshness">${escapeHtml(t('catalog.colFreshness'))}</th>
+              <th data-i18n="catalog.colStock">${escapeHtml(t('catalog.colStock'))}</th>
+              <th data-i18n="catalog.colPriceMargin">${escapeHtml(t('catalog.colPriceMargin'))}</th>
+              <th style="text-align: right;" data-i18n="catalog.colActions">${escapeHtml(t('catalog.colActions'))}</th>
             </tr>
           </thead>
           <tbody id="catalogTableBody"></tbody>
@@ -180,73 +200,73 @@ function buildCatalogTemplate(defaultExpiry) {
       <div class="modal-sheet">
         <div class="awning-stripe"></div>
         <div class="modal-head">
-          <h3 id="modalTitle">Ajouter un produit</h3>
-          <button type="button" class="icon-square-btn" id="closeProductModalBtn" aria-label="Fermer">
+          <h3 id="modalTitle" data-i18n="catalog.modalTitle">${escapeHtml(t('catalog.modalTitle'))}</h3>
+          <button type="button" class="icon-square-btn" id="closeProductModalBtn" data-i18n-aria="common.close" aria-label="${escapeHtml(t('common.close'))}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
         <form id="addProductForm" class="modal-body">
           <div>
-            <label class="field-label" for="modalProdName">Nom du produit *</label>
-            <input class="field-input" type="text" id="modalProdName" name="name" placeholder="Ex : Cidre Chaud aux Épices" required>
+            <label class="field-label" for="modalProdName" data-i18n="catalog.modalNameLabel">${escapeHtml(t('catalog.modalNameLabel'))}</label>
+            <input class="field-input" type="text" id="modalProdName" name="name" data-i18n-placeholder="catalog.modalNamePlaceholder" placeholder="${escapeHtml(t('catalog.modalNamePlaceholder'))}" required>
           </div>
 
           <div class="two-col-grid" style="gap: 12px;">
             <div>
-              <label class="field-label" for="modalProdCategory">Catégorie</label>
+              <label class="field-label" for="modalProdCategory" data-i18n="catalog.modalCategoryLabel">${escapeHtml(t('catalog.modalCategoryLabel'))}</label>
               <select class="field-select" id="modalProdCategory" name="category">
-                <option value="Boissons Chaudes">Boissons Chaudes</option>
-                <option value="Pâtisserie">Pâtisserie</option>
-                <option value="Snacks Sucrés">Snacks Sucrés</option>
-                <option value="Salé">Salé</option>
-                <option value="Épicerie & Cadeaux">Épicerie &amp; Cadeaux</option>
-                <option value="Merchandise">Merchandise</option>
+                <option value="Boissons Chaudes" data-i18n="catalog.catHotDrinks">${escapeHtml(t('catalog.catHotDrinks'))}</option>
+                <option value="Pâtisserie" data-i18n="catalog.catPastry">${escapeHtml(t('catalog.catPastry'))}</option>
+                <option value="Snacks Sucrés" data-i18n="catalog.catSweetSnacks">${escapeHtml(t('catalog.catSweetSnacks'))}</option>
+                <option value="Salé" data-i18n="catalog.catSavory">${escapeHtml(t('catalog.catSavory'))}</option>
+                <option value="Épicerie & Cadeaux" data-i18n="catalog.catGroceryGifts">${escapeHtml(t('catalog.catGroceryGifts'))}</option>
+                <option value="Merchandise" data-i18n="catalog.catMerch">${escapeHtml(t('catalog.catMerch'))}</option>
               </select>
             </div>
             <div>
-              <label class="field-label" for="modalProdSensitivity">Sensibilité météo</label>
+              <label class="field-label" for="modalProdSensitivity" data-i18n="catalog.modalSensitivityLabel">${escapeHtml(t('catalog.modalSensitivityLabel'))}</label>
               <select class="field-select" id="modalProdSensitivity" name="sensitivity">
-                <option value="Neutre">Neutre</option>
-                <option value="Froid">Froid</option>
-                <option value="Chaud">Chaud</option>
-                <option value="Pluie">Pluie</option>
+                <option value="Neutre" data-i18n="catalog.sensNeutral">${escapeHtml(t('catalog.sensNeutral'))}</option>
+                <option value="Froid" data-i18n="catalog.sensCold">${escapeHtml(t('catalog.sensCold'))}</option>
+                <option value="Chaud" data-i18n="catalog.sensHot">${escapeHtml(t('catalog.sensHot'))}</option>
+                <option value="Pluie" data-i18n="catalog.sensRain">${escapeHtml(t('catalog.sensRain'))}</option>
               </select>
             </div>
           </div>
 
           <div class="two-col-grid" style="gap: 12px;">
             <div>
-              <label class="field-label" for="modalProdStock">Stock initial *</label>
+              <label class="field-label" for="modalProdStock" data-i18n="catalog.modalStockLabel">${escapeHtml(t('catalog.modalStockLabel'))}</label>
               <input class="field-input tabular" type="number" id="modalProdStock" name="stock" value="30" required>
             </div>
             <div>
-              <label class="field-label" for="modalProdThreshold">Seuil d'alerte</label>
+              <label class="field-label" for="modalProdThreshold" data-i18n="catalog.modalThresholdLabel">${escapeHtml(t('catalog.modalThresholdLabel'))}</label>
               <input class="field-input tabular" type="number" id="modalProdThreshold" name="threshold" value="10">
             </div>
           </div>
 
           <div class="two-col-grid" style="gap: 12px;">
             <div>
-              <label class="field-label" for="modalProdPrice">Prix de vente ($) *</label>
-              <input class="field-input tabular" type="number" step="0.10" id="modalProdPrice" name="price" value="5.50" required>
+              <label class="field-label" for="modalProdPrice" data-i18n="catalog.modalPriceLabel">${escapeHtml(t('catalog.modalPriceLabel'))}</label>
+              <input class="field-input tabular" type="number" step="0.01" min="0" id="modalProdPrice" name="price" value="5.50" required>
             </div>
             <div>
-              <label class="field-label" for="modalProdCost">Coût matière ($)</label>
-              <input class="field-input tabular" type="number" step="0.10" id="modalProdCost" name="cost" value="1.50">
+              <label class="field-label" for="modalProdCost" data-i18n="catalog.modalCostLabel">${escapeHtml(t('catalog.modalCostLabel'))}</label>
+              <input class="field-input tabular" type="number" step="0.01" min="0" id="modalProdCost" name="cost" value="1.50">
             </div>
           </div>
 
           <div class="pref-row">
             <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
               <input type="checkbox" id="modalProdPerishable" name="perishable" checked>
-              <span>Produit périssable (suivi DLUO)</span>
+              <span data-i18n="catalog.modalPerishableLabel">${escapeHtml(t('catalog.modalPerishableLabel'))}</span>
             </label>
             <input class="field-input" type="date" id="modalProdExpiry" name="expiry_date" value="${escapeHtml(defaultExpiry)}" style="width: 154px; padding: 6px 10px;">
           </div>
 
           <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
-            <button type="button" class="btn btn-secondary" id="cancelProductModalBtn">Annuler</button>
-            <button type="submit" class="btn btn-primary">Ajouter au catalogue</button>
+            <button type="button" class="btn btn-secondary" id="cancelProductModalBtn" data-i18n="common.cancel">${escapeHtml(t('common.cancel'))}</button>
+            <button type="submit" class="btn btn-primary" data-i18n="catalog.modalSubmitBtn">${escapeHtml(t('catalog.modalSubmitBtn'))}</button>
           </div>
         </form>
       </div>
@@ -258,16 +278,20 @@ function buildCatalogTemplate(defaultExpiry) {
  * Mount the Catalog & Stock view inside `container`.
  * @param {HTMLElement} container
  * @param {{ api: any, getState?: () => any, refreshData?: () => Promise<void>, showToast?: (msg: string, type?: string) => void }} ctx
- * @returns {{ refresh: () => Promise<void>, setFilter: (filter: string) => void }}
+ * @returns {{ refresh: () => Promise<void>, setFilter: (filter: string) => void, destroy: () => void }}
  */
 export function mountCatalogView(container, ctx) {
+  if (typeof container.__shopiqCatalogCleanup === 'function') {
+    container.__shopiqCatalogCleanup();
+  }
+
   const state = {
     products: Array.isArray(ctx?.getState?.()?.products) ? [...ctx.getState().products] : [],
     filter: 'all',
     search: '',
   };
 
-  container.innerHTML = buildCatalogTemplate(DEFAULT_EXPIRY_DATE());
+  setHtml(container, buildCatalogTemplate(DEFAULT_EXPIRY_DATE()));
 
   const totalEl = container.querySelector('#catTotalCount');
   const expiringEl = container.querySelector('#catExpiringCount');
@@ -313,7 +337,7 @@ export function mountCatalogView(container, ctx) {
     if (expiringEl) expiringEl.textContent = String(expiringCount);
     if (lowEl) lowEl.textContent = String(lowCount);
     if (valueEl) valueEl.textContent = `$${Math.round(totalValue).toLocaleString('en-US')}`;
-    if (marginEl) marginEl.textContent = `Marge moy. ${avgMargin}%`;
+    if (marginEl) marginEl.textContent = t('common.avgMargin', { pct: avgMargin });
 
     const filtered = filterCatalogProducts(products, {
       filter: state.filter,
@@ -322,12 +346,14 @@ export function mountCatalogView(container, ctx) {
 
     if (!tbody) return;
     if (filtered.length === 0) {
-      tbody.innerHTML =
-        '<tr><td colspan="5" style="text-align:center; padding: 32px; color: var(--text-muted);">Aucun produit pour ce filtre.</td></tr>';
+      setHtml(
+        tbody,
+        `<tr><td colspan="5" style="text-align:center; padding: 32px; color: var(--text-muted);">${escapeHtml(t('catalog.emptyFilter'))}</td></tr>`
+      );
       return;
     }
 
-    tbody.innerHTML = filtered.map(buildProductRowHtml).join('');
+    setHtml(tbody, filtered.map(buildProductRowHtml).join(''));
   }
 
   function toggleModal(open) {
@@ -343,7 +369,7 @@ export function mountCatalogView(container, ctx) {
           state.products = fetched;
         }
       } catch (err) {
-        ctx?.showToast?.(err?.message || 'Impossible de charger les produits.', 'error');
+        ctx?.showToast?.(err?.message || t('catalog.toastLoadError'), 'error');
       }
     } else {
       const fromState = ctx?.getState?.()?.products;
@@ -391,20 +417,28 @@ export function mountCatalogView(container, ctx) {
     const costInput = addForm.querySelector('[name="cost"]');
 
     const name = String(nameInput?.value ?? '').trim();
-    const price = parseFloat(String(priceInput?.value ?? ''));
-    if (!name || Number.isNaN(price)) {
-      ctx?.showToast?.('Nom et prix requis.', 'error');
+    const priceRaw = String(priceInput?.value ?? '').trim();
+    const price = priceRaw === '' ? NaN : parseFloat(priceRaw);
+    if (!name || !Number.isFinite(price) || price < 0) {
+      ctx?.showToast?.(t('catalog.toastRequiredError'), 'error');
       return;
     }
+
+    const parsedCost = parseFloat(String(costInput?.value ?? '0'));
+    const cost = Number.isFinite(parsedCost) && parsedCost >= 0 ? parsedCost : 0;
+    const parsedStock = parseInt(String(stockInput?.value ?? '0'), 10);
+    const stock = Number.isFinite(parsedStock) && parsedStock >= 0 ? parsedStock : 0;
+    const parsedThreshold = parseInt(String(thresholdInput?.value ?? '10'), 10);
+    const threshold = Number.isFinite(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : 10;
 
     const perishable = Boolean(perishableCheckbox?.checked);
     const payload = {
       name,
       category: String(categoryInput?.value || 'Boissons Chaudes'),
       price,
-      cost: parseFloat(String(costInput?.value || '0')) || 0,
-      stock: parseInt(String(stockInput?.value || '0'), 10) || 0,
-      threshold: parseInt(String(thresholdInput?.value || '10'), 10) || 10,
+      cost,
+      stock,
+      threshold,
       perishable: perishable ? 1 : 0,
       expiry_date: perishable ? String(expiryInput?.value || '').trim() || null : null,
       sensitivity: String(sensitivityInput?.value || 'Neutre'),
@@ -421,22 +455,41 @@ export function mountCatalogView(container, ctx) {
       toggleModal(false);
       await refresh();
       await ctx?.refreshData?.();
-      ctx?.showToast?.(`${name} ajouté au catalogue.`, 'success');
+      ctx?.showToast?.(t('catalog.toastAdded', { name }), 'success');
     } catch (err) {
-      ctx?.showToast?.(err?.message || "Erreur lors de l'ajout du produit.", 'error');
+      ctx?.showToast?.(err?.message || t('catalog.toastAddError'), 'error');
     }
   });
 
-  // Delegated row actions: local +10 mockup and real DELETE /api/products/:id
+  // Delegated row actions: real PATCH /api/products/:id (+1 / +10) and DELETE /api/products/:id
   tbody?.addEventListener('click', async (event) => {
-    const restockBtn = event.target?.closest?.('[data-action="restock"]');
+    const restockBtn = event.target?.closest?.('[data-action="restock-one"], [data-action="restock"]');
     if (restockBtn) {
       const targetId = restockBtn.getAttribute('data-id');
-      const product = state.products.find((p) => String(p.id) === String(targetId));
-      if (!product) return;
-      product.stock = Number(product.stock ?? 0) + 10;
-      renderCatalog();
-      ctx?.showToast?.(`+10 unités sur ${product.name} (aperçu local).`, 'info');
+      if (!targetId) return;
+      const deltaAttr = Number(restockBtn.getAttribute('data-delta'));
+      const delta =
+        Number.isFinite(deltaAttr) && deltaAttr !== 0
+          ? deltaAttr
+          : restockBtn.getAttribute('data-action') === 'restock-one'
+            ? 1
+            : 10;
+      const existing = state.products.find((p) => String(p.id) === String(targetId));
+      if (!existing) return;
+
+      try {
+        const updated = await ctx.api.patchProduct(targetId, { delta });
+        if (updated && typeof updated === 'object') {
+          state.products = state.products.map((p) =>
+            String(p.id) === String(targetId) ? { ...p, ...updated } : p
+          );
+        }
+        renderCatalog();
+        await ctx?.refreshData?.();
+        ctx?.showToast?.(`${updated?.name ?? existing.name} (+${delta})`, 'success');
+      } catch (err) {
+        ctx?.showToast?.(err?.message || t('common.errorGeneric'), 'error');
+      }
       return;
     }
 
@@ -451,14 +504,23 @@ export function mountCatalogView(container, ctx) {
         renderCatalog();
         await ctx?.refreshData?.();
         ctx?.showToast?.(
-          removed ? `${removed.name} supprimé du catalogue.` : 'Produit supprimé.',
+          removed
+            ? t('catalog.toastDeleted', { name: removed.name })
+            : t('catalog.toastDeletedFallback'),
           'success'
         );
       } catch (err) {
-        ctx?.showToast?.(err?.message || 'Erreur lors de la suppression.', 'error');
+        ctx?.showToast?.(err?.message || t('catalog.toastDeleteError'), 'error');
       }
     }
   });
+
+  const unsubscribeLocale = onLocaleChange((nextLocale) => {
+    applyTranslations(container, nextLocale);
+    renderCatalog();
+  });
+
+  container.__shopiqCatalogCleanup = unsubscribeLocale;
 
   renderCatalog();
   void refresh();
@@ -469,6 +531,9 @@ export function mountCatalogView(container, ctx) {
       state.filter = nextFilter || 'all';
       syncFilterButtons();
       renderCatalog();
+    },
+    destroy() {
+      unsubscribeLocale();
     },
   };
 }

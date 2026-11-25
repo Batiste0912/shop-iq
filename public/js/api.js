@@ -118,6 +118,10 @@ export function createApiClient(baseUrl = '', fetchImpl) {
       return request('POST', '/api/products', payload);
     },
 
+    patchProduct(id, payload) {
+      return request('PATCH', `/api/products/${encodeURIComponent(id)}`, payload);
+    },
+
     deleteProduct(id) {
       return request('DELETE', `/api/products/${encodeURIComponent(id)}`);
     },
@@ -164,6 +168,7 @@ export const updateMerchant = (payload) => defaultClient.updateMerchant(payload)
 export const getContext = (date) => defaultClient.getContext(date);
 export const getProducts = () => defaultClient.getProducts();
 export const createProduct = (payload) => defaultClient.createProduct(payload);
+export const patchProduct = (id, payload) => defaultClient.patchProduct(id, payload);
 export const deleteProduct = (id) => defaultClient.deleteProduct(id);
 export const getSales = () => defaultClient.getSales();
 export const createDailySale = (payload) => defaultClient.createDailySale(payload);

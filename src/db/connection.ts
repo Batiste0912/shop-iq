@@ -28,4 +28,11 @@ export function initSchema(db: DatabaseSync): void {
   } catch {
     // Column already exists, ignore
   }
+
+  // Migration safeguard for existing tables created before owner_name column
+  try {
+    db.exec(`ALTER TABLE merchants ADD COLUMN owner_name TEXT NOT NULL DEFAULT '';`);
+  } catch {
+    // Column already exists, ignore
+  }
 }

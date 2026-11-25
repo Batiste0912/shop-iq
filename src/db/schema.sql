@@ -3,9 +3,10 @@
 CREATE TABLE IF NOT EXISTS merchants (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
+  owner_name TEXT NOT NULL DEFAULT '',
   location TEXT NOT NULL,
   activity_type TEXT NOT NULL,
-  instagram_handle TEXT NOT NULL,
+  instagram_handle TEXT NOT NULL DEFAULT '',
   notification_sms INTEGER DEFAULT 1,
   notification_email INTEGER DEFAULT 1,
   onboarding_completed INTEGER NOT NULL DEFAULT 0,

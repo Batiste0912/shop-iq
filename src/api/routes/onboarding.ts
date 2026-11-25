@@ -2,6 +2,26 @@ import { DatabaseSync } from 'node:sqlite';
 import http from 'node:http';
 import { getMerchant, upsertMerchant, addProduct } from '../../db/repositories.ts';
 
+function resolveOwnerName(body: any): string | undefined {
+  const raw = body?.owner_name ?? body?.ownerName ?? body?.firstName;
+  if (typeof raw === 'string') {
+    return raw.trim();
+  }
+  return undefined;
+}
+
+function resolveInstagramHandle(body: any, fallback: string): string {
+  if (body && typeof body === 'object') {
+    if ('instagram' in body && body.instagram !== undefined && body.instagram !== null) {
+      return String(body.instagram).trim();
+    }
+    if ('instagram_handle' in body && body.instagram_handle !== undefined && body.instagram_handle !== null) {
+      return String(body.instagram_handle).trim();
+    }
+  }
+  return fallback;
+}
+
 export function handleOnboardingRoutes(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -23,18 +43,25 @@ export function handleOnboardingRoutes(
 
   // PUT or POST /api/merchant (Update merchant profile without touching products)
   if (url.pathname === '/api/merchant' && (req.method === 'PUT' || req.method === 'POST')) {
-    if (!body || !body.name) {
+    const existing = getMerchant(db);
+    const resolvedName = body && body.name !== undefined ? String(body.name).trim() : existing?.name;
+
+    if (!body || typeof body !== 'object' || !resolvedName) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Le champ name est requis' }));
       return true;
     }
-    const existing = getMerchant(db);
+
+    const resolvedOwnerName = resolveOwnerName(body);
     const updatedMerchant = upsertMerchant(db, {
       id: existing?.id || 'default',
-      name: String(body.name).trim(),
-      location: String(body.location || existing?.location || 'Boston Common').trim(),
-      activity_type: String(body.category || body.activity_type || existing?.activity_type || 'Commerce').trim(),
-      instagram_handle: String(body.instagram || body.instagram_handle || existing?.instagram_handle || '').trim(),
+      name: resolvedName,
+      owner_name: resolvedOwnerName !== undefined ? resolvedOwnerName : (existing?.owner_name ?? ''),
+      location: body.location !== undefined ? String(body.location).trim() : (existing?.location || 'Boston Common'),
+      activity_type: (body.category ?? body.activity_type) !== undefined
+        ? String(body.category ?? body.activity_type).trim()
+        : (existing?.activity_type || 'Commerce'),
+      instagram_handle: resolveInstagramHandle(body, existing?.instagram_handle ?? ''),
       notification_sms: body.notification_sms !== undefined ? (body.notification_sms ? 1 : 0) : (existing?.notification_sms ?? 1),
       notification_email: body.notification_email !== undefined ? (body.notification_email ? 1 : 0) : (existing?.notification_email ?? 1),
       onboarding_completed: existing ? existing.onboarding_completed : 1
@@ -70,9 +97,10 @@ export function handleOnboardingRoutes(
     const updatedMerchant = upsertMerchant(db, {
       id: 'default',
       name: body.name.trim(),
+      owner_name: resolveOwnerName(body) ?? '',
       location: body.location.trim(),
       activity_type: body.category.trim(),
-      instagram_handle: (body.instagram || '').trim(),
+      instagram_handle: resolveInstagramHandle(body, ''),
       notification_sms: 1,
       notification_email: 1,
       onboarding_completed: 1

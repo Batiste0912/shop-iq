@@ -81,7 +81,7 @@ export function createServer(dbOrPath?: string | DatabaseSync): http.Server {
   const server = http.createServer(async (req, res) => {
     // Enable CORS
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-gemini-api-key');
 
     if (req.method === 'OPTIONS') {
@@ -93,9 +93,9 @@ export function createServer(dbOrPath?: string | DatabaseSync): http.Server {
     const host = req.headers.host || 'localhost:3000';
     const parsedUrl = new URL(req.url || '/', `http://${host}`);
 
-    // Parse JSON body for POST/PUT requests
+    // Parse JSON body for POST/PUT/PATCH requests
     let body: any = null;
-    if (req.method === 'POST' || req.method === 'PUT') {
+    if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
       try {
         const buffers: Buffer[] = [];
         for await (const chunk of req) {

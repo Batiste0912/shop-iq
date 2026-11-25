@@ -17,11 +17,9 @@ export function handleChatRoutes(
   url: URL,
   body?: any
 ): boolean {
-  // Recharger le fichier .env si modifié
-  loadDotEnv();
-
   // GET /api/chat/status
   if (url.pathname === '/api/chat/status' && req.method === 'GET') {
+    loadDotEnv();
     const envKey = (process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || '').trim();
     const effectiveKey = inMemoryApiKey || envKey;
     const hasKey = Boolean(effectiveKey && effectiveKey.length > 0 && !effectiveKey.includes('test-fake-key'));
@@ -93,6 +91,7 @@ export function handleChatRoutes(
 
   // POST /api/chat
   if (url.pathname === '/api/chat' && req.method === 'POST') {
+    loadDotEnv();
     if (!body || !body.message || typeof body.message !== 'string') {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Le champ message est obligatoire.' }));

@@ -1,4 +1,5 @@
 import { generateSocialPost as defaultGenerateSocialPost } from '../api.js';
+import { applyTranslations, getLocale, onLocaleChange, t } from '../i18n.js';
 
 const SAMPLE_SVG = `
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
@@ -38,19 +39,33 @@ function escapeHtml(value) {
 }
 
 /**
- * Infer a French visual cue from an uploaded photo file name.
+ * Infer a localized visual cue from an uploaded photo file name.
  * @param {string} name
+ * @param {'fr' | 'en'} [locale='fr']
  * @returns {string}
  */
-function inferSubjectFromFileName(name) {
+function inferSubjectFromFileName(name, locale = 'fr') {
   const clean = String(name || '').toLowerCase();
-  if (clean.includes('gaufre') || clean.includes('waffle')) return 'nos gaufres dorées';
-  if (clean.includes('chocolat') || clean.includes('cocoa')) return 'notre chocolat chaud fumant';
-  if (clean.includes('crepe') || clean.includes('crêpe')) return 'nos crêpes maison';
-  if (clean.includes('cidre') || clean.includes('cider')) return 'notre cidre chaud aux épices';
-  if (clean.includes('cafe') || clean.includes('café') || clean.includes('coffee')) return 'notre café artisanal';
-  if (clean.includes('chalet') || clean.includes('stand')) return 'notre comptoir illuminé';
-  return 'notre spécialité maison';
+  const isEn = locale === 'en';
+  if (clean.includes('gaufre') || clean.includes('waffle')) {
+    return isEn ? 'golden waffles' : 'nos gaufres dorées';
+  }
+  if (clean.includes('chocolat') || clean.includes('cocoa')) {
+    return isEn ? 'steaming hot chocolate' : 'notre chocolat chaud fumant';
+  }
+  if (clean.includes('crepe') || clean.includes('crêpe')) {
+    return isEn ? 'homemade crepes' : 'nos crêpes maison';
+  }
+  if (clean.includes('cidre') || clean.includes('cider')) {
+    return isEn ? 'spiced hot cider' : 'notre cidre chaud aux épices';
+  }
+  if (clean.includes('cafe') || clean.includes('café') || clean.includes('coffee')) {
+    return isEn ? 'artisan coffee' : 'notre café artisanal';
+  }
+  if (clean.includes('chalet') || clean.includes('stand')) {
+    return isEn ? 'illuminated counter' : 'notre comptoir illuminé';
+  }
+  return isEn ? 'house specialty' : 'notre spécialité maison';
 }
 
 /**
@@ -71,99 +86,104 @@ function resolveMerchantInfo(ctx, responseMerchant = null) {
 /**
  * Mount the Réseaux sociaux (SOS Marketing) view into `container`.
  * Connected to POST /api/copilot/sos (`warm` / `celtics` tones) while
- * keeping local photo upload + AI visual analysis mockup client-side.
+ * keeping local photo upload + AI visual analysis mockup client-side and supporting FR/EN i18n.
  *
  * @param {HTMLElement} container
  * @param {Record<string, any>} [ctx]
- * @returns {{ refresh: () => Promise<void> }}
+ * @returns {{ refresh: () => Promise<void>, destroy: () => void }}
  */
 export function mountSocialView(container, ctx = {}) {
-  const api = ctx?.api || { generateSocialPost: defaultGenerateSocialPost };
+  const api = {
+    generateSocialPost: ctx?.api?.generateSocialPost || defaultGenerateSocialPost,
+  };
 
   let currentTone = 'warm';
   let currentSos = null;
   let uploadedImage = null;
   let isAnalyzingPhoto = false;
+  let hasError = false;
+  let loadingStepKey = 'social.loadingDefault';
   let timers = [];
   let requestSeq = 0;
 
+  const initialLocale = getLocale();
   const merchantInfo = resolveMerchantInfo(ctx);
 
   container.innerHTML = `
     <div class="view-header">
       <div>
-        <p class="view-kicker">Publication géolocalisée prête en 1 clic</p>
-        <h1 class="view-title">Réseaux sociaux</h1>
+        <p class="view-kicker" data-i18n="social.kicker">${escapeHtml(t('social.kicker', undefined, initialLocale))}</p>
+        <h1 class="view-title" data-i18n="social.title">${escapeHtml(t('social.title', undefined, initialLocale))}</h1>
       </div>
     </div>
 
     <div class="sos-layout">
       <article class="card panel-card" style="display: flex; flex-direction: column; gap: 18px;">
         <div>
-          <h2 style="margin: 0 0 4px; font-size: 17px;">Visuel &amp; paramètres du message</h2>
-          <p class="panel-sub">Importez une photo ou générez directement un texte à partir de vos données du jour</p>
+          <h2 style="margin: 0 0 4px; font-size: 17px;" data-i18n="social.panelTitle">${escapeHtml(t('social.panelTitle', undefined, initialLocale))}</h2>
+          <p class="panel-sub" data-i18n="social.panelSub">${escapeHtml(t('social.panelSub', undefined, initialLocale))}</p>
         </div>
 
         <div>
-          <span class="field-label">Visuel de la publication (facultatif)</span>
+          <span class="field-label" data-i18n="social.visualLabel">${escapeHtml(t('social.visualLabel', undefined, initialLocale))}</span>
           <input type="file" id="sosImageInput" accept="image/*" class="is-hidden">
 
-          <div class="sos-upload-zone" id="sosUploadDropzone" tabindex="0" role="button" aria-label="Importer une photo du stand ou d'un produit">
+          <div class="sos-upload-zone" id="sosUploadDropzone" tabindex="0" role="button" data-i18n-aria="social.dropzoneAria" aria-label="${escapeHtml(t('social.dropzoneAria', undefined, initialLocale))}">
             <div class="sos-upload-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>
             </div>
             <div class="sos-upload-copy">
-              <strong>Importer une photo du stand ou d'un produit</strong>
-              <span>PNG, JPG ou WEBP · L'IA rédige la légende à partir du visuel et de vos données</span>
+              <strong data-i18n="social.dropzoneTitle">${escapeHtml(t('social.dropzoneTitle', undefined, initialLocale))}</strong>
+              <span data-i18n="social.dropzoneSub">${escapeHtml(t('social.dropzoneSub', undefined, initialLocale))}</span>
             </div>
             <div class="sos-upload-actions">
-              <button type="button" class="btn btn-secondary btn-sm" id="sosSamplePhotoBtn">Essayer avec une photo exemple</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="sosSamplePhotoBtn" data-i18n="social.samplePhotoBtn">${escapeHtml(t('social.samplePhotoBtn', undefined, initialLocale))}</button>
             </div>
           </div>
 
           <div class="sos-upload-preview is-hidden" id="sosUploadPreview" hidden>
             <div class="sos-upload-meta">
-              <img id="sosUploadThumb" class="sos-upload-thumb is-hidden" alt="Aperçu du visuel importé" hidden>
+              <img id="sosUploadThumb" class="sos-upload-thumb is-hidden" alt="${escapeHtml(t('social.uploadAlt', undefined, initialLocale))}" hidden>
               <div class="sos-upload-text">
                 <strong id="sosUploadName">photo.jpg</strong>
-                <span class="pill-badge pill-patine" id="sosUploadStatus">Visuel analysé</span>
+                <span class="pill-badge pill-patine" id="sosUploadStatus">${escapeHtml(t('social.statusAnalyzed', undefined, initialLocale))}</span>
               </div>
             </div>
             <div class="row-actions">
-              <button type="button" class="mini-action-btn" id="sosChangeImgBtn">Changer</button>
-              <button type="button" class="mini-action-btn" id="sosRemoveImgBtn" data-action="reset-photo" style="color: var(--color-brique);">Retirer</button>
+              <button type="button" class="mini-action-btn" id="sosChangeImgBtn" data-i18n="common.change">${escapeHtml(t('common.change', undefined, initialLocale))}</button>
+              <button type="button" class="mini-action-btn" id="sosRemoveImgBtn" data-action="reset-photo" data-i18n="common.remove" style="color: var(--color-brique);">${escapeHtml(t('common.remove', undefined, initialLocale))}</button>
             </div>
           </div>
         </div>
 
         <div class="popover-list">
           <div class="popover-item" style="display: flex; justify-content: space-between;">
-            <span>Météo injectée</span>
-            <strong id="sosWeatherMeta">-2°C · Froid sec</strong>
+            <span data-i18n="social.metaWeatherLabel">${escapeHtml(t('social.metaWeatherLabel', undefined, initialLocale))}</span>
+            <strong id="sosWeatherMeta">${escapeHtml(t('social.metaWeatherFallback', undefined, initialLocale))}</strong>
           </div>
           <div class="popover-item" style="display: flex; justify-content: space-between;">
-            <span>Événement local</span>
-            <strong id="sosEventMeta">Celtics au TD Garden (19h30)</strong>
+            <span data-i18n="social.metaEventLabel">${escapeHtml(t('social.metaEventLabel', undefined, initialLocale))}</span>
+            <strong id="sosEventMeta">${escapeHtml(t('social.metaEventFallback', undefined, initialLocale))}</strong>
           </div>
           <div class="popover-item" style="display: flex; justify-content: space-between;">
-            <span>Produit mis en avant</span>
-            <strong id="sosTargetProduct" style="color: var(--color-brique);">Spécialité du jour</strong>
+            <span data-i18n="social.metaProductLabel">${escapeHtml(t('social.metaProductLabel', undefined, initialLocale))}</span>
+            <strong id="sosTargetProduct" style="color: var(--color-brique);">${escapeHtml(t('social.metaProductFallback', undefined, initialLocale))}</strong>
           </div>
         </div>
 
         <div>
-          <span class="field-label">Tonalité du post</span>
-          <div class="segmented" role="group" aria-label="Tonalité Instagram">
-            <button type="button" class="segmented-btn is-active" data-tone="warm" data-sos-tone="warm" aria-pressed="true">Chaleureux &amp; Artisanal</button>
-            <button type="button" class="segmented-btn" data-tone="celtics" data-sos-tone="celtics" aria-pressed="false">Match &amp; Celtics</button>
+          <span class="field-label" data-i18n="social.toneLabel">${escapeHtml(t('social.toneLabel', undefined, initialLocale))}</span>
+          <div class="segmented" role="group" data-i18n-aria="social.toneAria" aria-label="${escapeHtml(t('social.toneAria', undefined, initialLocale))}">
+            <button type="button" class="segmented-btn is-active" data-tone="warm" data-sos-tone="warm" aria-pressed="true" data-i18n="social.toneWarm">${escapeHtml(t('social.toneWarm', undefined, initialLocale))}</button>
+            <button type="button" class="segmented-btn" data-tone="celtics" data-sos-tone="celtics" aria-pressed="false" data-i18n="social.toneCeltics">${escapeHtml(t('social.toneCeltics', undefined, initialLocale))}</button>
           </div>
         </div>
 
         <div class="popover-item" id="sosOptimalTimeBox" style="background: var(--color-patine-tint); color: var(--color-patine-deep);">
-          <strong id="sosOptimalTimeLabel">Créneau optimal : 14:30</strong> — Publiez 45 minutes avant le pic piéton de fin de journée.
+          <strong id="sosOptimalTimeLabel">${escapeHtml(t('social.optimalBox', { time: '14:30' }, initialLocale))}</strong> — <span data-i18n="social.optimalBoxDesc">${escapeHtml(t('social.optimalBoxDesc', undefined, initialLocale))}</span>
         </div>
 
-        <button type="button" class="btn btn-secondary" id="regenerateSosBtn" data-action="regenerate">Générer une autre variante</button>
+        <button type="button" class="btn btn-secondary" id="regenerateSosBtn" data-action="regenerate" data-i18n="social.regenerateBtn">${escapeHtml(t('social.regenerateBtn', undefined, initialLocale))}</button>
         <p class="panel-sub is-hidden" id="sosErrorNotice" style="color: var(--color-brique); margin: 0;" hidden></p>
       </article>
 
@@ -181,12 +201,12 @@ export function mountSocialView(container, ctx = {}) {
           </div>
 
           <div class="phone-visual" id="phoneVisualBox">
-            <img id="phoneUploadedImg" class="phone-uploaded-img is-hidden" alt="Aperçu de la photo importée" hidden>
+            <img id="phoneUploadedImg" class="phone-uploaded-img is-hidden" alt="${escapeHtml(t('social.uploadAlt', undefined, initialLocale))}" hidden>
             <div id="phoneDefaultVisual" class="phone-default-visual">
-              <span class="pill-badge" style="background: rgba(255,255,255,0.16); color: #FFFFFF; align-self: flex-start;">Édition Hiver</span>
+              <span class="pill-badge" style="background: rgba(255,255,255,0.16); color: #FFFFFF; align-self: flex-start;" data-i18n="social.defaultVisualBadge">${escapeHtml(t('social.defaultVisualBadge', undefined, initialLocale))}</span>
               <div>
                 <div style="font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1.2;" id="phoneVisualTitle">${escapeHtml(merchantInfo.name)}</div>
-                <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;" id="phoneVisualSub">Offre fraîcheur jusqu'à 20h30</div>
+                <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;" id="phoneVisualSub" data-i18n="social.defaultVisualSub">${escapeHtml(t('social.defaultVisualSub', undefined, initialLocale))}</div>
               </div>
             </div>
           </div>
@@ -195,7 +215,7 @@ export function mountSocialView(container, ctx = {}) {
             <div class="phone-ai-loading is-hidden" id="phoneLoadingState" role="status" aria-live="polite" hidden>
               <div class="phone-ai-loading-head">
                 <span class="ai-spinner" aria-hidden="true"></span>
-                <span id="phoneLoadingStep">Analyse visuelle de votre photo...</span>
+                <span id="phoneLoadingStep">${escapeHtml(t('social.loadingDefault', undefined, initialLocale))}</span>
               </div>
               <div class="skeleton-line" style="width: 96%;"></div>
               <div class="skeleton-line" style="width: 84%;"></div>
@@ -205,7 +225,7 @@ export function mountSocialView(container, ctx = {}) {
             <p class="phone-caption" id="phoneCaptionText"></p>
             <p class="phone-caption is-hidden" id="phoneHashtagsText" style="color: var(--color-patine-deep); font-size: 12.5px; margin-top: -4px;" hidden></p>
             <div class="phone-ai-sources is-hidden" id="phoneCaptionSources" hidden></div>
-            <button type="button" class="btn btn-primary" id="phoneCopyBtn" style="width: 100%;">Copier la légende</button>
+            <button type="button" class="btn btn-primary" id="phoneCopyBtn" data-i18n="social.copyCaptionBtn" style="width: 100%;">${escapeHtml(t('social.copyCaptionBtn', undefined, initialLocale))}</button>
           </div>
         </div>
       </div>
@@ -224,6 +244,10 @@ export function mountSocialView(container, ctx = {}) {
   const regenerateBtn = container.querySelector('#regenerateSosBtn');
   const copyBtn = container.querySelector('#phoneCopyBtn');
   const toneButtons = Array.from(container.querySelectorAll('[data-tone]'));
+
+  const weatherMetaEl = container.querySelector('#sosWeatherMeta');
+  const eventMetaEl = container.querySelector('#sosEventMeta');
+  const targetProductEl = container.querySelector('#sosTargetProduct');
 
   const phoneAvatar = container.querySelector('#phoneAvatar');
   const phoneHandle = container.querySelector('#phoneHandle');
@@ -249,6 +273,44 @@ export function mountSocialView(container, ctx = {}) {
     timers = [];
   }
 
+  function renderLoadingStep(locale = getLocale()) {
+    if (loadingStepKey === 'social.loadingStep1' && uploadedImage) {
+      phoneLoadingStep.textContent = t('social.loadingStep1', { name: uploadedImage.name }, locale);
+    } else {
+      phoneLoadingStep.textContent = t(loadingStepKey, undefined, locale);
+    }
+  }
+
+  function renderUploadStatus(locale = getLocale()) {
+    if (!uploadStatus || !uploadedImage) return;
+    uploadStatus.textContent = isAnalyzingPhoto
+      ? t('social.statusAnalyzing', undefined, locale)
+      : t('social.statusAnalyzed', undefined, locale);
+    uploadStatus.className = `pill-badge ${isAnalyzingPhoto ? 'pill-ocre' : 'pill-patine'}`;
+  }
+
+  function renderMetaSummary(locale = getLocale()) {
+    const weatherText =
+      currentSos?.weather_summary ||
+      ctx?.context?.weather?.summary ||
+      t('social.metaWeatherFallback', undefined, locale);
+    const firstEvent = Array.isArray(ctx?.context?.events) ? ctx.context.events[0] : null;
+    const eventText =
+      currentSos?.event_summary ||
+      (firstEvent?.title
+        ? (firstEvent.time ? `${firstEvent.title} (${firstEvent.time})` : firstEvent.title)
+        : t('social.metaEventFallback', undefined, locale));
+    const firstProduct = Array.isArray(ctx?.products) ? ctx.products[0] : null;
+    const productText =
+      currentSos?.target_product ||
+      firstProduct?.name ||
+      t('social.metaProductFallback', undefined, locale);
+
+    weatherMetaEl.textContent = weatherText;
+    eventMetaEl.textContent = eventText;
+    targetProductEl.textContent = productText;
+  }
+
   function setBusyState(busy) {
     isAnalyzingPhoto = busy;
     phoneLoadingState.classList.toggle('is-hidden', !busy);
@@ -261,11 +323,7 @@ export function mountSocialView(container, ctx = {}) {
     }
     regenerateBtn.disabled = busy;
     copyBtn.disabled = busy;
-
-    if (uploadStatus && uploadedImage) {
-      uploadStatus.textContent = busy ? 'Analyse IA...' : 'Visuel analysé';
-      uploadStatus.className = `pill-badge ${busy ? 'pill-ocre' : 'pill-patine'}`;
-    }
+    renderUploadStatus();
   }
 
   function renderMerchantChrome(responseMerchant = null) {
@@ -279,30 +337,33 @@ export function mountSocialView(container, ctx = {}) {
     phoneVisualTitle.textContent = info.name;
   }
 
-  function renderSosSources() {
+  function renderSosSources(locale = getLocale()) {
     if (!uploadedImage || isAnalyzingPhoto) {
       phoneCaptionSources.classList.add('is-hidden');
       phoneCaptionSources.hidden = true;
       phoneCaptionSources.innerHTML = '';
       return;
     }
-    const toneTag = currentTone === 'celtics' ? 'Celtics TD Garden' : 'Ambiance Hiver';
+    const toneTag = currentTone === 'celtics'
+      ? t('social.sourceToneCeltics', undefined, locale)
+      : t('social.sourceToneWarm', undefined, locale);
+    const subjectHint = inferSubjectFromFileName(uploadedImage.name, locale);
     phoneCaptionSources.innerHTML = `
-      <span class="pill-badge pill-patine">Photo analysée</span>
-      <span class="pill-badge pill-marine">${escapeHtml(uploadedImage.subjectHint)}</span>
+      <span class="pill-badge pill-patine">${escapeHtml(t('social.sourceAnalyzed', undefined, locale))}</span>
+      <span class="pill-badge pill-marine">${escapeHtml(subjectHint)}</span>
       <span class="pill-badge pill-ocre">${escapeHtml(toneTag)}</span>
     `;
     phoneCaptionSources.classList.remove('is-hidden');
     phoneCaptionSources.hidden = false;
   }
 
-  function renderCaptionAndMeta() {
+  function renderCaptionAndMeta(locale = getLocale()) {
     const sos = currentSos || {};
     const info = resolveMerchantInfo(ctx);
     const caption = sos.caption
       || (currentTone === 'celtics'
-        ? `Match des Celtics ce soir ! Faites halte chez ${info.name} (${info.shortLoc}) avant le coup d'envoi.`
-        : `Douceur d'hiver chez ${info.name} à ${info.shortLoc} — venez vous réchauffer au comptoir !`);
+        ? t('social.fallbackCeltics', { shop: info.name, location: info.shortLoc }, locale)
+        : t('social.fallbackWarm', { shop: info.name, location: info.shortLoc }, locale));
 
     if (!isAnalyzingPhoto) {
       phoneCaptionText.textContent = caption;
@@ -317,11 +378,11 @@ export function mountSocialView(container, ctx = {}) {
         phoneHashtagsText.classList.add('is-hidden');
         phoneHashtagsText.hidden = true;
       }
-      renderSosSources();
+      renderSosSources(locale);
     }
 
     const optTime = sos.optimal_time || (currentTone === 'celtics' ? '16:15' : '14:30');
-    optimalTimeLabel.textContent = `Créneau optimal : ${optTime}`;
+    optimalTimeLabel.textContent = t('social.optimalBox', { time: optTime }, locale);
   }
 
   function triggerLocalVisualAnalysis(durationMs = 450) {
@@ -331,20 +392,27 @@ export function mountSocialView(container, ctx = {}) {
     }
     clearTimers();
     setBusyState(true);
-    phoneLoadingStep.textContent = `Analyse visuelle de votre photo (${uploadedImage.name})...`;
+    loadingStepKey = 'social.loadingStep1';
+    renderLoadingStep();
 
     const t1 = setTimeout(() => {
-      phoneLoadingStep.textContent = 'Croisement météo, événement local et stocks DLUO...';
+      loadingStepKey = 'social.loadingStep2';
+      renderLoadingStep();
     }, Math.round(durationMs * 0.35));
 
     const t2 = setTimeout(() => {
-      phoneLoadingStep.textContent = 'Rédaction de la description et des hashtags...';
+      loadingStepKey = 'social.loadingStep3';
+      renderLoadingStep();
     }, Math.round(durationMs * 0.72));
 
     const t3 = setTimeout(() => {
+      const locale = getLocale();
       setBusyState(false);
-      renderCaptionAndMeta();
-      ctx?.showToast?.('Description générée', 'Légende prête avec votre visuel et vos données.');
+      renderCaptionAndMeta(locale);
+      ctx?.showToast?.(
+        t('social.toastGeneratedTitle', undefined, locale),
+        t('social.toastGeneratedDesc', undefined, locale),
+      );
     }, durationMs);
 
     timers.push(t1, t2, t3);
@@ -354,7 +422,6 @@ export function mountSocialView(container, ctx = {}) {
     uploadedImage = {
       dataUrl,
       name: fileName || 'photo.png',
-      subjectHint: inferSubjectFromFileName(fileName),
     };
 
     dropzone.classList.add('is-hidden');
@@ -378,6 +445,7 @@ export function mountSocialView(container, ctx = {}) {
   }
 
   function clearUploadedPhoto() {
+    const locale = getLocale();
     clearTimers();
     uploadedImage = null;
     setBusyState(false);
@@ -402,13 +470,20 @@ export function mountSocialView(container, ctx = {}) {
     phoneDefaultVisual.classList.remove('is-hidden');
     phoneDefaultVisual.hidden = false;
 
-    renderCaptionAndMeta();
-    ctx?.showToast?.('Photo retirée', 'Retour au visuel standard.');
+    renderCaptionAndMeta(locale);
+    ctx?.showToast?.(
+      t('social.toastRemovedTitle', undefined, locale),
+      t('social.toastRemovedDesc', undefined, locale),
+    );
   }
 
   function handleImageFile(file) {
+    const locale = getLocale();
     if (!file || (file.type && !file.type.startsWith('image/'))) {
-      ctx?.showToast?.('Format non supporté', 'Merci de sélectionner une image (PNG, JPG ou WEBP).');
+      ctx?.showToast?.(
+        t('social.toastUnsupportedTitle', undefined, locale),
+        t('social.toastUnsupportedDesc', undefined, locale),
+      );
       return;
     }
     if (typeof FileReader !== 'undefined') {
@@ -426,6 +501,7 @@ export function mountSocialView(container, ctx = {}) {
 
   async function fetchAndRenderSocialPost() {
     const seq = ++requestSeq;
+    hasError = false;
     errorNotice.classList.add('is-hidden');
     errorNotice.hidden = true;
     errorNotice.textContent = '';
@@ -435,10 +511,12 @@ export function mountSocialView(container, ctx = {}) {
       if (seq !== requestSeq) return;
       currentSos = res?.sos || res || null;
       renderMerchantChrome(res?.merchant || null);
+      renderMetaSummary();
       renderCaptionAndMeta();
-    } catch (err) {
+    } catch {
       if (seq !== requestSeq) return;
-      errorNotice.textContent = err?.message || 'Impossible de générer le post pour le moment.';
+      hasError = true;
+      errorNotice.textContent = t('social.errorGenerate', undefined, getLocale());
       errorNotice.classList.remove('is-hidden');
       errorNotice.hidden = false;
     }
@@ -511,29 +589,54 @@ export function mountSocialView(container, ctx = {}) {
   });
 
   copyBtn.addEventListener('click', () => {
+    const locale = getLocale();
     const fullText = [phoneCaptionText.textContent, phoneHashtagsText.textContent]
       .filter(Boolean)
       .join('\n');
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(fullText).catch(() => {});
     }
-    const original = 'Copier la légende';
-    copyBtn.textContent = 'Copié dans le presse-papier';
-    ctx?.showToast?.('Post copié', 'Prêt à être collé sur Instagram.');
-    const t = setTimeout(() => {
-      copyBtn.textContent = original;
+    copyBtn.textContent = t('common.copiedToClipboard', undefined, locale);
+    ctx?.showToast?.(
+      t('social.toastCopiedTitle', undefined, locale),
+      t('social.toastCopiedDesc', undefined, locale),
+    );
+    const tId = setTimeout(() => {
+      copyBtn.textContent = t('social.copyCaptionBtn', undefined, getLocale());
     }, 1800);
-    timers.push(t);
+    timers.push(tId);
+  });
+
+  const unsubLocale = onLocaleChange((locale) => {
+    applyTranslations(container, locale);
+    const altText = t('social.uploadAlt', undefined, locale);
+    uploadThumb.setAttribute('alt', altText);
+    phoneUploadedImg.setAttribute('alt', altText);
+    renderMetaSummary(locale);
+    renderCaptionAndMeta(locale);
+    renderUploadStatus(locale);
+    if (isAnalyzingPhoto) {
+      renderLoadingStep(locale);
+    }
+    if (hasError) {
+      errorNotice.textContent = t('social.errorGenerate', undefined, locale);
+    }
   });
 
   renderMerchantChrome();
-  renderCaptionAndMeta();
+  renderMetaSummary(initialLocale);
+  renderCaptionAndMeta(initialLocale);
   fetchAndRenderSocialPost();
 
   return {
     async refresh() {
       renderMerchantChrome();
+      renderMetaSummary();
       await fetchAndRenderSocialPost();
+    },
+    destroy() {
+      clearTimers();
+      unsubLocale();
     },
   };
 }

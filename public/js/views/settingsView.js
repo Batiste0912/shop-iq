@@ -1,7 +1,9 @@
 import { updateMerchant as defaultUpdateMerchant } from '../api.js';
+import { applyTranslations, getLocale, onLocaleChange, setLocale, t } from '../i18n.js';
 
 const PREFS_STORAGE_KEY = 'shopiq_settings_prefs';
 const AI_USAGE_STORAGE_KEY = 'shopiq_ai_usage';
+const OWNER_NAME_STORAGE_KEYS = ['shopiq_owner_name', 'localpilot_owner_name'];
 
 /**
  * Escape HTML special characters for safe template rendering.
@@ -48,16 +50,45 @@ function writeStoredJson(key, value) {
 }
 
 /**
+ * Safely read a plain string from localStorage.
+ * @param {string} key
+ * @returns {string}
+ */
+function readStoredString(key) {
+  try {
+    const val = globalThis.localStorage?.getItem(key);
+    return typeof val === 'string' ? val : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Safely write a plain string to localStorage.
+ * @param {string} key
+ * @param {string} value
+ */
+function writeStoredString(key, value) {
+  try {
+    globalThis.localStorage?.setItem(key, String(value ?? ''));
+  } catch {
+    // Ignore storage quota or private mode failures
+  }
+}
+
+/**
  * Mount the Mon Commerce & Préférences view into `container`.
- * Connected to PUT /api/merchant while persisting first name (prénom),
- * theme/sidebar preferences, 3 granular toggles, and AI quota/rate-limit in localStorage/ctx.
+ * Connected to PUT /api/merchant (including owner_name), FR/EN language switching,
+ * theme/sidebar preferences, 3 granular toggles, and AI quota/rate-limit controls.
  *
  * @param {HTMLElement} container
  * @param {Record<string, any>} [ctx]
- * @returns {{ refresh: () => void }}
+ * @returns {{ refresh: () => void, destroy: () => void }}
  */
 export function mountSettingsView(container, ctx = {}) {
-  const api = ctx?.api || { updateMerchant: defaultUpdateMerchant };
+  const api = {
+    updateMerchant: ctx?.api?.updateMerchant || defaultUpdateMerchant,
+  };
 
   const defaultPrefs = {
     firstName: '',
@@ -83,14 +114,28 @@ export function mountSettingsView(container, ctx = {}) {
   }
 
   let prefs = loadPrefs();
+  let merchantFeedbackState = null;
 
   function savePrefs() {
     writeStoredJson(PREFS_STORAGE_KEY, prefs);
   }
 
+  function resolveInitialFirstName() {
+    const m = ctx?.merchant || ctx?.state?.merchant || {};
+    if (typeof m.owner_name === 'string' && m.owner_name.trim()) {
+      return m.owner_name;
+    }
+    for (const key of OWNER_NAME_STORAGE_KEYS) {
+      const val = readStoredString(key);
+      if (val.trim()) return val;
+    }
+    return prefs.firstName || '';
+  }
+
   function getMerchantData() {
     const m = ctx?.merchant || ctx?.state?.merchant || {};
     return {
+      ownerName: resolveInitialFirstName(),
       name: m.name || '',
       location: m.location || '',
       category: m.category || m.activity_type || '',
@@ -103,13 +148,14 @@ export function mountSettingsView(container, ctx = {}) {
       const raw = ctx.getAiUsage() || {};
       const used = Number(raw.used ?? raw.count ?? raw.calls ?? 0);
       const limit = Math.max(1, Number(raw.limit ?? 20));
+      const breakdown = raw.breakdown && typeof raw.breakdown === 'object' ? raw.breakdown : {};
       return {
         used,
         limit,
         hardLimit: Boolean(raw.hardLimit),
-        chat: Number(raw.chat ?? used),
-        sos: Number(raw.sos ?? 0),
-        brief: Number(raw.brief ?? 0),
+        chat: Number(breakdown.chat ?? raw.chat ?? used),
+        sos: Number(breakdown.sos ?? raw.sos ?? 0),
+        brief: Number(breakdown.brief ?? raw.brief ?? 0),
       };
     }
     const stored = readStoredJson(AI_USAGE_STORAGE_KEY, {
@@ -139,6 +185,7 @@ export function mountSettingsView(container, ctx = {}) {
     return ctx?.sidebar || ctx?.state?.sidebar || 'expanded';
   }
 
+  const initialLocale = getLocale();
   const initialMerchant = getMerchantData();
   const initialTheme = getCurrentTheme();
   const initialSidebar = getCurrentSidebar();
@@ -146,8 +193,8 @@ export function mountSettingsView(container, ctx = {}) {
   container.innerHTML = `
     <div class="view-header">
       <div>
-        <p class="view-kicker">Compte, identité et préférences d'interface</p>
-        <h1 class="view-title">Mon Commerce</h1>
+        <p class="view-kicker" data-i18n="settings.kicker">${escapeHtml(t('settings.kicker', undefined, initialLocale))}</p>
+        <h1 class="view-title" data-i18n="settings.title">${escapeHtml(t('settings.title', undefined, initialLocale))}</h1>
       </div>
     </div>
 
@@ -156,41 +203,41 @@ export function mountSettingsView(container, ctx = {}) {
         <article class="card panel-card">
           <div class="panel-head">
             <div>
-              <h2>Identité du commerce</h2>
-              <p class="panel-sub">Ces informations personnalisent vos briefs et posts marketing</p>
+              <h2 data-i18n="settings.identityTitle">${escapeHtml(t('settings.identityTitle', undefined, initialLocale))}</h2>
+              <p class="panel-sub" data-i18n="settings.identitySub">${escapeHtml(t('settings.identitySub', undefined, initialLocale))}</p>
             </div>
           </div>
 
           <form id="settingsMerchantForm" style="display: flex; flex-direction: column; gap: 14px;">
             <div class="two-col-grid" style="gap: 12px;">
               <div>
-                <label class="field-label" for="setFirstNameInput">Votre prénom</label>
-                <input class="field-input" type="text" id="setFirstNameInput" name="firstName" placeholder="Votre prénom" value="${escapeHtml(prefs.firstName)}">
+                <label class="field-label" for="setFirstNameInput" data-i18n="settings.firstNameLabel">${escapeHtml(t('settings.firstNameLabel', undefined, initialLocale))}</label>
+                <input class="field-input" type="text" id="setFirstNameInput" name="firstName" data-i18n-placeholder="settings.firstNamePlaceholder" placeholder="${escapeHtml(t('settings.firstNamePlaceholder', undefined, initialLocale))}" value="${escapeHtml(initialMerchant.ownerName)}">
               </div>
               <div>
-                <label class="field-label" for="setShopInput">Nom de l'enseigne</label>
-                <input class="field-input" type="text" id="setShopInput" name="name" placeholder="Nom du commerce" value="${escapeHtml(initialMerchant.name)}" required>
+                <label class="field-label" for="setShopInput" data-i18n="settings.shopNameLabel">${escapeHtml(t('settings.shopNameLabel', undefined, initialLocale))}</label>
+                <input class="field-input" type="text" id="setShopInput" name="name" data-i18n-placeholder="settings.shopNamePlaceholder" placeholder="${escapeHtml(t('settings.shopNamePlaceholder', undefined, initialLocale))}" value="${escapeHtml(initialMerchant.name)}" required>
               </div>
             </div>
 
             <div>
-              <label class="field-label" for="setLocationInput">Emplacement / Quartier</label>
-              <input class="field-input" type="text" id="setLocationInput" name="location" placeholder="Quartier ou adresse" value="${escapeHtml(initialMerchant.location)}" required>
+              <label class="field-label" for="setLocationInput" data-i18n="settings.locationLabel">${escapeHtml(t('settings.locationLabel', undefined, initialLocale))}</label>
+              <input class="field-input" type="text" id="setLocationInput" name="location" data-i18n-placeholder="settings.locationPlaceholder" placeholder="${escapeHtml(t('settings.locationPlaceholder', undefined, initialLocale))}" value="${escapeHtml(initialMerchant.location)}" required>
             </div>
 
             <div class="two-col-grid" style="gap: 12px;">
               <div>
-                <label class="field-label" for="setCategoryInput">Activité</label>
-                <input class="field-input" type="text" id="setCategoryInput" name="category" placeholder="Catégorie d'activité" value="${escapeHtml(initialMerchant.category)}">
+                <label class="field-label" for="setCategoryInput" data-i18n="settings.activityLabel">${escapeHtml(t('settings.activityLabel', undefined, initialLocale))}</label>
+                <input class="field-input" type="text" id="setCategoryInput" name="category" data-i18n-placeholder="settings.activityPlaceholder" placeholder="${escapeHtml(t('settings.activityPlaceholder', undefined, initialLocale))}" value="${escapeHtml(initialMerchant.category)}">
               </div>
               <div>
-                <label class="field-label" for="setIgInput">Instagram</label>
-                <input class="field-input" type="text" id="setIgInput" name="instagram" placeholder="@votrecompte" value="${escapeHtml(initialMerchant.instagram)}">
+                <label class="field-label" for="setIgInput" data-i18n="settings.instagramLabel">${escapeHtml(t('settings.instagramLabel', undefined, initialLocale))}</label>
+                <input class="field-input" type="text" id="setIgInput" name="instagram" data-i18n-placeholder="settings.instagramPlaceholder" placeholder="${escapeHtml(t('settings.instagramPlaceholder', undefined, initialLocale))}" value="${escapeHtml(initialMerchant.instagram)}">
               </div>
             </div>
 
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-              <button type="submit" class="btn btn-primary" data-action="save-merchant">Enregistrer les modifications</button>
+              <button type="submit" class="btn btn-primary" data-action="save-merchant" data-i18n="settings.saveMerchantBtn">${escapeHtml(t('settings.saveMerchantBtn', undefined, initialLocale))}</button>
               <span id="merchantSaveFeedback" class="is-hidden" style="font-size: 12.5px;" hidden></span>
             </div>
           </form>
@@ -199,19 +246,19 @@ export function mountSettingsView(container, ctx = {}) {
         <article class="card panel-card ai-quota-card">
           <div class="panel-head">
             <div>
-              <h2>Quota &amp; utilisation IA</h2>
-              <p class="panel-sub">Suivi journalier des appels IA · Réinitialisation à minuit</p>
+              <h2 data-i18n="settings.quotaTitle">${escapeHtml(t('settings.quotaTitle', undefined, initialLocale))}</h2>
+              <p class="panel-sub" data-i18n="settings.quotaSub">${escapeHtml(t('settings.quotaSub', undefined, initialLocale))}</p>
             </div>
-            <span class="pill-badge pill-patine" id="aiQuotaStatusBadge">Disponible</span>
+            <span class="pill-badge pill-patine" id="aiQuotaStatusBadge">${escapeHtml(t('settings.quotaAvailable', undefined, initialLocale))}</span>
           </div>
 
           <div class="ai-quota-meter">
             <div class="ai-quota-head">
               <div class="ai-quota-count">
                 <strong class="ai-quota-big tabular" id="aiQuotaUsed">0</strong>
-                <span class="tabular" id="aiQuotaMaxLabel">/ 20 requêtes aujourd'hui</span>
+                <span class="tabular" id="aiQuotaMaxLabel">${escapeHtml(t('settings.quotaMaxLabel', { limit: 20 }, initialLocale))}</span>
               </div>
-              <strong class="ai-quota-remaining tabular" id="aiQuotaRemaining">20 restantes</strong>
+              <strong class="ai-quota-remaining tabular" id="aiQuotaRemaining">${escapeHtml(t('settings.quotaRemainingMany', { count: 20 }, initialLocale))}</strong>
             </div>
             <div class="ai-quota-track">
               <div class="ai-quota-fill" id="aiQuotaFill" style="width: 0%;"></div>
@@ -220,38 +267,38 @@ export function mountSettingsView(container, ctx = {}) {
 
           <div class="ai-breakdown-grid">
             <div class="ai-breakdown-tile">
-              <span>Copilote IA</span>
+              <span data-i18n="settings.quotaChatLabel">${escapeHtml(t('settings.quotaChatLabel', undefined, initialLocale))}</span>
               <strong class="tabular" id="aiCountChat">0</strong>
             </div>
             <div class="ai-breakdown-tile">
-              <span>Réseaux sociaux</span>
+              <span data-i18n="settings.quotaSosLabel">${escapeHtml(t('settings.quotaSosLabel', undefined, initialLocale))}</span>
               <strong class="tabular" id="aiCountSos">0</strong>
             </div>
             <div class="ai-breakdown-tile">
-              <span>Brief Matinal</span>
+              <span data-i18n="settings.quotaBriefLabel">${escapeHtml(t('settings.quotaBriefLabel', undefined, initialLocale))}</span>
               <strong class="tabular" id="aiCountBrief">0</strong>
             </div>
           </div>
 
           <div class="pref-row">
             <div>
-              <strong style="display: block; font-size: 13.5px;">Plafond journalier</strong>
-              <span style="font-size: 12px; color: var(--text-muted);">Limite maximale d'appels par jour</span>
+              <strong style="display: block; font-size: 13.5px;" data-i18n="settings.quotaDailyLimitTitle">${escapeHtml(t('settings.quotaDailyLimitTitle', undefined, initialLocale))}</strong>
+              <span style="font-size: 12px; color: var(--text-muted);" data-i18n="settings.quotaDailyLimitSub">${escapeHtml(t('settings.quotaDailyLimitSub', undefined, initialLocale))}</span>
             </div>
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <input class="field-input tabular" type="number" id="aiQuotaLimitInput" name="aiLimit" aria-label="Plafond journalier IA" min="1" max="1000" style="width: 84px; padding: 6px 10px;">
-              <div class="segmented" role="group" aria-label="Plafond journalier IA">
-                <button type="button" class="segmented-btn" data-ai-limit="20">20 / j</button>
-                <button type="button" class="segmented-btn" data-ai-limit="50">50 / j</button>
-                <button type="button" class="segmented-btn" data-ai-limit="100">100 / j</button>
+              <input class="field-input tabular" type="number" id="aiQuotaLimitInput" name="aiLimit" data-i18n-aria="settings.quotaDailyLimitAria" aria-label="${escapeHtml(t('settings.quotaDailyLimitAria', undefined, initialLocale))}" min="1" max="1000" style="width: 84px; padding: 6px 10px;">
+              <div class="segmented" role="group" data-i18n-aria="settings.quotaDailyLimitAria" aria-label="${escapeHtml(t('settings.quotaDailyLimitAria', undefined, initialLocale))}">
+                <button type="button" class="segmented-btn" data-ai-limit="20" data-i18n="settings.quotaPreset20">${escapeHtml(t('settings.quotaPreset20', undefined, initialLocale))}</button>
+                <button type="button" class="segmented-btn" data-ai-limit="50" data-i18n="settings.quotaPreset50">${escapeHtml(t('settings.quotaPreset50', undefined, initialLocale))}</button>
+                <button type="button" class="segmented-btn" data-ai-limit="100" data-i18n="settings.quotaPreset100">${escapeHtml(t('settings.quotaPreset100', undefined, initialLocale))}</button>
               </div>
             </div>
           </div>
 
           <div class="pref-row">
             <div>
-              <strong style="display: block; font-size: 13px;">Blocage à 100% du quota (limite stricte)</strong>
-              <span style="font-size: 12px; color: var(--text-muted);">Bloque les requêtes une fois le quota atteint</span>
+              <strong style="display: block; font-size: 13px;" data-i18n="settings.quotaHardLimitTitle">${escapeHtml(t('settings.quotaHardLimitTitle', undefined, initialLocale))}</strong>
+              <span style="font-size: 12px; color: var(--text-muted);" data-i18n="settings.quotaHardLimitSub">${escapeHtml(t('settings.quotaHardLimitSub', undefined, initialLocale))}</span>
             </div>
             <label class="ios-switch">
               <input type="checkbox" id="aiHardLimitToggle" name="aiHardLimit" data-action="toggle-hard-limit">
@@ -260,51 +307,62 @@ export function mountSettingsView(container, ctx = {}) {
           </div>
 
           <div class="ai-quota-footer">
-            <span>Prochaine réinitialisation à 00h00</span>
-            <button type="button" class="mini-action-btn" id="aiResetUsageBtn" data-action="reset-ai-usage">Réinitialiser</button>
+            <span data-i18n="settings.quotaNextReset">${escapeHtml(t('settings.quotaNextReset', undefined, initialLocale))}</span>
+            <button type="button" class="mini-action-btn" id="aiResetUsageBtn" data-action="reset-ai-usage" data-i18n="common.reset">${escapeHtml(t('common.reset', undefined, initialLocale))}</button>
           </div>
         </article>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 20px;">
-        <article class="card panel-card" style="display: flex; flex-direction: column; gap: 14px;">
+        <article class="card panel-card" id="settingsDisplayCard" style="display: flex; flex-direction: column; gap: 14px;">
           <div class="panel-head" style="margin-bottom: 4px;">
             <div>
-              <h2>Préférences d'affichage</h2>
-              <p class="panel-sub">Thème de l'application et comportement de la barre latérale</p>
+              <h2 data-i18n="settings.displayTitle">${escapeHtml(t('settings.displayTitle', undefined, initialLocale))}</h2>
+              <p class="panel-sub" data-i18n="settings.displaySub">${escapeHtml(t('settings.displaySub', undefined, initialLocale))}</p>
             </div>
           </div>
 
           <div class="pref-row">
             <div>
-              <strong style="display: block; font-size: 13.5px;">Thème de l'application</strong>
-              <span style="font-size: 12px; color: var(--text-muted);">Clair (Pierre) ou Sombre (Marine)</span>
+              <strong style="display: block; font-size: 13.5px;" data-i18n="settings.themeTitle">${escapeHtml(t('settings.themeTitle', undefined, initialLocale))}</strong>
+              <span style="font-size: 12px; color: var(--text-muted);" data-i18n="settings.themeSub">${escapeHtml(t('settings.themeSub', undefined, initialLocale))}</span>
             </div>
-            <div class="segmented" role="group" aria-label="Thème de l'application">
-              <button type="button" class="segmented-btn ${initialTheme === 'light' ? 'is-active' : ''}" data-theme="light" aria-pressed="${initialTheme === 'light'}">Clair</button>
-              <button type="button" class="segmented-btn ${initialTheme === 'dark' ? 'is-active' : ''}" data-theme="dark" aria-pressed="${initialTheme === 'dark'}">Sombre</button>
-            </div>
-          </div>
-
-          <div class="pref-row">
-            <div>
-              <strong style="display: block; font-size: 13.5px;">Barre latérale</strong>
-              <span style="font-size: 12px; color: var(--text-muted);">Mode étendu ou compact (réduit)</span>
-            </div>
-            <div class="segmented" role="group" aria-label="Mode de la barre latérale">
-              <button type="button" class="segmented-btn ${initialSidebar === 'expanded' ? 'is-active' : ''}" data-sidebar="expanded" aria-pressed="${initialSidebar === 'expanded'}">Étendue</button>
-              <button type="button" class="segmented-btn ${initialSidebar === 'collapsed' ? 'is-active' : ''}" data-sidebar="collapsed" aria-pressed="${initialSidebar === 'collapsed'}">Compacte</button>
+            <div class="segmented" role="group" data-i18n-aria="settings.themeAria" aria-label="${escapeHtml(t('settings.themeAria', undefined, initialLocale))}">
+              <button type="button" class="segmented-btn ${initialTheme === 'light' ? 'is-active' : ''}" data-theme="light" aria-pressed="${initialTheme === 'light'}" data-i18n="settings.themeLight">${escapeHtml(t('settings.themeLight', undefined, initialLocale))}</button>
+              <button type="button" class="segmented-btn ${initialTheme === 'dark' ? 'is-active' : ''}" data-theme="dark" aria-pressed="${initialTheme === 'dark'}" data-i18n="settings.themeDark">${escapeHtml(t('settings.themeDark', undefined, initialLocale))}</button>
             </div>
           </div>
 
           <div class="pref-row">
             <div>
-              <strong style="display: block; font-size: 13.5px;">Couleur barre latérale</strong>
-              <span style="font-size: 12px; color: var(--text-muted);">Patine Profond ou Marine Classique</span>
+              <strong style="display: block; font-size: 13.5px;" data-i18n="settings.sidebarModeTitle">${escapeHtml(t('settings.sidebarModeTitle', undefined, initialLocale))}</strong>
+              <span style="font-size: 12px; color: var(--text-muted);" data-i18n="settings.sidebarModeSub">${escapeHtml(t('settings.sidebarModeSub', undefined, initialLocale))}</span>
             </div>
-            <div class="segmented" role="group" aria-label="Couleur de la barre latérale">
-              <button type="button" class="segmented-btn ${prefs.sidebarStyle === 'patine' ? 'is-active' : ''}" data-sidebar-style="patine" aria-pressed="${prefs.sidebarStyle === 'patine'}">Patine</button>
-              <button type="button" class="segmented-btn ${prefs.sidebarStyle === 'marine' ? 'is-active' : ''}" data-sidebar-style="marine" aria-pressed="${prefs.sidebarStyle === 'marine'}">Marine</button>
+            <div class="segmented" role="group" data-i18n-aria="settings.sidebarModeAria" aria-label="${escapeHtml(t('settings.sidebarModeAria', undefined, initialLocale))}">
+              <button type="button" class="segmented-btn ${initialSidebar === 'expanded' ? 'is-active' : ''}" data-sidebar="expanded" aria-pressed="${initialSidebar === 'expanded'}" data-i18n="settings.sidebarExpanded">${escapeHtml(t('settings.sidebarExpanded', undefined, initialLocale))}</button>
+              <button type="button" class="segmented-btn ${initialSidebar === 'collapsed' ? 'is-active' : ''}" data-sidebar="collapsed" aria-pressed="${initialSidebar === 'collapsed'}" data-i18n="settings.sidebarCollapsed">${escapeHtml(t('settings.sidebarCollapsed', undefined, initialLocale))}</button>
+            </div>
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <strong style="display: block; font-size: 13.5px;" data-i18n="settings.sidebarStyleTitle">${escapeHtml(t('settings.sidebarStyleTitle', undefined, initialLocale))}</strong>
+              <span style="font-size: 12px; color: var(--text-muted);" data-i18n="settings.sidebarStyleSub">${escapeHtml(t('settings.sidebarStyleSub', undefined, initialLocale))}</span>
+            </div>
+            <div class="segmented" role="group" data-i18n-aria="settings.sidebarStyleAria" aria-label="${escapeHtml(t('settings.sidebarStyleAria', undefined, initialLocale))}">
+              <button type="button" class="segmented-btn ${prefs.sidebarStyle === 'patine' ? 'is-active' : ''}" data-sidebar-style="patine" aria-pressed="${prefs.sidebarStyle === 'patine'}" data-i18n="settings.sidebarPatine">${escapeHtml(t('settings.sidebarPatine', undefined, initialLocale))}</button>
+              <button type="button" class="segmented-btn ${prefs.sidebarStyle === 'marine' ? 'is-active' : ''}" data-sidebar-style="marine" aria-pressed="${prefs.sidebarStyle === 'marine'}" data-i18n="settings.sidebarMarine">${escapeHtml(t('settings.sidebarMarine', undefined, initialLocale))}</button>
+            </div>
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <strong style="display: block; font-size: 13.5px;" data-i18n="settings.languageTitle">${escapeHtml(t('settings.languageTitle', undefined, initialLocale))}</strong>
+              <span style="font-size: 12px; color: var(--text-muted);" data-i18n="settings.languageSub">${escapeHtml(t('settings.languageSub', undefined, initialLocale))}</span>
+            </div>
+            <div class="lang-switch" role="group" data-i18n-aria="common.languageLabel" aria-label="${escapeHtml(t('common.languageLabel', undefined, initialLocale))}">
+              <button type="button" class="lang-switch-btn ${initialLocale === 'fr' ? 'is-active' : ''}" data-lang="fr" aria-pressed="${initialLocale === 'fr'}" data-i18n="common.langFr">${escapeHtml(t('common.langFr', undefined, initialLocale))}</button>
+              <button type="button" class="lang-switch-btn ${initialLocale === 'en' ? 'is-active' : ''}" data-lang="en" aria-pressed="${initialLocale === 'en'}" data-i18n="common.langEn">${escapeHtml(t('common.langEn', undefined, initialLocale))}</button>
             </div>
           </div>
         </article>
@@ -312,15 +370,15 @@ export function mountSettingsView(container, ctx = {}) {
         <article class="card panel-card" style="display: flex; flex-direction: column; gap: 10px;">
           <div class="panel-head" style="margin-bottom: 4px;">
             <div>
-              <h3>Alertes automatiques</h3>
-              <p class="panel-sub">Notifications terrain et seuils critiques</p>
+              <h3 data-i18n="settings.alertsTitle">${escapeHtml(t('settings.alertsTitle', undefined, initialLocale))}</h3>
+              <p class="panel-sub" data-i18n="settings.alertsSub">${escapeHtml(t('settings.alertsSub', undefined, initialLocale))}</p>
             </div>
           </div>
 
           <div class="pref-row">
             <div>
-              <strong style="display: block; font-size: 13px;">Brief matinal à 08h00</strong>
-              <span style="font-size: 12px; color: var(--text-muted);">Synthèse météo et stocks critiques</span>
+              <strong style="display: block; font-size: 13px;" data-i18n="settings.alertBriefTitle">${escapeHtml(t('settings.alertBriefTitle', undefined, initialLocale))}</strong>
+              <span style="font-size: 12px; color: var(--text-muted);" data-i18n="settings.alertBriefSub">${escapeHtml(t('settings.alertBriefSub', undefined, initialLocale))}</span>
             </div>
             <label class="ios-switch">
               <input type="checkbox" id="toggleMorningBrief" name="morningBrief" ${prefs.toggles.morningBrief ? 'checked' : ''}>
@@ -330,8 +388,8 @@ export function mountSettingsView(container, ctx = {}) {
 
           <div class="pref-row">
             <div>
-              <strong style="display: block; font-size: 13px;">Alerte seuil de stock bas</strong>
-              <span style="font-size: 12px; color: var(--text-muted);">Prévenir avant la rupture</span>
+              <strong style="display: block; font-size: 13px;" data-i18n="settings.alertLowStockTitle">${escapeHtml(t('settings.alertLowStockTitle', undefined, initialLocale))}</strong>
+              <span style="font-size: 12px; color: var(--text-muted);" data-i18n="settings.alertLowStockSub">${escapeHtml(t('settings.alertLowStockSub', undefined, initialLocale))}</span>
             </div>
             <label class="ios-switch">
               <input type="checkbox" id="toggleLowStock" name="lowStockAlert" ${prefs.toggles.lowStockAlert ? 'checked' : ''}>
@@ -341,8 +399,8 @@ export function mountSettingsView(container, ctx = {}) {
 
           <div class="pref-row">
             <div>
-              <strong style="display: block; font-size: 13px;">Changement météo soudain</strong>
-              <span style="font-size: 12px; color: var(--text-muted);">Pluie ou chute de température</span>
+              <strong style="display: block; font-size: 13px;" data-i18n="settings.alertWeatherTitle">${escapeHtml(t('settings.alertWeatherTitle', undefined, initialLocale))}</strong>
+              <span style="font-size: 12px; color: var(--text-muted);" data-i18n="settings.alertWeatherSub">${escapeHtml(t('settings.alertWeatherSub', undefined, initialLocale))}</span>
             </div>
             <label class="ios-switch">
               <input type="checkbox" id="toggleWeatherShift" name="weatherAlert" ${prefs.toggles.weatherAlert ? 'checked' : ''}>
@@ -378,12 +436,13 @@ export function mountSettingsView(container, ctx = {}) {
   const themeButtons = Array.from(container.querySelectorAll('[data-theme]'));
   const sidebarButtons = Array.from(container.querySelectorAll('[data-sidebar]'));
   const sidebarStyleButtons = Array.from(container.querySelectorAll('[data-sidebar-style]'));
+  const langButtons = Array.from(container.querySelectorAll('.lang-switch-btn[data-lang]'));
 
   const toggleMorningBrief = container.querySelector('#toggleMorningBrief');
   const toggleLowStock = container.querySelector('#toggleLowStock');
   const toggleWeatherShift = container.querySelector('#toggleWeatherShift');
 
-  function renderQuotaCard() {
+  function renderQuotaCard(locale = getLocale()) {
     const usage = getUsageSnapshot();
     const total = usage.used;
     const limit = Math.max(1, usage.limit);
@@ -391,10 +450,14 @@ export function mountSettingsView(container, ctx = {}) {
     const pct = Math.min(100, Math.round((total / limit) * 100));
 
     quotaUsedEl.textContent = String(total);
-    quotaMaxLabelEl.textContent = `/ ${limit} requêtes aujourd'hui`;
-    quotaRemainingEl.textContent = remaining > 0
-      ? `${remaining} restante${remaining > 1 ? 's' : ''}`
-      : 'Quota atteint';
+    quotaMaxLabelEl.textContent = t('settings.quotaMaxLabel', { limit }, locale);
+    if (remaining === 0) {
+      quotaRemainingEl.textContent = t('settings.quotaRemainingZero', undefined, locale);
+    } else if (remaining === 1) {
+      quotaRemainingEl.textContent = t('settings.quotaRemainingOne', { count: remaining }, locale);
+    } else {
+      quotaRemainingEl.textContent = t('settings.quotaRemainingMany', { count: remaining }, locale);
+    }
 
     countChatEl.textContent = String(usage.chat);
     countSosEl.textContent = String(usage.sos);
@@ -405,15 +468,15 @@ export function mountSettingsView(container, ctx = {}) {
     quotaFillEl.style.width = `${pct}%`;
     if (total >= limit) {
       quotaFillEl.style.backgroundColor = 'var(--color-brique)';
-      quotaStatusBadge.textContent = 'Limite atteinte';
+      quotaStatusBadge.textContent = t('settings.quotaReached', undefined, locale);
       quotaStatusBadge.className = 'pill-badge pill-brique';
     } else if (pct >= 80) {
       quotaFillEl.style.backgroundColor = 'var(--color-ocre)';
-      quotaStatusBadge.textContent = 'Seuil proche';
+      quotaStatusBadge.textContent = t('settings.quotaNearLimit', undefined, locale);
       quotaStatusBadge.className = 'pill-badge pill-ocre';
     } else {
       quotaFillEl.style.backgroundColor = 'var(--color-patine-deep)';
-      quotaStatusBadge.textContent = 'Disponible';
+      quotaStatusBadge.textContent = t('settings.quotaAvailable', undefined, locale);
       quotaStatusBadge.className = 'pill-badge pill-patine';
     }
 
@@ -423,7 +486,7 @@ export function mountSettingsView(container, ctx = {}) {
     }
   }
 
-  function renderAppearanceButtons() {
+  function renderAppearanceButtons(locale = getLocale()) {
     const theme = getCurrentTheme();
     for (const btn of themeButtons) {
       const active = btn.getAttribute('data-theme') === theme;
@@ -443,10 +506,30 @@ export function mountSettingsView(container, ctx = {}) {
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
     }
+
+    for (const btn of langButtons) {
+      const active = btn.getAttribute('data-lang') === locale;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  function renderMerchantFeedback(locale = getLocale()) {
+    if (!merchantFeedbackState) return;
+    if (merchantFeedbackState.type === 'success') {
+      merchantFeedback.textContent = t('settings.merchantSavedFeedback', undefined, locale);
+      merchantFeedback.style.color = 'var(--color-patine-deep)';
+    } else {
+      merchantFeedback.textContent = merchantFeedbackState.message || t('settings.merchantSaveError', undefined, locale);
+      merchantFeedback.style.color = 'var(--color-brique)';
+    }
+    merchantFeedback.classList.remove('is-hidden');
+    merchantFeedback.hidden = false;
   }
 
   function syncMerchantInputs() {
     const m = getMerchantData();
+    firstNameInput.value = m.ownerName;
     shopInput.value = m.name;
     locationInput.value = m.location;
     categoryInput.value = m.category;
@@ -456,6 +539,7 @@ export function mountSettingsView(container, ctx = {}) {
   function persistFirstName() {
     prefs.firstName = firstNameInput.value;
     savePrefs();
+    writeStoredString(OWNER_NAME_STORAGE_KEYS[0], firstNameInput.value);
   }
 
   firstNameInput.addEventListener('input', persistFirstName);
@@ -478,15 +562,20 @@ export function mountSettingsView(container, ctx = {}) {
     e.preventDefault();
     persistFirstName();
 
+    const ownerName = firstNameInput.value.trim();
     const payload = {
+      owner_name: ownerName,
       name: shopInput.value.trim(),
       location: locationInput.value.trim(),
       category: categoryInput.value.trim(),
       instagram: igInput.value.trim(),
     };
 
+    merchantFeedbackState = null;
     merchantFeedback.classList.add('is-hidden');
     merchantFeedback.hidden = true;
+
+    const locale = getLocale();
 
     try {
       const res = await api.updateMerchant(payload);
@@ -497,18 +586,22 @@ export function mountSettingsView(container, ctx = {}) {
             ctx.state.merchant = res.merchant;
           }
         }
+        if (typeof res.merchant.owner_name === 'string') {
+          prefs.firstName = res.merchant.owner_name;
+          savePrefs();
+          writeStoredString(OWNER_NAME_STORAGE_KEYS[0], res.merchant.owner_name);
+        }
         ctx?.onMerchantUpdated?.(res.merchant);
       }
-      merchantFeedback.textContent = 'Modifications enregistrées.';
-      merchantFeedback.style.color = 'var(--color-patine-deep)';
-      merchantFeedback.classList.remove('is-hidden');
-      merchantFeedback.hidden = false;
-      ctx?.showToast?.('Profil enregistré', `Les paramètres de ${payload.name} sont à jour.`);
+      merchantFeedbackState = { type: 'success' };
+      renderMerchantFeedback(locale);
+      ctx?.showToast?.(
+        t('settings.toastMerchantSavedTitle', undefined, locale),
+        t('settings.toastMerchantSavedDesc', { name: payload.name || t('shell.defaultShop', undefined, locale) }, locale),
+      );
     } catch (err) {
-      merchantFeedback.textContent = err?.message || "Impossible d'enregistrer les modifications.";
-      merchantFeedback.style.color = 'var(--color-brique)';
-      merchantFeedback.classList.remove('is-hidden');
-      merchantFeedback.hidden = false;
+      merchantFeedbackState = { type: 'error', message: err?.message || '' };
+      renderMerchantFeedback(locale);
     }
   });
 
@@ -541,6 +634,13 @@ export function mountSettingsView(container, ctx = {}) {
       savePrefs();
       globalThis.document?.documentElement?.setAttribute?.('data-sidebar', style);
       renderAppearanceButtons();
+    });
+  }
+
+  for (const btn of langButtons) {
+    btn.addEventListener('click', () => {
+      const nextLang = btn.getAttribute('data-lang') === 'en' ? 'en' : 'fr';
+      setLocale(nextLang);
     });
   }
 
@@ -578,6 +678,7 @@ export function mountSettingsView(container, ctx = {}) {
   });
 
   resetUsageBtn.addEventListener('click', () => {
+    const locale = getLocale();
     if (typeof ctx?.resetAiUsage === 'function') {
       ctx.resetAiUsage();
     } else {
@@ -590,23 +691,35 @@ export function mountSettingsView(container, ctx = {}) {
         brief: 0,
       });
     }
-    renderQuotaCard();
-    ctx?.showToast?.('Compteur réinitialisé', "Utilisation IA remise à zéro pour aujourd'hui.");
+    renderQuotaCard(locale);
+    ctx?.showToast?.(
+      t('settings.toastQuotaResetTitle', undefined, locale),
+      t('settings.toastQuotaResetDesc', undefined, locale),
+    );
   });
 
-  renderQuotaCard();
-  renderAppearanceButtons();
+  const unsubLocale = onLocaleChange((locale) => {
+    applyTranslations(container, locale);
+    renderQuotaCard(locale);
+    renderAppearanceButtons(locale);
+    renderMerchantFeedback(locale);
+  });
+
+  renderQuotaCard(initialLocale);
+  renderAppearanceButtons(initialLocale);
 
   return {
     refresh() {
       prefs = loadPrefs();
-      firstNameInput.value = prefs.firstName;
       toggleMorningBrief.checked = prefs.toggles.morningBrief;
       toggleLowStock.checked = prefs.toggles.lowStockAlert;
       toggleWeatherShift.checked = prefs.toggles.weatherAlert;
       syncMerchantInputs();
       renderQuotaCard();
       renderAppearanceButtons();
+    },
+    destroy() {
+      unsubLocale();
     },
   };
 }

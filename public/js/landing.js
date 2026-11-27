@@ -4,7 +4,7 @@
  * monthly/annual pricing toggle, FR/EN i18n switching, and persistent session header state.
  */
 
-import { getOnboardingStatus } from './api.js';
+import { getMe } from './api.js';
 import {
   getLocale,
   setLocale,
@@ -12,8 +12,6 @@ import {
   applyTranslations,
   onLocaleChange,
 } from './i18n.js';
-
-const LOGGED_OUT_KEY = 'shopiq_logged_out';
 
 const DAY_STATES = {
   morning: {
@@ -275,7 +273,7 @@ export async function initLandingPage(options = {}) {
   const doc = options.document ?? globalThis.document;
   const clipboard = options.clipboard ?? globalThis.navigator?.clipboard;
   const storage = getSafeStorage(options.storage);
-  const api = options.api || { getOnboardingStatus };
+  const api = { getMe, ...(options.api || {}) };
   if (!doc) return;
 
   let currentLocale = getLocale(storage);
@@ -314,11 +312,10 @@ export async function initLandingPage(options = {}) {
     syncLocalizedSections(nextLocale);
   });
 
-  // Check persistent session status without blocking initial interactivity
-  const isLoggedOut = Boolean(storage && typeof storage.getItem === 'function' && storage.getItem(LOGGED_OUT_KEY) === '1');
+  // Check authenticated session strictly via GET /api/auth/me
   try {
-    const status = await api.getOnboardingStatus();
-    sessionConnected = !isLoggedOut && Boolean(status && status.completed);
+    const me = await api.getMe();
+    sessionConnected = Boolean(me && me.authenticated === true);
   } catch {
     sessionConnected = false;
   }

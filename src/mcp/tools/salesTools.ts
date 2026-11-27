@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { getSalesHistory } from '../../db/repositories.ts';
 
-export function getSalesBaselineTool(db: DatabaseSync, dayOfWeek: number = 6) {
-  const history = getSalesHistory(db);
+export function getSalesBaselineTool(db: DatabaseSync, dayOfWeek: number = 6, merchantId?: string) {
+  const history = getSalesHistory(db, merchantId);
   const matched = history.filter(h => h.day_of_week === dayOfWeek);
 
   // Group by date to get daily total revenue
@@ -12,9 +12,9 @@ export function getSalesBaselineTool(db: DatabaseSync, dayOfWeek: number = 6) {
   }
 
   const totals = Array.from(dailyTotals.values());
-  const avgRev = totals.length > 0 
-    ? Math.round((totals.reduce((a, b) => a + b, 0) / totals.length) * 100) / 100 
-    : 1080;
+  const avgRev = totals.length > 0
+    ? Math.round((totals.reduce((a, b) => a + b, 0) / totals.length) * 100) / 100
+    : 0;
 
   return {
     day_of_week: dayOfWeek,

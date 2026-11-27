@@ -72,13 +72,19 @@ function inferSubjectFromFileName(name, locale = 'fr') {
  * Resolve merchant display metadata from context and optional API response.
  * @param {Record<string, any>} ctx
  * @param {Record<string, any> | null} responseMerchant
+ * @param {'fr' | 'en'} [locale]
  */
-function resolveMerchantInfo(ctx, responseMerchant = null) {
-  const base = responseMerchant || ctx?.merchant || ctx?.state?.merchant || {};
-  const name = base.name || 'Le Chalet Gourmand';
-  const location = base.location || 'Boston Common';
+function resolveMerchantInfo(ctx, responseMerchant = null, locale = getLocale()) {
+  const stateMerchant = typeof ctx?.getState === 'function' ? ctx.getState()?.merchant : null;
+  const base = responseMerchant || ctx?.merchant || ctx?.state?.merchant || stateMerchant || {};
+  const rawName = typeof base.name === 'string' ? base.name.trim() : '';
+  const name = rawName || t('shell.defaultShop', undefined, locale);
+  const rawLoc = typeof base.location === 'string' ? base.location.trim() : '';
+  const location = rawLoc || 'Boston';
   const shortLoc = String(location).split('-')[0].trim() || location;
-  const rawHandle = base.instagram_handle || base.instagram || `@${name.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+  const rawHandle = (typeof base.instagram_handle === 'string' && base.instagram_handle.trim())
+    || (typeof base.instagram === 'string' && base.instagram.trim())
+    || (rawName ? `@${rawName.toLowerCase().replace(/[^a-z0-9]/g, '')}` : '@shopiq');
   const handle = rawHandle.startsWith('@') ? rawHandle : `@${rawHandle}`;
   return { name, location, shortLoc, handle };
 }
@@ -268,6 +274,14 @@ export function mountSocialView(container, ctx = {}) {
     return ctx?.date || ctx?.selectedDate || ctx?.state?.date || '2026-11-17';
   }
 
+  function getProducts() {
+    const fromState = typeof ctx?.getState === 'function' ? ctx.getState()?.products : null;
+    if (Array.isArray(fromState)) return fromState;
+    if (Array.isArray(ctx?.products)) return ctx.products;
+    if (Array.isArray(ctx?.state?.products)) return ctx.state.products;
+    return [];
+  }
+
   function clearTimers() {
     for (const id of timers) clearTimeout(id);
     timers = [];
@@ -290,17 +304,19 @@ export function mountSocialView(container, ctx = {}) {
   }
 
   function renderMetaSummary(locale = getLocale()) {
+    const context = (typeof ctx?.getState === 'function' ? ctx.getState()?.context : null) || ctx?.context || ctx?.state?.context || {};
+    const products = getProducts();
     const weatherText =
       currentSos?.weather_summary ||
-      ctx?.context?.weather?.summary ||
+      context?.weather?.summary ||
       t('social.metaWeatherFallback', undefined, locale);
-    const firstEvent = Array.isArray(ctx?.context?.events) ? ctx.context.events[0] : null;
+    const firstEvent = Array.isArray(context?.events) ? context.events[0] : null;
     const eventText =
       currentSos?.event_summary ||
       (firstEvent?.title
         ? (firstEvent.time ? `${firstEvent.title} (${firstEvent.time})` : firstEvent.title)
         : t('social.metaEventFallback', undefined, locale));
-    const firstProduct = Array.isArray(ctx?.products) ? ctx.products[0] : null;
+    const firstProduct = products[0] || null;
     const productText =
       currentSos?.target_product ||
       firstProduct?.name ||
@@ -326,8 +342,8 @@ export function mountSocialView(container, ctx = {}) {
     renderUploadStatus();
   }
 
-  function renderMerchantChrome(responseMerchant = null) {
-    const info = resolveMerchantInfo(ctx, responseMerchant);
+  function renderMerchantChrome(responseMerchant = null, locale = getLocale()) {
+    const info = resolveMerchantInfo(ctx, responseMerchant, locale);
     const account = currentSos?.account || info.handle;
     const loc = currentSos?.location || info.shortLoc;
 
@@ -358,8 +374,24 @@ export function mountSocialView(container, ctx = {}) {
   }
 
   function renderCaptionAndMeta(locale = getLocale()) {
+    const products = getProducts();
+    if (products.length === 0) {
+      if (!isAnalyzingPhoto) {
+        phoneCaptionText.textContent = t('social.emptyCatalogMessage', undefined, locale);
+        phoneHashtagsText.textContent = '';
+        phoneHashtagsText.classList.add('is-hidden');
+        phoneHashtagsText.hidden = true;
+        phoneCaptionSources.classList.add('is-hidden');
+        phoneCaptionSources.hidden = true;
+        phoneCaptionSources.innerHTML = '';
+      }
+      const optTime = currentTone === 'celtics' ? '16:15' : '14:30';
+      optimalTimeLabel.textContent = t('social.optimalBox', { time: optTime }, locale);
+      return;
+    }
+
     const sos = currentSos || {};
-    const info = resolveMerchantInfo(ctx);
+    const info = resolveMerchantInfo(ctx, null, locale);
     const caption = sos.caption
       || (currentTone === 'celtics'
         ? t('social.fallbackCeltics', { shop: info.name, location: info.shortLoc }, locale)
@@ -499,20 +531,29 @@ export function mountSocialView(container, ctx = {}) {
     }
   }
 
-  async function fetchAndRenderSocialPost() {
+  async function fetchAndRenderSocialPost(localeOverride) {
     const seq = ++requestSeq;
+    const activeLocale = localeOverride || getLocale();
     hasError = false;
     errorNotice.classList.add('is-hidden');
     errorNotice.hidden = true;
     errorNotice.textContent = '';
 
+    if (getProducts().length === 0) {
+      currentSos = null;
+      renderMerchantChrome(null, activeLocale);
+      renderMetaSummary(activeLocale);
+      renderCaptionAndMeta(activeLocale);
+      return;
+    }
+
     try {
-      const res = await api.generateSocialPost(currentTone, getSelectedDate());
+      const res = await api.generateSocialPost(currentTone, getSelectedDate(), activeLocale);
       if (seq !== requestSeq) return;
       currentSos = res?.sos || res || null;
-      renderMerchantChrome(res?.merchant || null);
-      renderMetaSummary();
-      renderCaptionAndMeta();
+      renderMerchantChrome(res?.merchant || null, activeLocale);
+      renderMetaSummary(activeLocale);
+      renderCaptionAndMeta(activeLocale);
     } catch {
       if (seq !== requestSeq) return;
       hasError = true;
@@ -612,6 +653,7 @@ export function mountSocialView(container, ctx = {}) {
     const altText = t('social.uploadAlt', undefined, locale);
     uploadThumb.setAttribute('alt', altText);
     phoneUploadedImg.setAttribute('alt', altText);
+    renderMerchantChrome(null, locale);
     renderMetaSummary(locale);
     renderCaptionAndMeta(locale);
     renderUploadStatus(locale);
@@ -620,6 +662,9 @@ export function mountSocialView(container, ctx = {}) {
     }
     if (hasError) {
       errorNotice.textContent = t('social.errorGenerate', undefined, locale);
+    }
+    if (getProducts().length > 0) {
+      void fetchAndRenderSocialPost(locale);
     }
   });
 

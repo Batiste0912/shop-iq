@@ -127,12 +127,17 @@ export function mountDashboardView(container, ctx = {}) {
       : Array.isArray(ctx?.products)
         ? ctx.products
         : [];
+    const rawSales = rawState.sales ?? ctx?.sales ?? [];
+    const salesCount = Array.isArray(rawSales)
+      ? rawSales.length
+      : (Array.isArray(rawSales?.daily) ? rawSales.daily.length : 0) +
+        (Array.isArray(rawSales?.history) ? rawSales.history.length : 0);
     const copilot = localCopilotOverride || rawState.copilot || ctx?.copilot || null;
     const sosFallback = rawState.sos || ctx?.sos || null;
     const date = rawState.date || ctx?.date || copilot?.forecast?.date || context?.date || '2026-11-17';
     const prefs = typeof ctx?.getPrefs === 'function' ? ctx.getPrefs() || {} : {};
 
-    return { merchant, context, products, copilot, sosFallback, date, prefs };
+    return { merchant, context, products, salesCount, copilot, sosFallback, date, prefs };
   }
 
   function renderChartSvg(snapshot, locale = getLocale()) {
@@ -142,26 +147,33 @@ export function mountDashboardView(container, ctx = {}) {
     if (!svg) return;
 
     const hasProducts = snapshot.products.length > 0;
+    const hasSales = snapshot.salesCount > 0;
     const forecast = hasProducts ? (snapshot.copilot?.forecast || snapshot.context?.forecast || null) : null;
 
     let series = [];
     if (chartMode === 'weekly') {
-      const weeklyData = WEEKLY_MOCKUP_BY_LOCALE[locale === 'en' ? 'en' : 'fr'];
-      series = weeklyData.map((d) => {
-        const deltaPct = Math.round(((d.projected_revenue - d.baseline) / d.baseline) * 100);
-        const signedDelta = `${deltaPct >= 0 ? '+' : ''}${deltaPct}`;
-        return {
-          label: d.label,
-          value: d.projected_revenue,
-          baseline: d.baseline,
-          note: d.note,
-          isPeak: d.is_peak,
-          meta: t('dashboard.chartWeekMeta', {
-            revenue: formatInt(d.projected_revenue),
-            delta: signedDelta,
-          }, locale),
-        };
-      });
+      if (hasProducts || hasSales) {
+        const weeklySource = Array.isArray(forecast?.weekly) && forecast.weekly.length > 0
+          ? forecast.weekly
+          : WEEKLY_MOCKUP_BY_LOCALE[locale === 'en' ? 'en' : 'fr'];
+        series = weeklySource.map((d) => {
+          const rev = Number(d.projected_revenue ?? d.revenue ?? 0);
+          const base = Math.max(1, Number(d.baseline ?? Math.round(rev * 0.85)));
+          const deltaPct = Math.round(((rev - base) / base) * 100);
+          const signedDelta = `${deltaPct >= 0 ? '+' : ''}${deltaPct}`;
+          return {
+            label: d.label,
+            value: rev,
+            baseline: base,
+            note: d.note || '',
+            isPeak: Boolean(d.is_peak ?? d.isPeak),
+            meta: t('dashboard.chartWeekMeta', {
+              revenue: formatInt(rev),
+              delta: signedDelta,
+            }, locale),
+          };
+        });
+      }
     } else if (hasProducts) {
       const hourlyRaw = Array.isArray(forecast?.hourly_curve)
         ? forecast.hourly_curve
@@ -193,7 +205,8 @@ export function mountDashboardView(container, ctx = {}) {
     }
 
     if (series.length === 0) {
-      svg.innerHTML = `<text x="320" y="110" text-anchor="middle" fill="var(--text-muted)" font-size="13">${escapeHtml(t('dashboard.chartEmptyText', undefined, locale))}</text>`;
+      const emptyKey = chartMode === 'weekly' ? 'dashboard.weeklyEmptyText' : 'dashboard.chartEmptyText';
+      svg.innerHTML = `<text x="320" y="110" text-anchor="middle" fill="var(--text-muted)" font-size="13">${escapeHtml(t(emptyKey, undefined, locale))}</text>`;
       if (titleEl) titleEl.textContent = t('dashboard.chartWaitingTitle', undefined, locale);
       if (metaEl) metaEl.textContent = t('dashboard.chartWaitingMeta', undefined, locale);
       return;
@@ -266,7 +279,7 @@ export function mountDashboardView(container, ctx = {}) {
     const tempVal = currentWeather.temp_c ?? currentWeather.temperature_c;
     const tempLabel = tempVal !== undefined && tempVal !== null
       ? `${Number(tempVal) > 0 ? `+${tempVal}` : tempVal}°C`
-      : (copilot?.forecast?.dominant_weather?.split(' ')[0] || '-2°C');
+      : (copilot?.forecast?.dominant_weather?.split(' ')[0] || '--°C');
     const weatherCondition = currentWeather.condition
       || currentWeather.description
       || currentWeather.summary
@@ -641,7 +654,7 @@ export function mountDashboardView(container, ctx = {}) {
       if (btn) btn.disabled = true;
 
       try {
-        const nextCopilot = await ctx.api.generateCopilot(current.date);
+        const nextCopilot = await ctx.api.generateCopilot(current.date, activeLocale);
         localCopilotOverride = nextCopilot;
         if (typeof ctx?.setCopilot === 'function') {
           ctx.setCopilot(nextCopilot);
@@ -657,6 +670,7 @@ export function mountDashboardView(container, ctx = {}) {
         ctx?.showToast?.(
           t('dashboard.toastAiErrorTitle', undefined, errLocale),
           err?.message || t('dashboard.toastAiErrorDesc', undefined, errLocale),
+          'error',
         );
       } finally {
         const currentBtn = container.querySelector('#refreshBriefBtn');

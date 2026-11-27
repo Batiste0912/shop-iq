@@ -3,7 +3,6 @@ import { applyTranslations, getLocale, onLocaleChange, setLocale, t } from '../i
 
 const PREFS_STORAGE_KEY = 'shopiq_settings_prefs';
 const AI_USAGE_STORAGE_KEY = 'shopiq_ai_usage';
-const OWNER_NAME_STORAGE_KEYS = ['shopiq_owner_name', 'localpilot_owner_name'];
 
 /**
  * Escape HTML special characters for safe template rendering.
@@ -21,11 +20,12 @@ function escapeHtml(value) {
 
 /**
  * Safely read and parse a JSON object from localStorage.
- * @param {string} key
+ * @param {string | null} key
  * @param {Record<string, any>} fallback
  * @returns {Record<string, any>}
  */
 function readStoredJson(key, fallback) {
+  if (!key) return { ...fallback };
   try {
     const raw = globalThis.localStorage?.getItem(key);
     if (!raw) return { ...fallback };
@@ -38,39 +38,13 @@ function readStoredJson(key, fallback) {
 
 /**
  * Safely write a JSON object to localStorage.
- * @param {string} key
+ * @param {string | null} key
  * @param {Record<string, any>} value
  */
 function writeStoredJson(key, value) {
+  if (!key) return;
   try {
     globalThis.localStorage?.setItem(key, JSON.stringify(value));
-  } catch {
-    // Ignore storage quota or private mode failures
-  }
-}
-
-/**
- * Safely read a plain string from localStorage.
- * @param {string} key
- * @returns {string}
- */
-function readStoredString(key) {
-  try {
-    const val = globalThis.localStorage?.getItem(key);
-    return typeof val === 'string' ? val : '';
-  } catch {
-    return '';
-  }
-}
-
-/**
- * Safely write a plain string to localStorage.
- * @param {string} key
- * @param {string} value
- */
-function writeStoredString(key, value) {
-  try {
-    globalThis.localStorage?.setItem(key, String(value ?? ''));
   } catch {
     // Ignore storage quota or private mode failures
   }
@@ -90,6 +64,22 @@ export function mountSettingsView(container, ctx = {}) {
     updateMerchant: ctx?.api?.updateMerchant || defaultUpdateMerchant,
   };
 
+  function resolveUserId() {
+    const stateUser = typeof ctx?.getState === 'function' ? ctx.getState()?.user : null;
+    const uid = ctx?.user?.id ?? ctx?.state?.user?.id ?? stateUser?.id ?? null;
+    return uid !== undefined && uid !== null && uid !== '' ? String(uid) : null;
+  }
+
+  function getPrefsStorageKey() {
+    const uid = resolveUserId();
+    return uid ? `${PREFS_STORAGE_KEY}:${uid}` : null;
+  }
+
+  function getUsageStorageKey() {
+    const uid = resolveUserId();
+    return uid ? `${AI_USAGE_STORAGE_KEY}:${uid}` : null;
+  }
+
   const defaultPrefs = {
     firstName: '',
     toggles: {
@@ -101,8 +91,9 @@ export function mountSettingsView(container, ctx = {}) {
   };
 
   function loadPrefs() {
-    const stored = readStoredJson(PREFS_STORAGE_KEY, defaultPrefs);
+    const stored = readStoredJson(getPrefsStorageKey(), defaultPrefs);
     return {
+      ...stored,
       firstName: typeof stored.firstName === 'string' ? stored.firstName : '',
       toggles: {
         morningBrief: stored.toggles?.morningBrief !== undefined ? Boolean(stored.toggles.morningBrief) : true,
@@ -117,29 +108,39 @@ export function mountSettingsView(container, ctx = {}) {
   let merchantFeedbackState = null;
 
   function savePrefs() {
-    writeStoredJson(PREFS_STORAGE_KEY, prefs);
+    writeStoredJson(getPrefsStorageKey(), prefs);
+  }
+
+  function getAuthContext() {
+    const stateObj = typeof ctx?.getState === 'function' ? ctx.getState() || {} : {};
+    const user = ctx?.user || ctx?.state?.user || stateObj.user || {};
+    const merchant = ctx?.merchant || ctx?.state?.merchant || stateObj.merchant || {};
+    return { user, merchant };
   }
 
   function resolveInitialFirstName() {
-    const m = ctx?.merchant || ctx?.state?.merchant || {};
-    if (typeof m.owner_name === 'string' && m.owner_name.trim()) {
-      return m.owner_name;
+    const { user, merchant } = getAuthContext();
+    if (typeof merchant.owner_name === 'string' && merchant.owner_name.trim()) {
+      return merchant.owner_name.trim();
     }
-    for (const key of OWNER_NAME_STORAGE_KEYS) {
-      const val = readStoredString(key);
-      if (val.trim()) return val;
+    if (typeof user.name === 'string' && user.name.trim()) {
+      return user.name.trim();
     }
-    return prefs.firstName || '';
+    return '';
   }
 
   function getMerchantData() {
-    const m = ctx?.merchant || ctx?.state?.merchant || {};
+    const { merchant } = getAuthContext();
     return {
       ownerName: resolveInitialFirstName(),
-      name: m.name || '',
-      location: m.location || '',
-      category: m.category || m.activity_type || '',
-      instagram: m.instagram || m.instagram_handle || '',
+      name: typeof merchant.name === 'string' ? merchant.name : '',
+      location: typeof merchant.location === 'string' ? merchant.location : '',
+      category: typeof (merchant.category ?? merchant.activity_type) === 'string'
+        ? (merchant.category ?? merchant.activity_type)
+        : '',
+      instagram: typeof (merchant.instagram ?? merchant.instagram_handle) === 'string'
+        ? (merchant.instagram ?? merchant.instagram_handle)
+        : '',
     };
   }
 
@@ -147,29 +148,29 @@ export function mountSettingsView(container, ctx = {}) {
     if (typeof ctx?.getAiUsage === 'function') {
       const raw = ctx.getAiUsage() || {};
       const used = Number(raw.used ?? raw.count ?? raw.calls ?? 0);
-      const limit = Math.max(1, Number(raw.limit ?? 20));
+      const limit = Math.max(1, Number(raw.limit ?? prefs.dailyLimit ?? 50));
       const breakdown = raw.breakdown && typeof raw.breakdown === 'object' ? raw.breakdown : {};
       return {
         used,
         limit,
         hardLimit: Boolean(raw.hardLimit),
-        chat: Number(breakdown.chat ?? raw.chat ?? used),
+        chat: Number(breakdown.chat ?? raw.chat ?? 0),
         sos: Number(breakdown.sos ?? raw.sos ?? 0),
         brief: Number(breakdown.brief ?? raw.brief ?? 0),
       };
     }
-    const stored = readStoredJson(AI_USAGE_STORAGE_KEY, {
-      used: 4,
-      limit: 50,
+    const stored = readStoredJson(getUsageStorageKey(), {
+      used: 0,
+      limit: Number(prefs.dailyLimit ?? 50),
       hardLimit: false,
-      chat: 2,
-      sos: 1,
-      brief: 1,
+      chat: 0,
+      sos: 0,
+      brief: 0,
     });
     const used = Number(stored.used ?? ((stored.chat || 0) + (stored.sos || 0) + (stored.brief || 0)));
     return {
       used,
-      limit: Math.max(1, Number(stored.limit ?? 50)),
+      limit: Math.max(1, Number(stored.limit ?? prefs.dailyLimit ?? 50)),
       hardLimit: Boolean(stored.hardLimit),
       chat: Number(stored.chat ?? 0),
       sos: Number(stored.sos ?? 0),
@@ -328,8 +329,8 @@ export function mountSettingsView(container, ctx = {}) {
               <span style="font-size: 12px; color: var(--text-muted);" data-i18n="settings.themeSub">${escapeHtml(t('settings.themeSub', undefined, initialLocale))}</span>
             </div>
             <div class="segmented" role="group" data-i18n-aria="settings.themeAria" aria-label="${escapeHtml(t('settings.themeAria', undefined, initialLocale))}">
-              <button type="button" class="segmented-btn ${initialTheme === 'light' ? 'is-active' : ''}" data-theme="light" aria-pressed="${initialTheme === 'light'}" data-i18n="settings.themeLight">${escapeHtml(t('settings.themeLight', undefined, initialLocale))}</button>
-              <button type="button" class="segmented-btn ${initialTheme === 'dark' ? 'is-active' : ''}" data-theme="dark" aria-pressed="${initialTheme === 'dark'}" data-i18n="settings.themeDark">${escapeHtml(t('settings.themeDark', undefined, initialLocale))}</button>
+              <button type="button" class="segmented-btn ${initialTheme === 'light' ? 'is-active' : ''}" data-theme="light" data-theme-choice="light" aria-pressed="${initialTheme === 'light'}" data-i18n="settings.themeLight">${escapeHtml(t('settings.themeLight', undefined, initialLocale))}</button>
+              <button type="button" class="segmented-btn ${initialTheme === 'dark' ? 'is-active' : ''}" data-theme="dark" data-theme-choice="dark" aria-pressed="${initialTheme === 'dark'}" data-i18n="settings.themeDark">${escapeHtml(t('settings.themeDark', undefined, initialLocale))}</button>
             </div>
           </div>
 
@@ -539,7 +540,6 @@ export function mountSettingsView(container, ctx = {}) {
   function persistFirstName() {
     prefs.firstName = firstNameInput.value;
     savePrefs();
-    writeStoredString(OWNER_NAME_STORAGE_KEYS[0], firstNameInput.value);
   }
 
   firstNameInput.addEventListener('input', persistFirstName);
@@ -589,7 +589,6 @@ export function mountSettingsView(container, ctx = {}) {
         if (typeof res.merchant.owner_name === 'string') {
           prefs.firstName = res.merchant.owner_name;
           savePrefs();
-          writeStoredString(OWNER_NAME_STORAGE_KEYS[0], res.merchant.owner_name);
         }
         ctx?.onMerchantUpdated?.(res.merchant);
       }
@@ -602,12 +601,19 @@ export function mountSettingsView(container, ctx = {}) {
     } catch (err) {
       merchantFeedbackState = { type: 'error', message: err?.message || '' };
       renderMerchantFeedback(locale);
+      ctx?.showToast?.(
+        t('settings.merchantSaveError', undefined, locale),
+        err?.message || '',
+        'error',
+      );
     }
   });
 
   for (const btn of themeButtons) {
     btn.addEventListener('click', () => {
       const theme = btn.getAttribute('data-theme') || 'light';
+      prefs.theme = theme;
+      savePrefs();
       if (typeof ctx?.setTheme === 'function') {
         ctx.setTheme(theme);
       } else {
@@ -648,11 +654,13 @@ export function mountSettingsView(container, ctx = {}) {
     const parsed = Number(rawValue);
     if (!Number.isFinite(parsed) || parsed <= 0) return;
     const limit = Math.round(parsed);
+    prefs.dailyLimit = limit;
+    savePrefs();
     if (typeof ctx?.setAiLimit === 'function') {
       ctx.setAiLimit(limit);
     } else {
       const current = getUsageSnapshot();
-      writeStoredJson(AI_USAGE_STORAGE_KEY, { ...current, limit });
+      writeStoredJson(getUsageStorageKey(), { ...current, limit });
     }
     renderQuotaCard();
   }
@@ -672,7 +680,7 @@ export function mountSettingsView(container, ctx = {}) {
       ctx.setAiHardLimit(enabled);
     } else {
       const current = getUsageSnapshot();
-      writeStoredJson(AI_USAGE_STORAGE_KEY, { ...current, hardLimit: enabled });
+      writeStoredJson(getUsageStorageKey(), { ...current, hardLimit: enabled });
     }
     renderQuotaCard();
   });
@@ -683,7 +691,7 @@ export function mountSettingsView(container, ctx = {}) {
       ctx.resetAiUsage();
     } else {
       const current = getUsageSnapshot();
-      writeStoredJson(AI_USAGE_STORAGE_KEY, {
+      writeStoredJson(getUsageStorageKey(), {
         ...current,
         used: 0,
         chat: 0,

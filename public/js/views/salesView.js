@@ -210,7 +210,7 @@ function normalizeSalesEntries(rawSales) {
   return [];
 }
 
-function buildSalesTemplate(defaultDate) {
+function buildSalesTemplate() {
   return `
     <div class="view-header">
       <div>
@@ -232,7 +232,7 @@ function buildSalesTemplate(defaultDate) {
           <div class="two-col-grid" style="gap: 12px;">
             <div>
               <label class="field-label" for="saleDateInput" data-i18n="sales.dateLabel">${escapeHtml(t('sales.dateLabel'))}</label>
-              <input class="field-input" type="date" id="saleDateInput" name="date" value="${escapeHtml(defaultDate)}" required>
+              <input class="field-input" type="date" id="saleDateInput" name="date" value="" required>
             </div>
             <div>
               <label class="field-label" for="saleAmountInput" data-i18n="sales.revenueLabel">${escapeHtml(t('sales.revenueLabel'))}</label>
@@ -317,8 +317,7 @@ export function mountSalesView(container, ctx) {
     sales: initialState.sales ?? [],
   };
 
-  const todayIso = new Date().toISOString().slice(0, 10);
-  setHtml(container, buildSalesTemplate(todayIso));
+  setHtml(container, buildSalesTemplate());
 
   const dailyForm = container.querySelector('#dailySaleForm');
   const starSelect = container.querySelector('#saleStarSelect');
@@ -335,7 +334,7 @@ export function mountSalesView(container, ctx) {
   function renderStarProductOptions() {
     if (!starSelect) return;
     const latestProducts = ctx?.getState?.()?.products;
-    if (Array.isArray(latestProducts) && latestProducts.length > 0) {
+    if (Array.isArray(latestProducts)) {
       state.products = latestProducts;
     }
 

@@ -111,32 +111,21 @@ export async function initAppShell(options = {}) {
     }
   });
 
-  // Load persisted appearance preferences (supports both app prefs & settingsView prefs)
+  // Load persisted app-level appearance preferences
   const storedAppPrefs = readJsonFromStorage(storage, APP_PREFS_KEY, {
     theme: 'light',
     sidebar: 'expanded',
     sidebarStyle: 'patine',
   });
-  const storedSettingsPrefs = readJsonFromStorage(storage, SETTINGS_PREFS_KEY, {});
 
   const prefs = {
     theme: storedAppPrefs.theme === 'dark' ? 'dark' : 'light',
     sidebar: storedAppPrefs.sidebar === 'collapsed' ? 'collapsed' : 'expanded',
-    sidebarStyle: (storedSettingsPrefs.sidebarStyle === 'marine' || storedAppPrefs.sidebarStyle === 'marine')
-      ? 'marine'
-      : 'patine',
+    sidebarStyle: storedAppPrefs.sidebarStyle === 'marine' ? 'marine' : 'patine',
   };
 
-  let aiUsage = readJsonFromStorage(storage, AI_USAGE_KEY, {
-    used: 0,
-    limit: 50,
-    hardLimit: false,
-    chat: 0,
-    sos: 0,
-    brief: 0,
-  });
-
   const state = {
+    user: null,
     merchant: null,
     context: null,
     products: [],
@@ -151,7 +140,13 @@ export async function initAppShell(options = {}) {
   let currentView = 'dashboard';
   let toastTimer = null;
   let refreshInFlight = null;
+  let localeBriefSeq = 0;
   const views = {};
+
+  function getUserScopedKey(baseKey) {
+    const uid = state.user?.id;
+    return uid !== undefined && uid !== null && uid !== '' ? `${baseKey}:${uid}` : null;
+  }
 
   function applyTheme(nextTheme, persist = true) {
     const normalized = nextTheme === 'dark' ? 'dark' : 'light';
@@ -168,6 +163,11 @@ export async function initAppShell(options = {}) {
 
     if (persist) {
       writeJsonToStorage(storage, APP_PREFS_KEY, prefs);
+      const settingsKey = getUserScopedKey(SETTINGS_PREFS_KEY);
+      if (settingsKey) {
+        const existingSettings = readJsonFromStorage(storage, settingsKey, {});
+        writeJsonToStorage(storage, settingsKey, { ...existingSettings, theme: normalized });
+      }
     }
   }
 
@@ -179,8 +179,11 @@ export async function initAppShell(options = {}) {
 
     if (persist) {
       writeJsonToStorage(storage, APP_PREFS_KEY, prefs);
-      const existingSettings = readJsonFromStorage(storage, SETTINGS_PREFS_KEY, {});
-      writeJsonToStorage(storage, SETTINGS_PREFS_KEY, { ...existingSettings, sidebarStyle: normalized });
+      const settingsKey = getUserScopedKey(SETTINGS_PREFS_KEY);
+      if (settingsKey) {
+        const existingSettings = readJsonFromStorage(storage, settingsKey, {});
+        writeJsonToStorage(storage, settingsKey, { ...existingSettings, sidebarStyle: normalized });
+      }
     }
   }
 
@@ -204,9 +207,21 @@ export async function initAppShell(options = {}) {
   applySidebarStyle(prefs.sidebarStyle, false);
   applySidebarMode(prefs.sidebar, false);
 
-  // 1. Onboarding gate via GET /api/onboarding/status
-  const status = await api.getOnboardingStatus();
-  if (!status || !status.completed) {
+  // 1. Auth & onboarding gate via GET /api/auth/me
+  let me = null;
+  try {
+    me = typeof api.getMe === 'function' ? await api.getMe() : null;
+  } catch {
+    urlNavigate('/auth.html?mode=login');
+    return { redirected: true };
+  }
+
+  if (!me || me.authenticated === false || (!me.authenticated && !me.user)) {
+    urlNavigate('/auth.html?mode=login');
+    return { redirected: true };
+  }
+
+  if (!me.onboardingCompleted) {
     urlNavigate('/auth.html');
     return { redirected: true };
   }
@@ -218,7 +233,28 @@ export async function initAppShell(options = {}) {
     // Ignore storage errors
   }
 
-  state.merchant = status.merchant || null;
+  state.user = me.user || null;
+  state.merchant = me.merchant || null;
+
+  const settingsKey = getUserScopedKey(SETTINGS_PREFS_KEY);
+  const storedSettingsPrefs = settingsKey ? readJsonFromStorage(storage, settingsKey, {}) : {};
+  if (storedSettingsPrefs.sidebarStyle === 'marine' || storedSettingsPrefs.sidebarStyle === 'patine') {
+    applySidebarStyle(storedSettingsPrefs.sidebarStyle, false);
+  }
+  if (storedSettingsPrefs.theme === 'dark' || storedSettingsPrefs.theme === 'light') {
+    applyTheme(storedSettingsPrefs.theme, false);
+  }
+
+  const defaultAiUsage = {
+    used: 0,
+    limit: 50,
+    hardLimit: false,
+    chat: 0,
+    sos: 0,
+    brief: 0,
+  };
+  const aiUsageKey = getUserScopedKey(AI_USAGE_KEY);
+  let aiUsage = aiUsageKey ? readJsonFromStorage(storage, aiUsageKey, defaultAiUsage) : { ...defaultAiUsage };
 
   function showToast(titleOrMsg, descOrType = '') {
     const toast = doc.getElementById('appToast');
@@ -246,7 +282,8 @@ export async function initAppShell(options = {}) {
   }
 
   function getAiUsage() {
-    const stored = readJsonFromStorage(storage, AI_USAGE_KEY, aiUsage);
+    const key = getUserScopedKey(AI_USAGE_KEY);
+    const stored = key ? readJsonFromStorage(storage, key, aiUsage) : aiUsage;
     aiUsage = {
       used: Number(stored.used ?? ((stored.chat || 0) + (stored.sos || 0) + (stored.brief || 0))),
       limit: Math.max(1, Number(stored.limit ?? 50)),
@@ -260,7 +297,10 @@ export async function initAppShell(options = {}) {
 
   function saveAiUsage(nextUsage) {
     aiUsage = { ...nextUsage };
-    writeJsonToStorage(storage, AI_USAGE_KEY, aiUsage);
+    const key = getUserScopedKey(AI_USAGE_KEY);
+    if (key) {
+      writeJsonToStorage(storage, key, aiUsage);
+    }
   }
 
   function consumeAiQuota(bucket = 'chat') {
@@ -300,10 +340,13 @@ export async function initAppShell(options = {}) {
   }
 
   function getPrefs() {
-    const settings = readJsonFromStorage(storage, SETTINGS_PREFS_KEY, {});
+    const key = getUserScopedKey(SETTINGS_PREFS_KEY);
+    const settings = key ? readJsonFromStorage(storage, key, {}) : {};
     const ownerName = typeof state.merchant?.owner_name === 'string' && state.merchant.owner_name.trim()
       ? state.merchant.owner_name.trim()
-      : (typeof settings.firstName === 'string' ? settings.firstName : '');
+      : (typeof state.user?.name === 'string' && state.user.name.trim()
+          ? state.user.name.trim()
+          : (typeof settings.firstName === 'string' ? settings.firstName : ''));
     return {
       ...prefs,
       firstName: ownerName,
@@ -366,15 +409,17 @@ export async function initAppShell(options = {}) {
     const { list: weather, current: firstWeather } = normalizeWeatherContext(state.context?.weather);
     const events = Array.isArray(state.context?.events) ? state.context.events : [];
     const products = Array.isArray(state.products) ? state.products : [];
-    const settingsPrefs = readJsonFromStorage(storage, SETTINGS_PREFS_KEY, {});
+    const settingsKeyScoped = getUserScopedKey(SETTINGS_PREFS_KEY);
+    const settingsPrefs = settingsKeyScoped ? readJsonFromStorage(storage, settingsKeyScoped, {}) : {};
 
     const shopName = merchant.name || t('shell.defaultShop', undefined, activeLocale);
     const fullLocation = merchant.location || state.context?.live_location || 'Boston Common';
     const shortLocation = String(fullLocation).split('-')[0].trim() || fullLocation;
 
     const merchantOwner = typeof merchant.owner_name === 'string' ? merchant.owner_name.trim() : '';
+    const userOwner = typeof state.user?.name === 'string' ? state.user.name.trim() : '';
     const prefFirstName = typeof settingsPrefs.firstName === 'string' ? settingsPrefs.firstName.trim() : '';
-    const ownerDisplay = merchantOwner || prefFirstName || shopName;
+    const ownerDisplay = merchantOwner || userOwner || prefFirstName || shopName;
 
     const ownerEl = doc.getElementById('topbarOwnerName');
     const shopEl = doc.getElementById('topbarShopName');
@@ -530,7 +575,7 @@ export async function initAppShell(options = {}) {
 
     if (state.products.length > 0 && typeof api.generateCopilot === 'function') {
       try {
-        state.copilot = await api.generateCopilot(state.date);
+        state.copilot = await api.generateCopilot(state.date, getLocale(storage));
       } catch {
         state.copilot = null;
       }
@@ -567,6 +612,12 @@ export async function initAppShell(options = {}) {
 
   const ctx = {
     api,
+    get user() {
+      return state.user;
+    },
+    set user(val) {
+      state.user = val;
+    },
     get merchant() {
       return state.merchant;
     },
@@ -671,7 +722,20 @@ export async function initAppShell(options = {}) {
   });
 
   // Wire logout button inside account popover
-  doc.getElementById('logoutBtn')?.addEventListener('click', () => {
+  doc.getElementById('logoutBtn')?.addEventListener('click', async () => {
+    try {
+      if (typeof api.logout === 'function') {
+        await api.logout();
+      }
+    } catch {
+      // Proceed with local session cleanup even if network fails
+    }
+    state.user = null;
+    state.merchant = null;
+    state.products = [];
+    state.sales = [];
+    state.copilot = null;
+    state.context = null;
     try {
       storage?.setItem?.(LOGGED_OUT_KEY, '1');
     } catch {
@@ -692,6 +756,18 @@ export async function initAppShell(options = {}) {
   // Subscribe to locale changes (both from topbar and programmatic setLocale / settingsView)
   const unsubscribeLocale = onLocaleChange((nextLocale) => {
     syncShellLocale(nextLocale);
+    if (state.products.length > 0 && typeof api.generateCopilot === 'function') {
+      const seq = ++localeBriefSeq;
+      void api.generateCopilot(state.date, nextLocale)
+        .then((res) => {
+          if (seq !== localeBriefSeq) return;
+          state.copilot = res;
+          views.dashboard?.refresh?.();
+        })
+        .catch(() => {
+          // Keep existing brief if re-fetch fails
+        });
+    }
   });
 
   // Wire shell theme toggle buttons (Clair / Sombre)

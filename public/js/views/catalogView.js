@@ -5,8 +5,6 @@
 
 import { applyTranslations, onLocaleChange, t } from '../i18n.js';
 
-const DEFAULT_EXPIRY_DATE = () => new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
-
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -135,7 +133,7 @@ function buildProductRowHtml(product) {
   `;
 }
 
-function buildCatalogTemplate(defaultExpiry) {
+function buildCatalogTemplate() {
   return `
     <div class="view-header">
       <div>
@@ -237,31 +235,31 @@ function buildCatalogTemplate(defaultExpiry) {
           <div class="two-col-grid" style="gap: 12px;">
             <div>
               <label class="field-label" for="modalProdStock" data-i18n="catalog.modalStockLabel">${escapeHtml(t('catalog.modalStockLabel'))}</label>
-              <input class="field-input tabular" type="number" id="modalProdStock" name="stock" value="30" required>
+              <input class="field-input tabular" type="number" id="modalProdStock" name="stock" value="" placeholder="0" required>
             </div>
             <div>
               <label class="field-label" for="modalProdThreshold" data-i18n="catalog.modalThresholdLabel">${escapeHtml(t('catalog.modalThresholdLabel'))}</label>
-              <input class="field-input tabular" type="number" id="modalProdThreshold" name="threshold" value="10">
+              <input class="field-input tabular" type="number" id="modalProdThreshold" name="threshold" value="" placeholder="10">
             </div>
           </div>
 
           <div class="two-col-grid" style="gap: 12px;">
             <div>
               <label class="field-label" for="modalProdPrice" data-i18n="catalog.modalPriceLabel">${escapeHtml(t('catalog.modalPriceLabel'))}</label>
-              <input class="field-input tabular" type="number" step="0.01" min="0" id="modalProdPrice" name="price" value="5.50" required>
+              <input class="field-input tabular" type="number" step="0.01" min="0" id="modalProdPrice" name="price" value="" placeholder="0.00" required>
             </div>
             <div>
               <label class="field-label" for="modalProdCost" data-i18n="catalog.modalCostLabel">${escapeHtml(t('catalog.modalCostLabel'))}</label>
-              <input class="field-input tabular" type="number" step="0.01" min="0" id="modalProdCost" name="cost" value="1.50">
+              <input class="field-input tabular" type="number" step="0.01" min="0" id="modalProdCost" name="cost" value="" placeholder="0.00">
             </div>
           </div>
 
           <div class="pref-row">
             <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
-              <input type="checkbox" id="modalProdPerishable" name="perishable" checked>
+              <input type="checkbox" id="modalProdPerishable" name="perishable">
               <span data-i18n="catalog.modalPerishableLabel">${escapeHtml(t('catalog.modalPerishableLabel'))}</span>
             </label>
-            <input class="field-input" type="date" id="modalProdExpiry" name="expiry_date" value="${escapeHtml(defaultExpiry)}" style="width: 154px; padding: 6px 10px;">
+            <input class="field-input" type="date" id="modalProdExpiry" name="expiry_date" value="" disabled style="width: 154px; padding: 6px 10px;">
           </div>
 
           <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
@@ -291,7 +289,7 @@ export function mountCatalogView(container, ctx) {
     search: '',
   };
 
-  setHtml(container, buildCatalogTemplate(DEFAULT_EXPIRY_DATE()));
+  setHtml(container, buildCatalogTemplate());
 
   const totalEl = container.querySelector('#catTotalCount');
   const expiringEl = container.querySelector('#catExpiringCount');
@@ -403,6 +401,9 @@ export function mountCatalogView(container, ctx) {
   perishableCheckbox?.addEventListener('change', () => {
     if (expiryInput) {
       expiryInput.disabled = !perishableCheckbox.checked;
+      if (!perishableCheckbox.checked) {
+        expiryInput.value = '';
+      }
     }
   });
 
@@ -450,8 +451,11 @@ export function mountCatalogView(container, ctx) {
         state.products = [...state.products, created];
       }
       addForm.reset();
-      if (perishableCheckbox) perishableCheckbox.checked = true;
-      if (expiryInput) expiryInput.disabled = false;
+      if (perishableCheckbox) perishableCheckbox.checked = false;
+      if (expiryInput) {
+        expiryInput.value = '';
+        expiryInput.disabled = true;
+      }
       toggleModal(false);
       await refresh();
       await ctx?.refreshData?.();

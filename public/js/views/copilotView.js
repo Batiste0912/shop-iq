@@ -3,6 +3,7 @@ import {
   sendChatMessage as defaultSendChatMessage,
 } from '../api.js';
 import { applyTranslations, getLocale, onLocaleChange, t } from '../i18n.js';
+import { renderMarkdown } from '../markdown.js';
 
 const QUICK_PILLS = [
   {
@@ -46,12 +47,21 @@ function escapeHtml(value) {
 }
 
 /**
- * Format assistant reply text with escaped HTML and line breaks.
+ * Format plain text (user messages, notices, errors) with escaped HTML and line breaks.
  * @param {string} text
  * @returns {string}
  */
 function formatMessageHtml(text) {
   return escapeHtml(text).replace(/\n/g, '<br>');
+}
+
+/**
+ * Render assistant reply Markdown into XSS-safe HTML wrapped in `.chat-markdown`.
+ * @param {string} text
+ * @returns {string}
+ */
+function formatAssistantMarkdownHtml(text) {
+  return `<div class="chat-markdown">${renderMarkdown(String(text ?? ''))}</div>`;
 }
 
 /**
@@ -261,7 +271,7 @@ export function mountCopilotView(container, ctx = {}) {
         const sources = entry.toolNames && entry.toolNames.length > 0
           ? entry.toolNames
           : [t('copilot.localMcpSource', undefined, locale)];
-        appendMessageBubble('assistant', formatMessageHtml(entry.text), sources);
+        appendMessageBubble('assistant', formatAssistantMarkdownHtml(entry.text), sources);
       }
     }
   }
@@ -325,7 +335,7 @@ export function mountCopilotView(container, ctx = {}) {
       history.push({ role: 'user', text: message });
       history.push({ role: 'assistant', text: replyText });
       renderedEntries.push({ kind: 'assistant', text: replyText, toolNames });
-      appendMessageBubble('assistant', formatMessageHtml(replyText), sources);
+      appendMessageBubble('assistant', formatAssistantMarkdownHtml(replyText), sources);
     } catch (err) {
       loadingBubble.remove();
       const activeLocale = getLocale();

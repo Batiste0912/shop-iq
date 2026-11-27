@@ -5,10 +5,18 @@
 
 import { applyTranslations, getLocale, onLocaleChange, t } from '../i18n.js';
 
-const SAMPLE_CSV_3_DAYS = `date,produit,quantite,total
+function getSampleCsv3Days(locale = getLocale()) {
+  if (locale === 'en') {
+    return `date,product,quantity,total
+2026-11-12,Spiced Hot Chocolate,38,247.00
+2026-11-13,Liege Waffle,45,225.00
+2026-11-14,Spiced Hot Cider,32,166.40`;
+  }
+  return `date,produit,quantite,total
 2026-11-12,Chocolat Chaud Épicé,38,247.00
 2026-11-13,Gaufre de Liège,45,225.00
 2026-11-14,Cidre Chaud aux Épices,32,166.40`;
+}
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -511,7 +519,7 @@ export function mountSalesView(container, ctx) {
 
   loadSampleCsvBtn?.addEventListener('click', async () => {
     try {
-      await importCsvText(SAMPLE_CSV_3_DAYS, 'CSV');
+      await importCsvText(getSampleCsv3Days(getLocale()), 'CSV');
     } catch (err) {
       ctx?.showToast?.(err?.message || t('sales.toastSampleError'), 'error');
     }

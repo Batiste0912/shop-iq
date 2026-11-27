@@ -82,16 +82,6 @@ rl.on('line', async (line: string) => {
 
     case 'tools/list': {
       const tools = mcp.listTools();
-      // Add get_merchant_profile tool
-      tools.push({
-        name: 'get_merchant_profile',
-        description: 'Récupère les informations du profil du marchand (nom, emplacement, type d\'activité, instagram)',
-        inputSchema: {
-          type: 'object',
-          properties: {}
-        }
-      });
-
       sendResponse(id, { tools });
       break;
     }

@@ -328,10 +328,23 @@ export function addProduct(db: DatabaseSync, p: Omit<Product, 'id'>, merchantId?
   return db.prepare('SELECT * FROM products WHERE rowid = last_insert_rowid()').get() as unknown as Product;
 }
 
-export function updateProductStock(
+export interface ProductUpdateInput {
+  name?: string;
+  category?: string;
+  price?: number;
+  cost?: number;
+  stock?: number;
+  delta?: number;
+  threshold?: number;
+  perishable?: number | boolean;
+  expiry_date?: string | null;
+  sensitivity?: string;
+}
+
+export function updateProduct(
   db: DatabaseSync,
   id: number | string,
-  update: { delta?: number; stock?: number },
+  updates: ProductUpdateInput,
   merchantId?: string
 ): Product | null {
   const existing = (
@@ -345,19 +358,68 @@ export function updateProductStock(
   }
 
   let nextStock = existing.stock;
-  if (update.stock !== undefined) {
-    nextStock = Math.max(0, Math.round(update.stock));
-  } else if (update.delta !== undefined) {
-    nextStock = Math.max(0, Math.round(existing.stock + update.delta));
+  if (updates.stock !== undefined) {
+    nextStock = Math.max(0, Math.round(updates.stock));
+  } else if (updates.delta !== undefined) {
+    nextStock = Math.max(0, Math.round(existing.stock + updates.delta));
   }
 
+  const nextName = updates.name !== undefined ? updates.name : existing.name;
+  const nextCategory = updates.category !== undefined ? updates.category : existing.category;
+  const nextPrice = updates.price !== undefined ? updates.price : existing.price;
+  const nextCost = updates.cost !== undefined ? updates.cost : existing.cost;
+  const nextThreshold = updates.threshold !== undefined ? Math.max(0, Math.round(updates.threshold)) : existing.threshold;
+  const nextPerishable = updates.perishable !== undefined ? (updates.perishable ? 1 : 0) : existing.perishable;
+  const nextExpiryDate = updates.expiry_date !== undefined ? updates.expiry_date : existing.expiry_date;
+  const nextSensitivity = updates.sensitivity !== undefined ? updates.sensitivity : existing.sensitivity;
+
   if (merchantId !== undefined) {
-    db.prepare('UPDATE products SET stock = ? WHERE id = ? AND merchant_id = ?').run(nextStock, id, merchantId);
+    db.prepare(`
+      UPDATE products
+      SET name = ?, category = ?, price = ?, cost = ?, stock = ?, threshold = ?, perishable = ?, expiry_date = ?, sensitivity = ?
+      WHERE id = ? AND merchant_id = ?
+    `).run(
+      nextName,
+      nextCategory,
+      nextPrice,
+      nextCost,
+      nextStock,
+      nextThreshold,
+      nextPerishable,
+      nextExpiryDate,
+      nextSensitivity,
+      id,
+      merchantId
+    );
     return db.prepare('SELECT * FROM products WHERE id = ? AND merchant_id = ?').get(id, merchantId) as unknown as Product;
   }
 
-  db.prepare('UPDATE products SET stock = ? WHERE id = ?').run(nextStock, id);
+  db.prepare(`
+    UPDATE products
+    SET name = ?, category = ?, price = ?, cost = ?, stock = ?, threshold = ?, perishable = ?, expiry_date = ?, sensitivity = ?
+    WHERE id = ?
+  `).run(
+    nextName,
+    nextCategory,
+    nextPrice,
+    nextCost,
+    nextStock,
+    nextThreshold,
+    nextPerishable,
+    nextExpiryDate,
+    nextSensitivity,
+    id
+  );
   return db.prepare('SELECT * FROM products WHERE id = ?').get(id) as unknown as Product;
+}
+
+export function updateProductStock(
+  db: DatabaseSync,
+  id: number | string,
+  update: { delta?: number; stock?: number },
+  merchantId?: string
+): Product | null {
+  return updateProduct(db, id, update, merchantId);
 }
 
 export function deleteProduct(db: DatabaseSync, id: number | string, merchantId?: string): boolean {

@@ -281,7 +281,16 @@ export async function initLandingPage(options = {}) {
 
   const getActiveLocale = () => currentLocale;
 
+  const syncStageHours = (locale) => {
+    doc.querySelectorAll('[data-stage-hour]').forEach((el) => {
+      const hour = el.getAttribute('data-stage-hour');
+      if (!hour) return;
+      el.textContent = locale === 'en' ? `${hour}:00` : `${hour}h`;
+    });
+  };
+
   applyTranslations(doc, currentLocale);
+  syncStageHours(currentLocale);
   doc.title = t('landing.pageTitle', undefined, currentLocale);
 
   wireMobileMenu(doc);
@@ -293,6 +302,7 @@ export async function initLandingPage(options = {}) {
     currentLocale = locale;
     doc.title = t('landing.pageTitle', undefined, locale);
     applyTranslations(doc, locale);
+    syncStageHours(locale);
     dayCtrl.render(locale);
     billingCtrl.render(locale);
     sosCtrl.syncLocale(locale);

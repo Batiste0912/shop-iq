@@ -102,6 +102,24 @@ function extractCurrentWeather(context) {
   return {};
 }
 
+function formatHourlyChartLabel(item, locale) {
+  if (typeof item?.hour === 'number' && Number.isFinite(item.hour)) {
+    const h = Math.trunc(item.hour);
+    return locale === 'en' ? `${h}:00` : `${h}h`;
+  }
+  const raw = String(item?.label ?? item?.hour ?? '').trim();
+  const match = raw.match(/^(\d{1,2})(?:[:h](\d{2}))?$/i);
+  if (match) {
+    const h = String(Number(match[1]));
+    const mins = match[2] || '00';
+    if (locale === 'en') {
+      return `${h}:${mins}`;
+    }
+    return mins === '00' ? `${h}h` : `${h}h${mins}`;
+  }
+  return raw;
+}
+
 /**
  * Mount the ShopIQ Dashboard view into `container`.
  *
@@ -184,7 +202,7 @@ export function mountDashboardView(container, ctx = {}) {
         const rev = Number(item.projected_revenue ?? item.revenue ?? 0);
         const traffic = Number(item.pedestrian_traffic ?? item.traffic ?? 0);
         const isPeak = Boolean(item.is_peak ?? item.isPeak);
-        const label = item.label || (typeof item.hour === 'number' ? `${item.hour}h` : String(item.hour || ''));
+        const label = formatHourlyChartLabel(item, locale);
         const baseline = Math.round(rev * 0.78);
         return {
           label,

@@ -122,12 +122,12 @@
         </div>
 
         <div class="topbar-right">
-          <button type="button" class="context-chip context-pill" id="contextPopoverBtn" data-popover-target="contextPopover" aria-haspopup="true" aria-expanded="false">
+          <button type="button" class="context-chip context-pill" id="contextTriggerBtn" data-popover-target="contextPopover" aria-haspopup="true" aria-expanded="false">
             <span id="topbarLocationText">Boston</span>
             <span class="context-chip-sep"></span>
             <span class="tabular" id="topbarTempText">--°C</span>
             <span class="context-chip-sep"></span>
-            <span id="topbarEventText" style="color: var(--color-brique);">Météo &amp; Événements</span>
+            <span id="topbarEventText" style="color: var(--color-brique);" data-i18n="shell.defaultContextEvent">Météo &amp; Événements</span>
           </button>
 
           <div class="lang-switch" role="group" data-i18n-aria="common.languageLabel" aria-label="Langue">
@@ -143,8 +143,8 @@
           <button type="button" class="account-trigger" id="accountPopoverBtn" data-popover-target="accountPopover" data-i18n-aria="shell.accountAria" aria-label="Compte commerçant" aria-haspopup="true" aria-expanded="false">
             <div class="account-avatar" id="topbarAvatar">S</div>
             <div class="account-meta">
-              <strong id="topbarOwnerName">Commerçant</strong>
-              <span id="topbarShopName">Mon Commerce</span>
+              <strong id="topbarOwnerName" data-i18n="shell.defaultOwner">Commerçant</strong>
+              <span id="topbarShopName" data-i18n="shell.defaultShop">Mon Commerce</span>
             </div>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
           </button>
@@ -164,7 +164,7 @@
           <div class="topbar-popover is-hidden" id="notifPopover" hidden>
             <div class="popover-head">
               <strong data-i18n="shell.notifPopoverTitle">Alertes du jour</strong>
-              <span class="pill-badge pill-brique" id="notifCountPill">0 alerte</span>
+              <span class="pill-badge pill-brique" id="notifCountPill" data-i18n="shell.notifCountZero">0 alerte</span>
             </div>
             <div class="popover-list" id="notifPopoverList">
               <div class="popover-item" data-i18n="shell.notifEmpty">Aucune alerte DLUO ou rupture aujourd'hui.</div>

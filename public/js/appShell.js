@@ -81,6 +81,20 @@ function normalizeWeatherContext(rawWeather) {
   return { list: [], current: undefined };
 }
 
+function formatWeatherHour(hourVal, locale) {
+  const raw = String(hourVal ?? '').trim();
+  const match = raw.match(/^(\d{1,2})(?:[:h](\d{2}))?$/i);
+  if (match) {
+    const h = String(Number(match[1]));
+    const mins = match[2] || '00';
+    if (locale === 'en') {
+      return `${h}:${mins}`;
+    }
+    return mins === '00' ? `${h}h` : `${h}h${mins}`;
+  }
+  return raw;
+}
+
 /**
  * Initialize the ShopIQ unified application shell.
  *
@@ -141,6 +155,7 @@ export async function initAppShell(options = {}) {
   let toastTimer = null;
   let refreshInFlight = null;
   let localeBriefSeq = 0;
+  let localeContextSeq = 0;
   const views = {};
 
   function getUserScopedKey(baseKey) {
@@ -361,7 +376,7 @@ export async function initAppShell(options = {}) {
 
   function closeAllPopovers() {
     const map = [
-      { btn: 'contextPopoverBtn', panel: 'contextPopover' },
+      { btn: 'contextTriggerBtn', panel: 'contextPopover' },
       { btn: 'notifPopoverBtn', panel: 'notifPopover' },
       { btn: 'accountPopoverBtn', panel: 'accountPopover' },
     ];
@@ -462,7 +477,8 @@ export async function initAppShell(options = {}) {
         ? weather.slice(0, 4).map((w) => {
             const temp = w.temp_c ?? w.temperature_c ?? 0;
             const cond = w.condition || w.description || '';
-            return `${w.hour}h: ${temp > 0 ? `+${temp}` : temp}°C${cond ? ` (${cond})` : ''}`;
+            const hourLabel = formatWeatherHour(w.hour, activeLocale);
+            return `${hourLabel}: ${temp > 0 ? `+${temp}` : temp}°C${cond ? ` (${cond})` : ''}`;
           }).join(' · ')
         : t('shell.contextWeatherActive', undefined, activeLocale);
 
@@ -542,7 +558,7 @@ export async function initAppShell(options = {}) {
   function syncLogoutButtonText(locale) {
     const logoutBtn = doc.getElementById('logoutBtn');
     if (logoutBtn) {
-      logoutBtn.textContent = locale === 'en' ? 'Log out' : 'Déconnexion';
+      logoutBtn.textContent = t('shell.logout', undefined, locale);
     }
   }
 
@@ -558,8 +574,9 @@ export async function initAppShell(options = {}) {
   }
 
   async function loadAllData() {
+    const activeLocale = getLocale(storage);
     const [contextRes, productsRes, salesRes] = await Promise.all([
-      api.getContext ? api.getContext(state.date).catch(() => null) : Promise.resolve(null),
+      api.getContext ? api.getContext(state.date, activeLocale).catch(() => null) : Promise.resolve(null),
       api.getProducts ? api.getProducts().catch(() => []) : Promise.resolve([]),
       api.getSales ? api.getSales().catch(() => []) : Promise.resolve([]),
     ]);
@@ -575,7 +592,7 @@ export async function initAppShell(options = {}) {
 
     if (state.products.length > 0 && typeof api.generateCopilot === 'function') {
       try {
-        state.copilot = await api.generateCopilot(state.date, getLocale(storage));
+        state.copilot = await api.generateCopilot(state.date, activeLocale);
       } catch {
         state.copilot = null;
       }
@@ -583,7 +600,7 @@ export async function initAppShell(options = {}) {
       state.copilot = null;
     }
 
-    renderShellChrome();
+    renderShellChrome(activeLocale);
   }
 
   async function refreshData() {
@@ -756,6 +773,25 @@ export async function initAppShell(options = {}) {
   // Subscribe to locale changes (both from topbar and programmatic setLocale / settingsView)
   const unsubscribeLocale = onLocaleChange((nextLocale) => {
     syncShellLocale(nextLocale);
+    if (typeof api.getContext === 'function') {
+      const ctxSeq = ++localeContextSeq;
+      void api.getContext(state.date, nextLocale)
+        .then((contextRes) => {
+          if (ctxSeq !== localeContextSeq) return;
+          if (contextRes && typeof contextRes === 'object') {
+            state.context = contextRes;
+            if (contextRes.merchant) {
+              state.merchant = contextRes.merchant;
+            }
+          }
+          renderShellChrome(nextLocale);
+          views.dashboard?.refresh?.();
+          views.sos?.refresh?.();
+        })
+        .catch(() => {
+          // Keep existing context if re-fetch fails
+        });
+    }
     if (state.products.length > 0 && typeof api.generateCopilot === 'function') {
       const seq = ++localeBriefSeq;
       void api.generateCopilot(state.date, nextLocale)
@@ -789,7 +825,7 @@ export async function initAppShell(options = {}) {
 
   // Wire topbar popovers
   const popoverConfigs = [
-    { btn: 'contextPopoverBtn', panel: 'contextPopover' },
+    { btn: 'contextTriggerBtn', panel: 'contextPopover' },
     { btn: 'notifPopoverBtn', panel: 'notifPopover' },
     { btn: 'accountPopoverBtn', panel: 'accountPopover' },
   ];

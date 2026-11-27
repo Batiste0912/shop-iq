@@ -289,7 +289,9 @@ export const TRANSLATIONS = {
         'Facultatif — vous pouvez ajouter vos produits plus tard depuis le tableau de bord.',
       productNamePlaceholder: 'Nom du produit',
       productPricePlaceholder: 'Prix ($)',
+      productCostPlaceholder: "Prix d'achat ($)",
       productStockPlaceholder: 'Stock',
+      productThresholdPlaceholder: "Seuil d'alerte",
       removeProductAria: 'Retirer ce produit',
       perishableLabel: 'Produit périssable (suivi DLUO)',
       expiryPrefix: 'DLUO :',
@@ -337,6 +339,7 @@ export const TRANSLATIONS = {
       notifLowStockReason: 'Stock bas ({stock}/{threshold})',
       accountCreateOther: 'Créer un autre stand',
       accountBackHome: "Retour à l'accueil",
+      logout: 'Déconnexion',
       toastDefaultTitle: 'Action effectuée',
       aiQuotaReachedTitle: 'Limite IA atteinte',
       aiQuotaReachedDesc: 'Plafond de {limit} requêtes atteint.',
@@ -438,6 +441,7 @@ export const TRANSLATIONS = {
       colActions: 'Actions',
       emptyFilter: 'Aucun produit pour ce filtre.',
       modalTitle: 'Ajouter un produit',
+      modalEditTitle: 'Modifier le produit',
       modalNameLabel: 'Nom du produit *',
       modalNamePlaceholder: 'Ex : Cidre Chaud aux Épices',
       modalCategoryLabel: 'Catégorie',
@@ -445,9 +449,13 @@ export const TRANSLATIONS = {
       modalStockLabel: 'Stock initial *',
       modalThresholdLabel: "Seuil d'alerte",
       modalPriceLabel: 'Prix de vente ($) *',
-      modalCostLabel: 'Coût matière ($)',
+      modalCostLabel: "Prix d'achat ($)",
+      suggestedCostHint: 'Estimation auto à ~50% du prix de vente',
       modalPerishableLabel: 'Produit périssable (suivi DLUO)',
       modalSubmitBtn: 'Ajouter au catalogue',
+      modalEditSubmitBtn: 'Enregistrer les modifications',
+      editBtn: 'Modifier',
+      costLine: 'Achat ${cost}/u',
       catHotDrinks: 'Boissons Chaudes',
       catPastry: 'Pâtisserie',
       catSweetSnacks: 'Snacks Sucrés',
@@ -462,6 +470,8 @@ export const TRANSLATIONS = {
       toastRequiredError: 'Nom et prix requis.',
       toastAdded: '{name} ajouté au catalogue.',
       toastAddError: "Erreur lors de l'ajout du produit.",
+      toastUpdated: '{name} mis à jour.',
+      toastUpdateError: 'Erreur lors de la mise à jour du produit.',
       toastRestocked: '+10 unités sur {name} (aperçu local).',
       toastDeleted: '{name} supprimé du catalogue.',
       toastDeletedFallback: 'Produit supprimé.',
@@ -967,7 +977,9 @@ export const TRANSLATIONS = {
         'Optional — you can add your products later from the dashboard.',
       productNamePlaceholder: 'Product name',
       productPricePlaceholder: 'Price ($)',
+      productCostPlaceholder: 'Purchase price ($)',
       productStockPlaceholder: 'Stock',
+      productThresholdPlaceholder: 'Alert threshold',
       removeProductAria: 'Remove this product',
       perishableLabel: 'Perishable item (expiry tracking)',
       expiryPrefix: 'Best-by:',
@@ -1015,6 +1027,7 @@ export const TRANSLATIONS = {
       notifLowStockReason: 'Low stock ({stock}/{threshold})',
       accountCreateOther: 'Create another stand',
       accountBackHome: 'Back to home',
+      logout: 'Log out',
       toastDefaultTitle: 'Action completed',
       aiQuotaReachedTitle: 'AI limit reached',
       aiQuotaReachedDesc: 'Daily cap of {limit} requests reached.',
@@ -1116,6 +1129,7 @@ export const TRANSLATIONS = {
       colActions: 'Actions',
       emptyFilter: 'No products match this filter.',
       modalTitle: 'Add a product',
+      modalEditTitle: 'Edit product',
       modalNameLabel: 'Product name *',
       modalNamePlaceholder: 'e.g. Spiced Hot Cider',
       modalCategoryLabel: 'Category',
@@ -1123,9 +1137,13 @@ export const TRANSLATIONS = {
       modalStockLabel: 'Initial stock *',
       modalThresholdLabel: 'Alert threshold',
       modalPriceLabel: 'Selling price ($) *',
-      modalCostLabel: 'Unit cost ($)',
+      modalCostLabel: 'Purchase price ($)',
+      suggestedCostHint: 'Auto-estimated at ~50% of selling price',
       modalPerishableLabel: 'Perishable item (expiry tracking)',
       modalSubmitBtn: 'Add to catalog',
+      modalEditSubmitBtn: 'Save changes',
+      editBtn: 'Edit',
+      costLine: 'Cost ${cost}/u',
       catHotDrinks: 'Hot Drinks',
       catPastry: 'Pastry',
       catSweetSnacks: 'Sweet Snacks',
@@ -1140,6 +1158,8 @@ export const TRANSLATIONS = {
       toastRequiredError: 'Product name and price are required.',
       toastAdded: '{name} added to catalog.',
       toastAddError: 'Error while adding product.',
+      toastUpdated: '{name} updated.',
+      toastUpdateError: 'Error while updating product.',
       toastRestocked: '+10 units on {name} (local preview).',
       toastDeleted: '{name} removed from catalog.',
       toastDeletedFallback: 'Product deleted.',
@@ -1162,7 +1182,7 @@ export const TRANSLATIONS = {
       notePlaceholder: 'e.g. Heavy rush between 5 PM and 7 PM before the game...',
       saveDailyBtn: 'Save daily close',
       csvTitle: 'Import CSV history',
-      csvSub: 'Expected columns: date, produit, quantite, total',
+      csvSub: 'Expected columns: date, product, quantity, total',
       csvDropzoneAria: 'Drop or select a CSV file',
       csvDropzoneTitle: 'Click or drag a .CSV file',
       csvDropzoneSub: 'Past sales automatically calibrate your hourly demand curve',
@@ -1620,4 +1640,117 @@ export function onLocaleChange(callback) {
   return () => {
     listeners.delete(entry);
   };
+}
+
+const CATEGORY_TRANSLATIONS = {
+  'Boissons Chaudes': { fr: 'Boissons Chaudes', en: 'Hot Drinks' },
+  'Hot Drinks': { fr: 'Boissons Chaudes', en: 'Hot Drinks' },
+  'Pâtisserie': { fr: 'Pâtisserie', en: 'Pastry' },
+  'Pastry': { fr: 'Pâtisserie', en: 'Pastry' },
+  'Snacks Sucrés': { fr: 'Snacks Sucrés', en: 'Sweet Snacks' },
+  'Sweet Snacks': { fr: 'Snacks Sucrés', en: 'Sweet Snacks' },
+  'Salé': { fr: 'Salé', en: 'Savory' },
+  'Savory': { fr: 'Salé', en: 'Savory' },
+  'Épicerie & Cadeaux': { fr: 'Épicerie & Cadeaux', en: 'Grocery & Gifts' },
+  'Grocery & Gifts': { fr: 'Épicerie & Cadeaux', en: 'Grocery & Gifts' },
+  'Merchandise': { fr: 'Merchandise', en: 'Merchandise' },
+};
+
+const SENSITIVITY_TRANSLATIONS = {
+  'Neutre': { fr: 'Neutre', en: 'Neutral' },
+  'Neutral': { fr: 'Neutre', en: 'Neutral' },
+  'Froid': { fr: 'Froid', en: 'Cold' },
+  'Cold': { fr: 'Froid', en: 'Cold' },
+  'Chaud': { fr: 'Chaud', en: 'Hot' },
+  'Hot': { fr: 'Chaud', en: 'Hot' },
+  'Pluie': { fr: 'Pluie', en: 'Rain' },
+  'Rain': { fr: 'Pluie', en: 'Rain' },
+};
+
+const ACTIVITY_TRANSLATIONS = {
+  'Crêpes, Gaufres & Boissons Chaudes': {
+    fr: 'Crêpes, Gaufres & Boissons Chaudes',
+    en: 'Crepes, Waffles & Hot Drinks',
+  },
+  'Crepes, Waffles & Hot Drinks': {
+    fr: 'Crêpes, Gaufres & Boissons Chaudes',
+    en: 'Crepes, Waffles & Hot Drinks',
+  },
+  'Café Artisanal & Pâtisseries': {
+    fr: 'Café Artisanal & Pâtisseries',
+    en: 'Artisan Café & Pastries',
+  },
+  'Artisan Café & Pastries': {
+    fr: 'Café Artisanal & Pâtisseries',
+    en: 'Artisan Café & Pastries',
+  },
+  'Boutique & Cadeaux locaux': {
+    fr: 'Boutique & Cadeaux locaux',
+    en: 'Local Boutique & Gifts',
+  },
+  'Local Boutique & Gifts': {
+    fr: 'Boutique & Cadeaux locaux',
+    en: 'Local Boutique & Gifts',
+  },
+  "Boutique & Cadeaux d'Hiver": {
+    fr: "Boutique & Cadeaux d'Hiver",
+    en: 'Winter Boutique & Gifts',
+  },
+  'Winter Boutique & Gifts': {
+    fr: "Boutique & Cadeaux d'Hiver",
+    en: 'Winter Boutique & Gifts',
+  },
+  'Food Truck Street Food': {
+    fr: 'Food Truck Street Food',
+    en: 'Food Truck & Street Food',
+  },
+  'Food Truck & Street Food': {
+    fr: 'Food Truck Street Food',
+    en: 'Food Truck & Street Food',
+  },
+};
+
+function translateMappedValue(map, val, locale) {
+  if (typeof val !== 'string' || !val) {
+    return val ?? '';
+  }
+  const activeLocale =
+    locale !== undefined && locale !== null
+      ? normalizeLocale(locale)
+      : getLocale();
+  const entry = map[val] ?? map[val.trim()];
+  if (!entry) {
+    return val;
+  }
+  return entry[activeLocale] || val;
+}
+
+/**
+ * Translate a stored DB product category into the active or requested locale.
+ * @param {string} val
+ * @param {string} [locale]
+ * @returns {string}
+ */
+export function translateCategory(val, locale) {
+  return translateMappedValue(CATEGORY_TRANSLATIONS, val, locale);
+}
+
+/**
+ * Translate a stored DB weather sensitivity into the active or requested locale.
+ * @param {string} val
+ * @param {string} [locale]
+ * @returns {string}
+ */
+export function translateSensitivity(val, locale) {
+  return translateMappedValue(SENSITIVITY_TRANSLATIONS, val, locale);
+}
+
+/**
+ * Translate a stored DB merchant activity into the active or requested locale.
+ * @param {string} val
+ * @param {string} [locale]
+ * @returns {string}
+ */
+export function translateActivity(val, locale) {
+  return translateMappedValue(ACTIVITY_TRANSLATIONS, val, locale);
 }

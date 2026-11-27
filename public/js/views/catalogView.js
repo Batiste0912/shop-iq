@@ -3,7 +3,7 @@
  * Connects #view-products & #productModal to GET/POST/PATCH/DELETE /api/products.
  */
 
-import { applyTranslations, onLocaleChange, t } from '../i18n.js';
+import { applyTranslations, onLocaleChange, t, translateCategory } from '../i18n.js';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -60,10 +60,13 @@ export function filterCatalogProducts(products, { filter = 'all', search = '' } 
   const query = String(search ?? '').trim().toLowerCase();
 
   return list.filter((product) => {
+    const rawCategory = String(product?.category ?? '').toLowerCase();
+    const localizedCategory = String(translateCategory(product?.category ?? '') ?? '').toLowerCase();
     const matchesSearch =
       !query ||
       String(product?.name ?? '').toLowerCase().includes(query) ||
-      String(product?.category ?? '').toLowerCase().includes(query);
+      rawCategory.includes(query) ||
+      localizedCategory.includes(query);
 
     if (!matchesSearch) return false;
     if (filter === 'expiring') return isExpiringSoon(product);
@@ -105,7 +108,7 @@ function buildProductRowHtml(product) {
     <tr data-product-id="${id}">
       <td>
         <strong style="display: block;">${escapeHtml(product.name)}</strong>
-        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(product.category || '')}</span>
+        <span style="font-size: 12px; color: var(--text-muted);">${escapeHtml(translateCategory(product.category || ''))}</span>
       </td>
       <td>${buildFreshnessBadge(product)}</td>
       <td>
@@ -120,10 +123,12 @@ function buildProductRowHtml(product) {
       </td>
       <td>
         <strong class="tabular">$${price.toFixed(2)}</strong>
+        <div style="font-size: 12px; color: var(--text-muted);">${escapeHtml(t('catalog.costLine', { cost: cost.toFixed(2) }))}</div>
         <div style="font-size: 12px; color: var(--color-patine-deep);">${escapeHtml(t('common.marginLine', { pct: marginPct, amount: unitMargin.toFixed(2) }))}</div>
       </td>
       <td style="text-align: right;">
         <div class="row-actions">
+          <button type="button" class="mini-action-btn" data-action="edit" data-id="${id}">${escapeHtml(t('catalog.editBtn'))}</button>
           <button type="button" class="mini-action-btn" data-action="restock-one" data-delta="1" data-id="${id}">+1</button>
           <button type="button" class="mini-action-btn" data-action="restock" data-delta="10" data-id="${id}" data-restock-id="${id}">+10</button>
           <button type="button" class="mini-action-btn" data-action="delete" data-id="${id}" data-delete-id="${id}" style="color: var(--color-brique);">${escapeHtml(t('common.delete'))}</button>
@@ -239,7 +244,7 @@ function buildCatalogTemplate() {
             </div>
             <div>
               <label class="field-label" for="modalProdThreshold" data-i18n="catalog.modalThresholdLabel">${escapeHtml(t('catalog.modalThresholdLabel'))}</label>
-              <input class="field-input tabular" type="number" id="modalProdThreshold" name="threshold" value="" placeholder="10">
+              <input class="field-input tabular" type="number" id="modalProdThreshold" name="threshold" value="" placeholder="14" min="0">
             </div>
           </div>
 
@@ -251,8 +256,11 @@ function buildCatalogTemplate() {
             <div>
               <label class="field-label" for="modalProdCost" data-i18n="catalog.modalCostLabel">${escapeHtml(t('catalog.modalCostLabel'))}</label>
               <input class="field-input tabular" type="number" step="0.01" min="0" id="modalProdCost" name="cost" value="" placeholder="0.00">
+              <span id="modalSuggestedCostHint" class="is-hidden" data-i18n="catalog.suggestedCostHint" style="display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 4px;" hidden>${escapeHtml(t('catalog.suggestedCostHint'))}</span>
             </div>
           </div>
+
+          <div id="modalMarginPreview" class="is-hidden" style="font-size: 12.5px; color: var(--color-patine-deep); font-weight: 500;" hidden></div>
 
           <div class="pref-row">
             <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
@@ -264,7 +272,7 @@ function buildCatalogTemplate() {
 
           <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
             <button type="button" class="btn btn-secondary" id="cancelProductModalBtn" data-i18n="common.cancel">${escapeHtml(t('common.cancel'))}</button>
-            <button type="submit" class="btn btn-primary" data-i18n="catalog.modalSubmitBtn">${escapeHtml(t('catalog.modalSubmitBtn'))}</button>
+            <button type="submit" class="btn btn-primary" id="modalSubmitBtn" data-i18n="catalog.modalSubmitBtn">${escapeHtml(t('catalog.modalSubmitBtn'))}</button>
           </div>
         </form>
       </div>
@@ -287,6 +295,9 @@ export function mountCatalogView(container, ctx) {
     products: Array.isArray(ctx?.getState?.()?.products) ? [...ctx.getState().products] : [],
     filter: 'all',
     search: '',
+    editingId: null,
+    costManuallyEdited: false,
+    isCostSuggested: false,
   };
 
   setHtml(container, buildCatalogTemplate());
@@ -301,10 +312,21 @@ export function mountCatalogView(container, ctx) {
   const filterBtns = Array.from(container.querySelectorAll('[data-filter]'));
 
   const modal = container.querySelector('#productModal');
+  const modalTitleEl = container.querySelector('#modalTitle');
+  const modalSubmitBtn = container.querySelector('#modalSubmitBtn');
   const openModalBtn = container.querySelector('#openProductModalBtn');
   const closeModalBtn = container.querySelector('#closeProductModalBtn');
   const cancelModalBtn = container.querySelector('#cancelProductModalBtn');
   const addForm = container.querySelector('#addProductForm');
+  const nameInput = container.querySelector('#modalProdName');
+  const categoryInput = container.querySelector('#modalProdCategory');
+  const sensitivityInput = container.querySelector('#modalProdSensitivity');
+  const stockInput = container.querySelector('#modalProdStock');
+  const thresholdInput = container.querySelector('#modalProdThreshold');
+  const priceInput = container.querySelector('#modalProdPrice');
+  const costInput = container.querySelector('#modalProdCost');
+  const suggestedCostHintEl = container.querySelector('#modalSuggestedCostHint');
+  const marginPreviewEl = container.querySelector('#modalMarginPreview');
   const perishableCheckbox = container.querySelector('#modalProdPerishable');
   const expiryInput = container.querySelector('#modalProdExpiry');
 
@@ -359,6 +381,114 @@ export function mountCatalogView(container, ctx) {
     modal.classList.toggle('is-hidden', !open);
   }
 
+  function setHintVisible(visible) {
+    if (!suggestedCostHintEl) return;
+    suggestedCostHintEl.hidden = !visible;
+    suggestedCostHintEl.classList.toggle('is-hidden', !visible);
+  }
+
+  function updateMarginPreview() {
+    if (!marginPreviewEl) return;
+    const priceRaw = String(priceInput?.value ?? '').trim();
+    const price = priceRaw === '' ? NaN : parseFloat(priceRaw);
+    if (!Number.isFinite(price) || price < 0) {
+      marginPreviewEl.textContent = '';
+      marginPreviewEl.hidden = true;
+      marginPreviewEl.classList.add('is-hidden');
+      return;
+    }
+    const costRaw = String(costInput?.value ?? '').trim();
+    const parsedCost = costRaw === '' ? 0 : parseFloat(costRaw);
+    const cost = Number.isFinite(parsedCost) && parsedCost >= 0 ? parsedCost : 0;
+    const unitMargin = price - cost;
+    const marginPct = price > 0 ? Math.round((unitMargin / price) * 100) : 0;
+    marginPreviewEl.textContent = t('common.marginLine', {
+      pct: marginPct,
+      amount: unitMargin.toFixed(2),
+    });
+    marginPreviewEl.hidden = false;
+    marginPreviewEl.classList.remove('is-hidden');
+  }
+
+  function syncModalModeLabels(isEdit) {
+    const titleKey = isEdit ? 'catalog.modalEditTitle' : 'catalog.modalTitle';
+    const submitKey = isEdit ? 'catalog.modalEditSubmitBtn' : 'catalog.modalSubmitBtn';
+    if (modalTitleEl) {
+      modalTitleEl.setAttribute('data-i18n', titleKey);
+      modalTitleEl.textContent = t(titleKey);
+    }
+    if (modalSubmitBtn) {
+      modalSubmitBtn.setAttribute('data-i18n', submitKey);
+      modalSubmitBtn.textContent = t(submitKey);
+    }
+  }
+
+  function resetModalForm() {
+    state.editingId = null;
+    state.costManuallyEdited = false;
+    state.isCostSuggested = false;
+    addForm?.reset?.();
+    if (nameInput) nameInput.value = '';
+    if (categoryInput) categoryInput.value = 'Boissons Chaudes';
+    if (sensitivityInput) sensitivityInput.value = 'Neutre';
+    if (stockInput) stockInput.value = '';
+    if (thresholdInput) thresholdInput.value = '';
+    if (priceInput) priceInput.value = '';
+    if (costInput) costInput.value = '';
+    if (perishableCheckbox) perishableCheckbox.checked = false;
+    if (expiryInput) {
+      expiryInput.value = '';
+      expiryInput.disabled = true;
+    }
+    syncModalModeLabels(false);
+    setHintVisible(false);
+    updateMarginPreview();
+  }
+
+  function openEditModal(product) {
+    state.editingId = product.id;
+    state.isCostSuggested = false;
+    const hasCost = product.cost !== undefined && product.cost !== null && String(product.cost) !== '';
+    state.costManuallyEdited = hasCost;
+
+    if (nameInput) nameInput.value = String(product.name ?? '');
+    if (categoryInput) categoryInput.value = String(product.category || 'Boissons Chaudes');
+    if (sensitivityInput) sensitivityInput.value = String(product.sensitivity || 'Neutre');
+    if (stockInput) {
+      stockInput.value =
+        product.stock !== undefined && product.stock !== null ? String(product.stock) : '';
+    }
+    if (thresholdInput) {
+      thresholdInput.value =
+        product.threshold !== undefined && product.threshold !== null ? String(product.threshold) : '';
+    }
+    if (priceInput) {
+      priceInput.value =
+        product.price !== undefined && product.price !== null ? String(product.price) : '';
+    }
+    if (costInput) {
+      costInput.value = hasCost ? String(product.cost) : '';
+    }
+
+    const perishable = isPerishable(product);
+    if (perishableCheckbox) perishableCheckbox.checked = perishable;
+    if (expiryInput) {
+      expiryInput.disabled = !perishable;
+      const expiry = product.expiry_date ?? product.expiryDate ?? '';
+      expiryInput.value = perishable && expiry ? String(expiry).slice(0, 10) : '';
+    }
+
+    syncModalModeLabels(true);
+    setHintVisible(false);
+    updateMarginPreview();
+    toggleModal(true);
+  }
+
+  function closeModal() {
+    toggleModal(false);
+    resetModalForm();
+  }
+
   async function refresh() {
     if (ctx?.api?.getProducts) {
       try {
@@ -391,11 +521,45 @@ export function mountCatalogView(container, ctx) {
     renderCatalog();
   });
 
-  openModalBtn?.addEventListener('click', () => toggleModal(true));
-  closeModalBtn?.addEventListener('click', () => toggleModal(false));
-  cancelModalBtn?.addEventListener('click', () => toggleModal(false));
+  openModalBtn?.addEventListener('click', () => {
+    resetModalForm();
+    toggleModal(true);
+  });
+  closeModalBtn?.addEventListener('click', closeModal);
+  cancelModalBtn?.addEventListener('click', closeModal);
   modal?.addEventListener('click', (event) => {
-    if (event.target === modal) toggleModal(false);
+    if (event.target === modal) closeModal();
+  });
+
+  priceInput?.addEventListener('input', () => {
+    const priceRaw = String(priceInput.value ?? '').trim();
+    const price = priceRaw === '' ? NaN : parseFloat(priceRaw);
+    if (!state.costManuallyEdited) {
+      if (Number.isFinite(price) && price >= 0) {
+        if (costInput) costInput.value = (price * 0.28).toFixed(2);
+        state.isCostSuggested = true;
+        setHintVisible(true);
+      } else {
+        if (costInput) costInput.value = '';
+        state.isCostSuggested = false;
+        setHintVisible(false);
+      }
+    }
+    updateMarginPreview();
+  });
+
+  costInput?.addEventListener('input', () => {
+    const costRaw = String(costInput.value ?? '').trim();
+    if (costRaw === '') {
+      state.costManuallyEdited = false;
+      state.isCostSuggested = false;
+      setHintVisible(false);
+    } else {
+      state.costManuallyEdited = true;
+      state.isCostSuggested = false;
+      setHintVisible(false);
+    }
+    updateMarginPreview();
   });
 
   perishableCheckbox?.addEventListener('change', () => {
@@ -409,54 +573,74 @@ export function mountCatalogView(container, ctx) {
 
   addForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const nameInput = addForm.querySelector('[name="name"]');
-    const categoryInput = addForm.querySelector('[name="category"]');
-    const sensitivityInput = addForm.querySelector('[name="sensitivity"]');
-    const stockInput = addForm.querySelector('[name="stock"]');
-    const thresholdInput = addForm.querySelector('[name="threshold"]');
-    const priceInput = addForm.querySelector('[name="price"]');
-    const costInput = addForm.querySelector('[name="cost"]');
+    const formNameInput = addForm.querySelector('[name="name"]') ?? nameInput;
+    const formCategoryInput = addForm.querySelector('[name="category"]') ?? categoryInput;
+    const formSensitivityInput = addForm.querySelector('[name="sensitivity"]') ?? sensitivityInput;
+    const formStockInput = addForm.querySelector('[name="stock"]') ?? stockInput;
+    const formThresholdInput = addForm.querySelector('[name="threshold"]') ?? thresholdInput;
+    const formPriceInput = addForm.querySelector('[name="price"]') ?? priceInput;
+    const formCostInput = addForm.querySelector('[name="cost"]') ?? costInput;
 
-    const name = String(nameInput?.value ?? '').trim();
-    const priceRaw = String(priceInput?.value ?? '').trim();
+    const name = String(formNameInput?.value ?? '').trim();
+    const priceRaw = String(formPriceInput?.value ?? '').trim();
     const price = priceRaw === '' ? NaN : parseFloat(priceRaw);
     if (!name || !Number.isFinite(price) || price < 0) {
       ctx?.showToast?.(t('catalog.toastRequiredError'), 'error');
       return;
     }
 
-    const parsedCost = parseFloat(String(costInput?.value ?? '0'));
+    const costRaw = String(formCostInput?.value ?? '').trim();
+    const parsedCost = costRaw === '' ? 0 : parseFloat(costRaw);
     const cost = Number.isFinite(parsedCost) && parsedCost >= 0 ? parsedCost : 0;
-    const parsedStock = parseInt(String(stockInput?.value ?? '0'), 10);
+
+    const stockRaw = String(formStockInput?.value ?? '').trim();
+    const parsedStock = stockRaw === '' ? 0 : parseInt(stockRaw, 10);
     const stock = Number.isFinite(parsedStock) && parsedStock >= 0 ? parsedStock : 0;
-    const parsedThreshold = parseInt(String(thresholdInput?.value ?? '10'), 10);
-    const threshold = Number.isFinite(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : 10;
+
+    const thresholdRaw = String(formThresholdInput?.value ?? '').trim();
+    const parsedThreshold = thresholdRaw === '' ? NaN : parseInt(thresholdRaw, 10);
+    const threshold = thresholdRaw === ''
+      ? 14
+      : (Number.isFinite(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : 14);
 
     const perishable = Boolean(perishableCheckbox?.checked);
     const payload = {
       name,
-      category: String(categoryInput?.value || 'Boissons Chaudes'),
+      category: String(formCategoryInput?.value || 'Boissons Chaudes'),
       price,
       cost,
       stock,
       threshold,
       perishable: perishable ? 1 : 0,
       expiry_date: perishable ? String(expiryInput?.value || '').trim() || null : null,
-      sensitivity: String(sensitivityInput?.value || 'Neutre'),
+      sensitivity: String(formSensitivityInput?.value || 'Neutre'),
     };
+
+    const editingId = state.editingId;
+    if (editingId !== null && editingId !== undefined) {
+      try {
+        const updated = await ctx.api.patchProduct(editingId, payload);
+        if (updated && typeof updated === 'object') {
+          state.products = state.products.map((p) =>
+            String(p.id) === String(editingId) ? { ...p, ...updated } : p
+          );
+        }
+        closeModal();
+        await refresh();
+        await ctx?.refreshData?.();
+        ctx?.showToast?.(t('catalog.toastUpdated', { name }), 'success');
+      } catch (err) {
+        ctx?.showToast?.(err?.message || t('catalog.toastUpdateError'), 'error');
+      }
+      return;
+    }
 
     try {
       const created = await ctx.api.createProduct(payload);
       if (created && typeof created === 'object') {
         state.products = [...state.products, created];
       }
-      addForm.reset();
-      if (perishableCheckbox) perishableCheckbox.checked = false;
-      if (expiryInput) {
-        expiryInput.value = '';
-        expiryInput.disabled = true;
-      }
-      toggleModal(false);
+      closeModal();
       await refresh();
       await ctx?.refreshData?.();
       ctx?.showToast?.(t('catalog.toastAdded', { name }), 'success');
@@ -465,8 +649,17 @@ export function mountCatalogView(container, ctx) {
     }
   });
 
-  // Delegated row actions: real PATCH /api/products/:id (+1 / +10) and DELETE /api/products/:id
+  // Delegated row actions: Edit modal, PATCH /api/products/:id (+1 / +10), and DELETE /api/products/:id
   tbody?.addEventListener('click', async (event) => {
+    const editBtn = event.target?.closest?.('[data-action="edit"]');
+    if (editBtn) {
+      const targetId = editBtn.getAttribute('data-id');
+      if (!targetId) return;
+      const existing = state.products.find((p) => String(p.id) === String(targetId));
+      if (!existing) return;
+      openEditModal(existing);
+      return;
+    }
     const restockBtn = event.target?.closest?.('[data-action="restock-one"], [data-action="restock"]');
     if (restockBtn) {
       const targetId = restockBtn.getAttribute('data-id');
@@ -521,6 +714,7 @@ export function mountCatalogView(container, ctx) {
 
   const unsubscribeLocale = onLocaleChange((nextLocale) => {
     applyTranslations(container, nextLocale);
+    updateMarginPreview();
     renderCatalog();
   });
 

@@ -5,6 +5,8 @@ import {
 import { applyTranslations, getLocale, onLocaleChange, t } from '../i18n.js';
 import { renderMarkdown } from '../markdown.js';
 
+const DEFAULT_MCP_TOOLS_COUNT = 7;
+
 const QUICK_PILLS = [
   {
     promptKey: 'copilot.quickExpiryPrompt',
@@ -122,7 +124,7 @@ export function mountCopilotView(container, ctx = {}) {
     keySource: 'server_env',
     provider: 'gemini',
     defaultModel: 'gemini-3-flash-preview',
-    mcpToolsCount: 6,
+    mcpToolsCount: DEFAULT_MCP_TOOLS_COUNT,
   };
   let statusLoaded = false;
   let serverKeyMissing = false;
@@ -149,11 +151,11 @@ export function mountCopilotView(container, ctx = {}) {
           <div class="account-avatar" style="background: var(--color-marine);">IQ</div>
           <div>
             <strong style="display: block; font-size: 14px;" data-i18n="copilot.headerTitle">${escapeHtml(t('copilot.headerTitle'))}</strong>
-            <span id="chatStatusSubtitle" style="font-size: 12px; color: var(--text-muted);">${escapeHtml(t('copilot.checkingStatus', { count: 6 }))}</span>
+            <span id="chatStatusSubtitle" style="font-size: 12px; color: var(--text-muted);">${escapeHtml(t('copilot.checkingStatus', { count: DEFAULT_MCP_TOOLS_COUNT }))}</span>
           </div>
         </div>
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          <span class="pill-badge pill-marine" id="chatStatusBadge">${escapeHtml(t('copilot.badgeTools', { count: 6 }))}</span>
+          <span class="pill-badge pill-marine" id="chatStatusBadge">${escapeHtml(t('copilot.badgeTools', { count: DEFAULT_MCP_TOOLS_COUNT }))}</span>
           <button type="button" class="btn btn-ghost btn-sm" id="clearChatBtn" data-i18n="copilot.clearBtn">${escapeHtml(t('copilot.clearBtn'))}</button>
         </div>
       </div>
@@ -197,7 +199,7 @@ export function mountCopilotView(container, ctx = {}) {
 
   function renderStatusChrome() {
     const locale = getLocale();
-    const toolsCount = chatStatus?.mcpToolsCount ?? 6;
+    const toolsCount = chatStatus?.mcpToolsCount ?? DEFAULT_MCP_TOOLS_COUNT;
     const provider = String(chatStatus?.provider || 'gemini').toUpperCase();
     const hasKey = !serverKeyMissing && Boolean(chatStatus?.hasServerApiKey);
 
@@ -243,7 +245,7 @@ export function mountCopilotView(container, ctx = {}) {
 
   function renderMessages() {
     const locale = getLocale();
-    const toolsCount = chatStatus?.mcpToolsCount ?? 6;
+    const toolsCount = chatStatus?.mcpToolsCount ?? DEFAULT_MCP_TOOLS_COUNT;
     const { shopName, shopLoc } = resolveMerchantDisplay();
     const providerLabel = String(chatStatus?.provider || 'Gemini').toUpperCase();
 
@@ -336,6 +338,11 @@ export function mountCopilotView(container, ctx = {}) {
       history.push({ role: 'assistant', text: replyText });
       renderedEntries.push({ kind: 'assistant', text: replyText, toolNames });
       appendMessageBubble('assistant', formatAssistantMarkdownHtml(replyText), sources);
+
+      if (toolNames.includes('update_stand_inventory')) {
+        await ctx?.refreshData?.();
+        ctx?.showToast?.(t('copilot.toastInventoryUpdated', undefined, getLocale()), 'success');
+      }
     } catch (err) {
       loadingBubble.remove();
       const activeLocale = getLocale();
@@ -344,7 +351,7 @@ export function mountCopilotView(container, ctx = {}) {
         serverKeyMissing = true;
         chatStatus = { ...chatStatus, hasServerApiKey: false };
         renderStatusChrome();
-        const envCopy = getServerEnvNoticeCopy(activeLocale, chatStatus?.mcpToolsCount ?? 6);
+        const envCopy = getServerEnvNoticeCopy(activeLocale, chatStatus?.mcpToolsCount ?? DEFAULT_MCP_TOOLS_COUNT);
         renderedEntries.push({ kind: 'envNotice' });
         appendMessageBubble('assistant', formatMessageHtml(envCopy.notice), [envCopy.tag]);
       } else {

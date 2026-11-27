@@ -18,6 +18,83 @@ function getSampleCsv3Days(locale = getLocale()) {
 2026-11-14,Cidre Chaud aux Épices,32,166.40`;
 }
 
+function getTodayIsoDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/**
+ * Escape a single CSV cell per RFC-4180.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function escapeCsvCell(value) {
+  const str = String(value ?? '');
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/**
+ * Build a local CSV template from catalog products when the API endpoint is unavailable.
+ * @param {Array<{ name?: string }>} products
+ * @param {string} locale
+ * @param {string} dateStr
+ * @returns {string}
+ */
+function buildLocalSalesCsvTemplate(products, locale, dateStr) {
+  const header = locale === 'en' ? 'date,product,quantity,total' : 'date,produit,quantite,total';
+  const list = Array.isArray(products) ? products : [];
+  const rows = list.map((p) => `${dateStr},${escapeCsvCell(p?.name ?? '')},0,0.00`);
+  return rows.length > 0 ? `${header}\n${rows.join('\n')}\n` : `${header}\n`;
+}
+
+function countCsvDataRows(csvText) {
+  const lines = String(csvText ?? '')
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  return Math.max(0, lines.length - 1);
+}
+
+/**
+ * Trigger a browser file download for CSV text, safely skipping DOM download if Blob/URL APIs are unavailable.
+ * @param {string} csvText
+ * @param {string} filename
+ * @returns {boolean}
+ */
+function triggerCsvDownload(csvText, filename) {
+  const BlobCtor = typeof Blob !== 'undefined' ? Blob : globalThis.window?.Blob;
+  const UrlApi = typeof URL !== 'undefined' ? URL : globalThis.window?.URL;
+  if (
+    typeof BlobCtor !== 'function' ||
+    typeof UrlApi?.createObjectURL !== 'function' ||
+    typeof document?.createElement !== 'function'
+  ) {
+    return false;
+  }
+
+  const blob = new BlobCtor([csvText], { type: 'text/csv;charset=utf-8' });
+  const objectUrl = UrlApi.createObjectURL(blob);
+  try {
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    if (anchor.style) {
+      anchor.style.display = 'none';
+    }
+    document.body?.appendChild?.(anchor);
+    anchor.click?.();
+    anchor.remove?.();
+  } finally {
+    if (typeof UrlApi.revokeObjectURL === 'function') {
+      UrlApi.revokeObjectURL(objectUrl);
+    }
+  }
+  return true;
+}
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -290,6 +367,7 @@ function buildSalesTemplate() {
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="downloadCsvTemplateBtn" data-action="download-csv-template" data-i18n="sales.csvDownloadTemplateBtn">${escapeHtml(t('sales.csvDownloadTemplateBtn'))}</button>
               <button type="button" class="btn btn-secondary btn-sm" id="loadSampleCsvBtn" data-i18n="sales.csvSimulateBtn">${escapeHtml(t('sales.csvSimulateBtn'))}</button>
               <button type="submit" class="btn btn-primary btn-sm" id="importCsvBtn" data-action="import-csv" data-i18n="sales.csvImportBtn">${escapeHtml(t('sales.csvImportBtn'))}</button>
             </div>
@@ -336,6 +414,7 @@ export function mountSalesView(container, ctx) {
   const csvDropzone = container.querySelector('#csvDropzone');
   const csvFileInput = container.querySelector('#csvFileInput');
   const csvTextarea = container.querySelector('#csvPasteInput');
+  const downloadCsvTemplateBtn = container.querySelector('#downloadCsvTemplateBtn');
   const loadSampleCsvBtn = container.querySelector('#loadSampleCsvBtn');
   const importCsvBtn = container.querySelector('#importCsvBtn');
 
@@ -428,10 +507,24 @@ export function mountSalesView(container, ctx) {
 
     await refresh();
     await ctx?.refreshData?.();
-    ctx?.showToast?.(
-      t('sales.toastImported', { count: importedCount, source: sourceLabel }),
-      'success'
-    );
+
+    let toastMessage;
+    if (typeof result?.applied_count !== 'number') {
+      toastMessage = t('sales.toastImported', { count: importedCount, source: sourceLabel });
+    } else if (Array.isArray(result.ignored_products) && result.ignored_products.length > 0) {
+      toastMessage = t('sales.toastImportedWithIgnored', {
+        count: importedCount,
+        applied: result.applied_count,
+        ignored: result.ignored_products.length,
+      });
+    } else {
+      toastMessage = t('sales.toastImportedWithStock', {
+        count: importedCount,
+        applied: result.applied_count,
+      });
+    }
+
+    ctx?.showToast?.(toastMessage, 'success');
   }
 
   async function handleCsvSubmit() {
@@ -515,6 +608,37 @@ export function mountSalesView(container, ctx) {
   csvForm?.addEventListener('submit', (event) => {
     event.preventDefault();
     void handleCsvSubmit();
+  });
+
+  downloadCsvTemplateBtn?.addEventListener('click', async () => {
+    const locale = getLocale();
+    const today = getTodayIsoDate();
+    try {
+      let csvText;
+      if (typeof ctx?.api?.getSalesCsvTemplate === 'function') {
+        csvText = await ctx.api.getSalesCsvTemplate(locale);
+      } else {
+        const latestProducts = ctx?.getState?.()?.products;
+        const products = Array.isArray(latestProducts) ? latestProducts : state.products;
+        csvText = buildLocalSalesCsvTemplate(products, locale, today);
+      }
+
+      if (typeof csvText !== 'string' || csvText.trim().length === 0) {
+        throw new Error('Empty CSV template');
+      }
+
+      const filename =
+        locale === 'en' ? `sales-template-${today}.csv` : `ventes-template-${today}.csv`;
+      triggerCsvDownload(csvText, filename);
+
+      const productCount = countCsvDataRows(csvText);
+      ctx?.showToast?.(
+        t('sales.toastTemplateDownloaded', { count: productCount }, locale),
+        'success'
+      );
+    } catch (_err) {
+      ctx?.showToast?.(t('sales.toastTemplateError', undefined, locale), 'error');
+    }
   });
 
   loadSampleCsvBtn?.addEventListener('click', async () => {

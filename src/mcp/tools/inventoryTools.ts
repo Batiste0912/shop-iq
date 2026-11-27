@@ -1,8 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { getProducts } from '../../db/repositories.ts';
 
-export function getStandInventory(db: DatabaseSync) {
-  const products = getProducts(db);
+export function getStandInventory(db: DatabaseSync, merchantId?: string) {
+  const products = getProducts(db, merchantId);
   const totalValuation = products.reduce((acc, p) => acc + (p.stock * p.price), 0);
   const lowStock = products.filter(p => p.stock <= p.threshold);
 
@@ -14,8 +14,13 @@ export function getStandInventory(db: DatabaseSync) {
   };
 }
 
-export function getCriticalPerishables(db: DatabaseSync, thresholdDays: number = 3, referenceDate?: string) {
-  const products = getProducts(db);
+export function getCriticalPerishables(
+  db: DatabaseSync,
+  thresholdDays: number = 3,
+  referenceDate?: string,
+  merchantId?: string
+) {
+  const products = getProducts(db, merchantId);
   const now = referenceDate ? new Date(referenceDate + 'T12:00:00') : new Date();
   const todayAtNoon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
 

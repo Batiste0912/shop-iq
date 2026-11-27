@@ -1,3123 +1,592 @@
 <!DOCTYPE html>
-<html lang="fr" class="h-full">
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LocalPilot AI | Boston Project - Copilote pour Commerçants Itinérants</title>
-  
-  <!-- Fonts: Playfair Display (titres esprit Sailors/Artisan) & Inter (lisibilité data/UI) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
-  
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            pierre: '#EFE9DF',
-            'pierre-light': '#F8F5F0',
-            'pierre-dark': '#E2DDD3',
-            marine: '#14213D',
-            'marine-light': '#1F3158',
-            'marine-dark': '#0C1527',
-            brique: '#B5412F',
-            'brique-hover': '#9C3525',
-            'brique-light': '#F9ECE9',
-            patine: '#5B8E7D',
-            'patine-light': '#EBF3F0',
-            'patine-dark': '#487163',
-          },
-          fontFamily: {
-            serif: ['Playfair Display', 'Cinzel', 'Georgia', 'serif'],
-            sailors: ['Cinzel', 'Playfair Display', 'serif'],
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-          },
-          boxShadow: {
-            'warm': '0 4px 20px -2px rgba(20, 33, 61, 0.06), 0 2px 6px -1px rgba(20, 33, 61, 0.04)',
-            'card': '0 10px 30px -4px rgba(20, 33, 61, 0.08)',
-          }
-        }
-      }
-    }
-  </script>
-
-  <style>
-    body {
-      background-color: #EFE9DF;
-      color: #14213D;
-      font-family: 'Inter', sans-serif;
-    }
-    
-    .font-brand {
-      font-family: 'Cinzel', 'Playfair Display', serif;
-      letter-spacing: 0.03em;
-    }
-
-    /* Custom subtle scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #EFE9DF;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #C9C2B5;
-      border-radius: 3px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #14213D;
-    }
-
-    .badge-patine {
-      background-color: #EBF3F0;
-      color: #5B8E7D;
-      border: 1px solid rgba(91, 142, 125, 0.3);
-    }
-    
-    .badge-brique {
-      background-color: #F9ECE9;
-      color: #B5412F;
-      border: 1px solid rgba(181, 65, 47, 0.3);
-    }
-
-    .glass-card {
-      background: #FFFFFF;
-      border: 1px solid rgba(20, 33, 61, 0.08);
-      border-radius: 14px;
-    }
-
-    /* Styles typographiques pour le rendu Markdown du Chat IA */
-    .chat-markdown {
-      font-size: 0.8125rem;
-      line-height: 1.6;
-      color: #14213D;
-    }
-    .chat-markdown h1,
-    .chat-markdown h2,
-    .chat-markdown h3,
-    .chat-markdown h4 {
-      font-family: 'Cinzel', 'Playfair Display', serif;
-      font-weight: 700;
-      color: #14213D;
-      margin-top: 0.85rem;
-      margin-bottom: 0.35rem;
-      line-height: 1.3;
-    }
-    .chat-markdown h1 { font-size: 1.15rem; }
-    .chat-markdown h2 { font-size: 1.05rem; border-bottom: 1px solid rgba(20, 33, 61, 0.1); padding-bottom: 0.25rem; }
-    .chat-markdown h3 { font-size: 0.95rem; color: #B5412F; }
-    .chat-markdown h4 { font-size: 0.85rem; }
-    .chat-markdown p {
-      margin-bottom: 0.55rem;
-    }
-    .chat-markdown p:last-child {
-      margin-bottom: 0;
-    }
-    .chat-markdown ul,
-    .chat-markdown ol {
-      margin-top: 0.35rem;
-      margin-bottom: 0.65rem;
-      padding-left: 1.35rem;
-    }
-    .chat-markdown ul { list-style-type: disc; }
-    .chat-markdown ol { list-style-type: decimal; }
-    .chat-markdown li {
-      margin-bottom: 0.25rem;
-    }
-    .chat-markdown strong {
-      font-weight: 700;
-      color: #14213D;
-    }
-    .chat-markdown em {
-      font-style: italic;
-      color: #14213D;
-    }
-    .chat-markdown hr {
-      border: 0;
-      border-top: 1px solid rgba(20, 33, 61, 0.15);
-      margin: 0.85rem 0;
-    }
-    .chat-markdown blockquote {
-      border-left: 3px solid #B5412F;
-      padding-left: 0.75rem;
-      margin: 0.65rem 0;
-      color: rgba(20, 33, 61, 0.8);
-      font-style: italic;
-      background-color: rgba(181, 65, 47, 0.04);
-      border-radius: 0 6px 6px 0;
-      padding-top: 0.25rem;
-      padding-bottom: 0.25rem;
-    }
-    .chat-markdown code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      background-color: #EFE9DF;
-      padding: 0.15rem 0.35rem;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      color: #B5412F;
-      font-weight: 600;
-    }
-    .chat-markdown pre {
-      background-color: #14213D;
-      color: #F8F5F0;
-      padding: 0.75rem;
-      border-radius: 8px;
-      overflow-x: auto;
-      margin: 0.65rem 0;
-      border: 1px solid rgba(20, 33, 61, 0.2);
-    }
-    .chat-markdown pre code {
-      background: transparent;
-      color: inherit;
-      padding: 0;
-      font-size: 0.75rem;
-      font-weight: 400;
-    }
-    .chat-markdown table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 0.65rem 0;
-      font-size: 0.75rem;
-    }
-    .chat-markdown th,
-    .chat-markdown td {
-      border: 1px solid rgba(20, 33, 61, 0.15);
-      padding: 0.4rem 0.6rem;
-      text-align: left;
-    }
-    .chat-markdown th {
-      background-color: #F8F5F0;
-      font-weight: 700;
-      color: #14213D;
-    }
-    .chat-markdown td {
-      background-color: #FFFFFF;
-    }
-  </style>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <title data-i18n="landing.pageTitle">ShopIQ — Le copilote quotidien des commerçants de terrain</title>
+  <link rel="stylesheet" href="/styles/tokens.css">
+  <link rel="stylesheet" href="/styles/landing.css">
 </head>
-<body class="h-full flex flex-col min-h-screen">
+<body>
 
-  <!-- Top Context Header (Météo Boston x Événements) -->
-  <header class="bg-marine text-white border-b border-marine-light/40 sticky top-0 z-50 shadow-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16">
-        
-        <!-- Brand / Identity -->
-        <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-lg bg-brique flex items-center justify-center text-white shadow-md">
-            <i data-lucide="compass" class="w-6 h-6"></i>
-          </div>
-          <div>
-            <div class="flex items-center space-x-2">
-              <span class="font-brand font-bold text-lg tracking-wider text-pierre uppercase">Boston Project</span>
-              <span class="text-xs px-2 py-0.5 rounded-full bg-marine-light text-pierre-light font-mono border border-pierre/20">LocalPilot AI</span>
-            </div>
-            <p class="text-xs text-pierre/70 font-sans">Bras-Droit Intelligent • Commerçants Itinérants</p>
-          </div>
+  <!-- En-tête translucide -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="shopiq-brand" data-i18n-aria="landing.brandAria" aria-label="ShopIQ Accueil">
+        <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="10" fill="#5B8E7D"/>
+          <path d="M5 7C5 5.89543 5.89543 5 7 5H33C34.1046 5 35 5.89543 35 7V10H5V7Z" fill="#14213D"/>
+          <path d="M5 10H10V15.5C10 16.8807 8.88071 18 7.5 18C6.11929 18 5 16.8807 5 15.5V10Z" fill="#B5412F"/>
+          <path d="M10 10H15V15.5C15 16.8807 13.8807 18 12.5 18C11.1193 18 10 16.8807 10 15.5V10Z" fill="#F5F2EC"/>
+          <path d="M15 10H20V15.5C20 16.8807 18.8807 18 17.5 18C16.1193 18 15 16.8807 15 15.5V10Z" fill="#B5412F"/>
+          <path d="M20 10H25V15.5C25 16.8807 23.8807 18 22.5 18C21.1193 18 20 16.8807 20 15.5V10Z" fill="#F5F2EC"/>
+          <path d="M25 10H30V15.5C30 16.8807 28.8807 18 27.5 18C26.1193 18 25 16.8807 25 15.5V10Z" fill="#B5412F"/>
+          <path d="M30 10H35V15.5C35 16.8807 33.8807 18 32.5 18C31.1193 18 30 16.8807 30 15.5V10Z" fill="#F5F2EC"/>
+          <rect x="13" y="25" width="3" height="8.5" rx="1.5" fill="#FFFFFF"/>
+          <circle cx="14.5" cy="21.5" r="2.1" fill="#B5412F"/>
+          <circle cx="24" cy="28" r="5" stroke="#FFFFFF" stroke-width="2.7"/>
+          <path d="M26.5 30.5L30 34" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round"/>
+        </svg>
+        <span>ShopIQ</span>
+      </a>
+
+      <nav class="header-nav" data-i18n-aria="landing.navAria" aria-label="Navigation principale">
+        <a href="#produit" data-i18n="landing.navProduct">Produit</a>
+        <a href="#journee" data-i18n="landing.navDay">Une journée type</a>
+        <a href="#tarifs" data-i18n="landing.navPricing">Tarifs</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" data-i18n-aria="common.languageLabel" aria-label="Langue">
+          <button type="button" class="lang-switch-btn is-active" data-lang="fr" aria-pressed="true" data-i18n="common.langFr">FR</button>
+          <button type="button" class="lang-switch-btn" data-lang="en" aria-pressed="false" data-i18n="common.langEn">EN</button>
         </div>
-
-        <!-- Contexte Live Boston -->
-        <div class="hidden md:flex items-center space-x-4 bg-marine-dark/70 px-4 py-1.5 rounded-full border border-white/10 text-xs">
-          <div class="flex items-center space-x-1.5 text-pierre">
-            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-patine"></i>
-            <span id="header-location" class="font-medium">Boston</span>
-          </div>
-          <span class="text-white/20">|</span>
-          <div class="flex items-center space-x-1.5 text-pierre">
-            <i data-lucide="cloud-snow" class="w-3.5 h-3.5 text-blue-300"></i>
-            <span id="header-weather">-2°C • Hiver</span>
-          </div>
-          <span class="text-white/20">|</span>
-          <div class="flex items-center space-x-1.5 text-amber-300">
-            <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
-            <span id="header-event" class="font-medium">Événements Boston Live</span>
-          </div>
-        </div>
-
-        <!-- Stand Profile Quick Info -->
-        <div class="flex items-center space-x-3">
-          <div class="text-right hidden sm:block">
-            <p id="header-merchant-info" class="text-xs font-semibold text-pierre">Mon Commerce</p>
-            <p class="text-[11px] text-patine flex items-center justify-end space-x-1">
-              <span class="w-2 h-2 rounded-full bg-patine inline-block animate-pulse"></span>
-              <span>Copilote IA Prêt</span>
-            </p>
-          </div>
-          <button onclick="switchTab('profile')" class="w-9 h-9 rounded-full bg-pierre-light/10 border border-pierre/20 text-pierre hover:bg-pierre-light/20 flex items-center justify-center transition" title="Paramètres Exposant">
-            <i data-lucide="store" class="w-4 h-4"></i>
-          </button>
-        </div>
-
+        <a href="/auth.html?mode=login" class="btn btn-ghost btn-sm" data-session-guest data-i18n="landing.loginBtn">Se connecter</a>
+        <a href="/auth.html?mode=signup" class="btn btn-marine btn-sm" data-session-guest data-i18n="landing.signupBtn">Créer un compte</a>
+        <a href="/app.html" class="btn btn-primary btn-sm" data-session-auth hidden data-i18n="landing.footerDashboard">Tableau de bord</a>
       </div>
+
+      <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-expanded="false" aria-controls="mobileDrawer" data-i18n-aria="landing.mobileMenuAria" aria-label="Ouvrir le menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16"/>
+        </svg>
+      </button>
     </div>
 
-    <!-- Navigation Tabs -->
-    <nav class="bg-marine-dark/90 px-4 sm:px-6 lg:px-8 border-t border-white/5">
-      <div class="max-w-7xl mx-auto flex space-x-1 sm:space-x-4 overflow-x-auto py-2">
-        
-        <button onclick="switchTab('brief')" id="tab-brief" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 bg-brique text-white shadow-sm">
-          <i data-lucide="sparkles" class="w-4 h-4"></i>
-          <span>Brief Matinal & Prévisions</span>
-        </button>
-
-        <button onclick="switchTab('products')" id="tab-products" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-pierre/80 hover:text-white hover:bg-white/5">
-          <i data-lucide="package" class="w-4 h-4"></i>
-          <span>Catalogue & Stocks</span>
-        </button>
-
-        <button onclick="switchTab('ventes')" id="tab-ventes" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-pierre/80 hover:text-white hover:bg-white/5">
-          <i data-lucide="calculator" class="w-4 h-4"></i>
-          <span>Saisie & Import Ventes</span>
-        </button>
-
-        <button onclick="switchTab('sos')" id="tab-sos" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-pierre/80 hover:text-white hover:bg-white/5">
-          <i data-lucide="megaphone" class="w-4 h-4"></i>
-          <span>SOS Marketing</span>
-        </button>
-
-        <button onclick="switchTab('profile')" id="tab-profile" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-pierre/80 hover:text-white hover:bg-white/5">
-          <i data-lucide="settings" class="w-4 h-4"></i>
-          <span>Profil Exposant</span>
-        </button>
-
-        <button onclick="switchTab('chat')" id="tab-chat" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-pierre/80 hover:text-white hover:bg-white/5">
-          <i data-lucide="bot-message-square" class="w-4 h-4"></i>
-          <span>Chat IA (Gemini & MCP)</span>
-        </button>
-
+    <div class="mobile-drawer" id="mobileDrawer" hidden aria-hidden="true">
+      <div class="mobile-drawer-links">
+        <a href="#produit" data-i18n="landing.navProduct">Produit</a>
+        <a href="#journee" data-i18n="landing.navDay">Une journée type</a>
+        <a href="#tarifs" data-i18n="landing.navPricing">Tarifs</a>
+        <a href="/app.html" data-i18n="landing.exploreDashboard">Explorer le tableau de bord</a>
       </div>
-    </nav>
+      <div class="lang-switch" role="group" data-i18n-aria="common.languageLabel" aria-label="Langue" style="align-self: flex-start;">
+        <button type="button" class="lang-switch-btn is-active" data-lang="fr" aria-pressed="true" data-i18n="common.langFr">FR</button>
+        <button type="button" class="lang-switch-btn" data-lang="en" aria-pressed="false" data-i18n="common.langEn">EN</button>
+      </div>
+      <div class="hero-cta-group" style="margin-bottom: 0;">
+        <a href="/auth.html?mode=login" class="btn btn-secondary btn-sm" data-session-guest data-i18n="landing.loginBtn">Se connecter</a>
+        <a href="/auth.html?mode=signup" class="btn btn-marine btn-sm" data-session-guest data-i18n="landing.signupBtn">Créer un compte</a>
+        <a href="/app.html" class="btn btn-primary btn-sm" data-session-auth hidden data-i18n="landing.footerDashboard">Tableau de bord</a>
+      </div>
+    </div>
   </header>
 
-  <!-- Main Content Canvas (Fond Pierre #EFE9DF) -->
-  <main id="app-root" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <!-- Conteneur d'Onboarding pour nouveaux utilisateurs -->
-    <div id="onboarding-root" class="hidden">
-      <div id="onboarding-container" class="max-w-4xl mx-auto px-4 py-8">
-        <!-- Onboarding Header -->
-        <div class="text-center mb-8">
-          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600/10 text-indigo-600 mb-4 ring-8 ring-indigo-500/5">
-            <i data-lucide="store" class="w-7 h-7 text-indigo-600"></i>
-          </div>
-          <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 font-brand">
-            Bienvenue sur LocalPilot AI
-          </h1>
-          <p class="mt-2 text-base text-slate-600 max-w-xl mx-auto">
-            Configurez votre commerce pour activer votre copilote prédictif Boston. Renseignez votre emplacement et vos produits réels pour démarrer.
-          </p>
-        </div>
-
-        <!-- Main Onboarding Form -->
-        <form id="onboarding-form" class="space-y-8 bg-white rounded-2xl p-6 sm:p-8 shadow-card border border-marine/10">
-          <!-- Step 1: Merchant Identity -->
-          <div class="border-b border-marine/10 pb-8">
-            <div class="flex items-center gap-3 mb-5">
-              <span class="flex items-center justify-center w-7 h-7 rounded-full bg-brique text-white text-xs font-bold">1</span>
-              <h2 class="text-lg font-bold text-marine">Votre Commerce à Boston</h2>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div>
-                <label for="merchant-name" class="block text-xs font-semibold uppercase tracking-wider text-marine/80 mb-2">
-                  Nom de l'enseigne / stand *
-                </label>
-                <input
-                  type="text"
-                  id="merchant-name"
-                  name="merchantName"
-                  required
-                  placeholder="ex: Le Chalet Gourmand"
-                  class="w-full px-4 py-2.5 rounded-xl border border-marine/20 bg-pierre-light text-marine text-sm focus:ring-2 focus:ring-brique focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label for="merchant-location" class="block text-xs font-semibold uppercase tracking-wider text-marine/80 mb-2">
-                  Emplacement à Boston *
-                </label>
-                <select
-                  id="merchant-location"
-                  name="merchantLocation"
-                  required
-                  class="w-full px-4 py-2.5 rounded-xl border border-marine/20 bg-pierre-light text-marine text-sm focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer"
-                >
-                  <option value="Boston Common - Tremont St">Boston Common - Tremont St</option>
-                  <option value="Faneuil Hall Marketplace">Faneuil Hall Marketplace</option>
-                  <option value="Newbury Street - Back Bay">Newbury Street - Back Bay</option>
-                  <option value="Seaport Boulevard">Seaport Boulevard</option>
-                  <option value="Beacon Hill - Charles St">Beacon Hill - Charles St</option>
-                  <option value="Harvard Square (Cambridge)">Harvard Square (Cambridge)</option>
-                  <option value="TD Garden - Causeway St">TD Garden - Causeway St</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="merchant-category" class="block text-xs font-semibold uppercase tracking-wider text-marine/80 mb-2">
-                  Activité commerciale *
-                </label>
-                <select
-                  id="merchant-category"
-                  name="merchantCategory"
-                  required
-                  class="w-full px-4 py-2.5 rounded-xl border border-marine/20 bg-pierre-light text-marine text-sm focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer"
-                >
-                  <option value="Crêpes, Gaufres & Boissons Chaudes">Crêpes, Gaufres & Boissons Chaudes</option>
-                  <option value="Café Artisanal & Pâtisseries">Café Artisanal & Pâtisseries</option>
-                  <option value="Food Truck Street Food">Food Truck Street Food</option>
-                  <option value="Soupes Chaudes & Paninis">Soupes Chaudes & Paninis</option>
-                  <option value="Boutique & Cadeaux d'Hiver">Boutique & Cadeaux d'Hiver</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="merchant-instagram" class="block text-xs font-semibold uppercase tracking-wider text-marine/80 mb-2">
-                  Compte Instagram
-                </label>
-                <div class="relative">
-                  <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-marine/50 text-sm">@</span>
-                  <input
-                    type="text"
-                    id="merchant-instagram"
-                    name="merchantInstagram"
-                    placeholder="chaletgourmand_boston"
-                    class="w-full pl-8 pr-4 py-2.5 rounded-xl border border-marine/20 bg-pierre-light text-marine text-sm focus:ring-2 focus:ring-brique focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Step 2: Real Products & Inventory -->
-          <div class="border-b border-marine/10 pb-8">
-            <div class="flex items-center justify-between mb-4">
-              <div class="flex items-center gap-3">
-                <span class="flex items-center justify-center w-7 h-7 rounded-full bg-brique text-white text-xs font-bold">2</span>
-                <div>
-                  <h2 class="text-lg font-bold text-marine">Vos Produits Réels & DLUO</h2>
-                  <p class="text-xs text-marine/60">Ajoutez au moins un produit pour initialiser vos prévisions et alertes.</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                id="add-product-btn"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brique-light text-brique hover:bg-brique/15 transition cursor-pointer"
-              >
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                Ajouter un produit
-              </button>
-            </div>
-
-            <!-- Products Table -->
-            <div class="overflow-x-auto rounded-xl border border-marine/10">
-              <table class="w-full text-left text-sm">
-                <thead class="bg-pierre-light text-xs uppercase font-semibold text-marine/70">
-                  <tr>
-                    <th class="p-3">Nom Produit *</th>
-                    <th class="p-3 w-24">Prix ($) *</th>
-                    <th class="p-3 w-24">Coût ($)</th>
-                    <th class="p-3 w-24">Stock *</th>
-                    <th class="p-3 w-32">Périssable ?</th>
-                    <th class="p-3 w-36">DLUO / Expiration</th>
-                    <th class="p-3 w-12 text-center">Action</th>
-                  </tr>
-                </thead>
-                <tbody id="products-table-body" class="divide-y divide-marine/10 bg-white">
-                  <tr class="product-row" data-row-id="0">
-                    <td class="p-2">
-                      <input type="text" class="prod-name w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="ex: Chocolat Chaud Grand Cru" value="Chocolat Chaud Grand Cru">
-                    </td>
-                    <td class="p-2">
-                      <input type="number" step="0.10" class="prod-price w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="5.50" value="5.50">
-                    </td>
-                    <td class="p-2">
-                      <input type="number" step="0.10" class="prod-cost w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" placeholder="1.50" value="1.50">
-                    </td>
-                    <td class="p-2">
-                      <input type="number" class="prod-stock w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="50" value="50">
-                    </td>
-                    <td class="p-2">
-                      <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs">
-                        <input type="checkbox" class="prod-perishable rounded border-marine/20 text-brique focus:ring-brique" checked onchange="this.closest('tr').querySelector('.prod-expiry').disabled = !this.checked">
-                        <span>Oui</span>
-                      </label>
-                    </td>
-                    <td class="p-2">
-                      <input type="date" class="prod-expiry w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" value="2026-11-20">
-                    </td>
-                    <td class="p-2 text-center">
-                      <button type="button" onclick="if(document.querySelectorAll('.product-row').length > 1) this.closest('tr').remove();" class="text-marine/40 hover:text-brique transition" title="Supprimer">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Submit & Notification -->
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-            <div id="onboarding-error-msg" class="text-xs text-brique font-medium hidden"></div>
-            <div class="w-full sm:w-auto ml-auto">
-              <button
-                type="submit"
-                id="finish-onboarding-btn"
-                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brique hover:bg-brique-hover text-white font-semibold text-sm shadow-md transition cursor-pointer"
-              >
-                <span>Accéder à mon LocalPilot AI</span>
-                <i data-lucide="arrow-right" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Conteneur Dashboard Réel pour marchands configurés -->
-    <div id="dashboard-root" class="space-y-6">
-
-      <!-- Bandeau invitant à la configuration si non complétée -->
-      <div id="unconfigured-banner" class="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 hidden">
-        <div class="flex items-center gap-2">
-          <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i>
-          <span>Votre commerce n'a pas encore été configuré. Renseignez votre enseigne et vos produits réels pour calibrer le copilote IA.</span>
-        </div>
-        <button type="button" onclick="showOnboardingWizard()" class="font-bold text-amber-900 underline hover:text-brique cursor-pointer shrink-0">
-          Configurer mon stand &rarr;
-        </button>
-      </div>
-
-      <!-- ONGLET 0 : BRIEF MATINAL & PRÉVISIONS -->
-      <div id="view-brief" class="space-y-6">
-
-        <!-- En-tête de page & Action IA -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-marine/10">
-          <div>
-            <h1 id="page-main-title" class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight">Le Brief Opérationnel du Matin</h1>
-            <p id="page-main-subtitle" class="text-sm text-marine/70 mt-1">Votre synthèse intelligente croisant la météo de Boston, les événements locaux et vos stocks réels.</p>
-          </div>
-
-        <!-- Bouton Génération IA -->
-        <div class="flex items-center gap-3">
-          <button id="btn-generate-ai" onclick="generateDailyBriefWithAI()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brique hover:bg-brique-hover text-white text-xs font-bold shadow-sm transition hover:shadow cursor-pointer">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-            <span id="btn-generate-ai-text">Générer le résumé du jour avec l'IA</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Bloc Central : Le "Brief Matinal" généré par l'IA -->
-      <div class="glass-card shadow-card border-l-4 border-l-brique p-6 relative overflow-hidden bg-white">
-        <div class="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-          <i data-lucide="compass" class="w-48 h-48 text-marine"></i>
-        </div>
-
-        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 relative z-10">
-          
-          <div class="space-y-4 max-w-3xl">
-            <div class="flex items-center space-x-3">
-              <span class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brique-light text-brique border border-brique/20">
-                <i data-lucide="bot" class="w-3.5 h-3.5"></i>
-                <span>LocalPilot IA • Détection Contextuelle</span>
-              </span>
-              <span id="briefTag" class="text-xs text-marine/50 font-mono">En attente de génération pour aujourd'hui</span>
-            </div>
-
-            <h2 id="briefHeadline" class="text-xl sm:text-2xl font-serif font-bold text-marine leading-snug">
-              Aucun brief généré pour aujourd'hui
-            </h2>
-
-            <p id="briefText" class="text-sm text-marine/70 leading-relaxed">
-              Cliquez sur <strong>"Générer le résumé du jour avec l'IA"</strong> ci-dessus pour que votre copilote analyse vos produits en stock, les prévisions météo de Boston et les événements du jour.
-            </p>
-
-            <!-- 3 Recommandations Précises / Actionnables -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div class="bg-pierre-light/70 p-3 rounded-lg border border-marine/10">
-                <div class="flex items-center space-x-1.5 text-xs font-bold text-brique mb-1">
-                  <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
-                  <span>Action Stock</span>
-                </div>
-                <p id="briefActionStock" class="text-xs text-marine/70 font-medium">Recommandations de préparation de stock en attente d'analyse.</p>
-              </div>
-
-              <div class="bg-pierre-light/70 p-3 rounded-lg border border-marine/10">
-                <div class="flex items-center space-x-1.5 text-xs font-bold text-patine mb-1">
-                  <i data-lucide="clock" class="w-3.5 h-3.5"></i>
-                  <span>Horaires Stand</span>
-                </div>
-                <p id="briefActionHoraires" class="text-xs text-marine/70 font-medium">Horaires normaux recommandés.</p>
-              </div>
-
-              <div class="bg-pierre-light/70 p-3 rounded-lg border border-marine/10">
-                <div class="flex items-center space-x-1.5 text-xs font-bold text-marine mb-1">
-                  <i data-lucide="tag" class="w-3.5 h-3.5"></i>
-                  <span>Offre Flash Recommandée</span>
-                </div>
-                <p id="briefActionPromo" class="text-xs text-marine/70 font-medium">Aucune promotion flash active.</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Action Rapide vers SOS Marketing -->
-          <div class="lg:w-72 bg-pierre rounded-xl p-4 border border-marine/10 flex flex-col justify-between shrink-0 shadow-sm">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs font-bold text-marine uppercase tracking-wider">Post Prêt à l'emploi</span>
-                <span id="briefSosDot" class="w-2 h-2 rounded-full bg-marine/30"></span>
-              </div>
-              <p class="text-xs text-marine/70 mb-3">Le copilote prépare un post Instagram adapté à la météo et aux événements dès la génération du brief.</p>
-              <div id="briefSosPreview" class="bg-white p-2.5 rounded-lg border border-marine/10 text-[11px] text-marine/60 italic line-clamp-3 mb-3">
-                Le post Instagram personnalisé sera rédigé lors de la génération du brief...
-              </div>
-            </div>
-            <button onclick="switchTab('sos')" class="w-full bg-brique hover:bg-brique-hover text-white py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center space-x-2 transition shadow-sm cursor-pointer">
-              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-              <span>Voir le SOS Marketing</span>
-            </button>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- Grille KPI Prévisionnels (Météo x Calendrier Événements) -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        
-        <!-- KPI 1 : Prévision Ventes -->
-        <div class="glass-card p-5">
-          <div class="flex items-center justify-between text-marine/60 text-xs font-medium mb-2">
-            <span>Prévision CA du Jour</span>
-            <div class="w-7 h-7 rounded-full bg-patine-light text-patine flex items-center justify-center">
-              <i data-lucide="trending-up" class="w-4 h-4"></i>
-            </div>
-          </div>
-          <div class="flex items-baseline space-x-2">
-            <span id="kpiRevenue" class="text-2xl font-bold font-serif text-marine">$0</span>
-            <span id="kpiBadge" class="text-xs font-semibold text-marine/60 bg-pierre-dark/40 px-2 py-0.5 rounded-full">En attente</span>
-          </div>
-          <p class="text-[11px] text-marine/60 mt-2 flex items-center space-x-1">
-            <i data-lucide="info" class="w-3.5 h-3.5 text-marine/40"></i>
-            <span id="kpiRevenueSub">Calculé sur vos produits et affluence</span>
-          </p>
-        </div>
-
-        <!-- KPI 2 : Affluence Marché Estimée -->
-        <div class="glass-card p-5">
-          <div class="flex items-center justify-between text-marine/60 text-xs font-medium mb-2">
-            <span>Passage Piéton Estimé</span>
-            <div class="w-7 h-7 rounded-full bg-marine-light/10 text-marine flex items-center justify-center">
-              <i data-lucide="users" class="w-4 h-4"></i>
-            </div>
-          </div>
-          <div class="flex items-baseline space-x-2">
-            <span id="kpiFootfall" class="text-2xl font-bold font-serif text-marine">—</span>
-            <span id="kpiFootfallBadge" class="text-xs font-semibold text-marine/60 bg-pierre-dark/40 px-2 py-0.5 rounded-full">En attente</span>
-          </div>
-          <p id="kpiFootfallSub" class="text-[11px] text-marine/60 mt-2">Basé sur le calendrier des événements</p>
-        </div>
-
-        <!-- KPI 3 : Produit Vedette & Risque Rupture (100% Réel BDD) -->
-        <div class="glass-card p-5">
-          <div class="flex items-center justify-between text-marine/60 text-xs font-medium mb-2">
-            <span>Alerte Stock Phare</span>
-            <div id="kpiStockIconBg" class="w-7 h-7 rounded-full bg-marine/10 text-marine flex items-center justify-center">
-              <i data-lucide="package" class="w-4 h-4"></i>
-            </div>
-          </div>
-          <div class="flex items-baseline space-x-2">
-            <span id="kpiStockName" class="text-lg font-bold text-marine">Chargement...</span>
-          </div>
-          <p id="kpiStockDetail" class="text-[11px] text-marine/60 font-medium mt-1">Vérification de la base de données...</p>
-          <div class="w-full bg-pierre-dark h-1.5 rounded-full mt-2 overflow-hidden">
-            <div id="kpiStockBar" class="bg-patine h-full rounded-full transition-all duration-500" style="width: 0%"></div>
-          </div>
-        </div>
-
-        <!-- KPI 4 : Indice Météo Conso (100% Réel BDD) -->
-        <div class="glass-card p-5">
-          <div class="flex items-center justify-between text-marine/60 text-xs font-medium mb-2">
-            <span>Indice Confort Météo</span>
-            <div class="w-7 h-7 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center">
-              <i data-lucide="thermometer-snowflake" class="w-4 h-4"></i>
-            </div>
-          </div>
-          <div class="flex items-baseline space-x-2">
-            <span id="kpiWeatherTemp" class="text-2xl font-bold font-serif text-marine">-2°C</span>
-            <span id="kpiWeatherFeels" class="text-xs font-medium text-blue-800 bg-blue-50 px-2 py-0.5 rounded-full">Ressenti -6°C</span>
-          </div>
-          <p id="kpiWeatherAdvice" class="text-[11px] text-patine font-semibold mt-2">Chargement météo Boston...</p>
-        </div>
-
-      </div>
-
-      <!-- Graphique Visuel des Ventes Heure par Heure (Mockup vectoriel pur) -->
-      <div class="glass-card p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-marine/10 gap-2">
-          <div>
-            <h3 class="font-serif font-bold text-lg text-marine">Courbe des Ventes Prévisionnelles</h3>
-            <p class="text-xs text-marine/60">Croisement historique des ventes + données météo heure par heure + événements locaux</p>
-          </div>
-          <div class="flex items-center space-x-4 text-xs">
-            <span class="flex items-center space-x-1.5">
-              <span class="w-3 h-3 rounded-full bg-brique inline-block"></span>
-              <span class="text-marine font-medium">Prévision LocalPilot (Aujourd'hui)</span>
-            </span>
-            <span class="flex items-center space-x-1.5">
-              <span class="w-3 h-3 rounded-full bg-marine/30 inline-block"></span>
-              <span class="text-marine/60">Samedi standard sans événement</span>
-            </span>
-          </div>
-        </div>
-
-        <!-- SVG Chart Visualization -->
-        <div class="pt-6">
-          <div id="chartPendingState" class="py-12 text-center text-marine/50">
-            <i data-lucide="line-chart" class="w-10 h-10 mx-auto text-marine/30 mb-2"></i>
-            <p class="text-xs font-medium">La courbe horaire 10h-20h sera calculée et tracée dès que vous cliquerez sur "Générer le résumé du jour avec l'IA".</p>
-          </div>
-
-          <div id="chartActiveState" class="hidden">
-            <div class="relative h-48 w-full">
-              <svg id="hourlySvgChart" class="w-full h-full overflow-visible" viewBox="0 0 800 160" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#B5412F" stop-opacity="0.25"></stop>
-                    <stop offset="100%" stop-color="#B5412F" stop-opacity="0.0"></stop>
-                  </linearGradient>
-                </defs>
-
-                <!-- Lignes horizontales repères -->
-                <line x1="0" y1="40" x2="800" y2="40" stroke="#14213D" stroke-opacity="0.06" stroke-dasharray="4"></line>
-                <line x1="0" y1="80" x2="800" y2="80" stroke="#14213D" stroke-opacity="0.06" stroke-dasharray="4"></line>
-                <line x1="0" y1="120" x2="800" y2="120" stroke="#14213D" stroke-opacity="0.06" stroke-dasharray="4"></line>
-
-                <!-- Zone sous la courbe prévisionnelle -->
-                <path id="svgAreaPath" d="M 0,140 Q 150,125 300,90 T 500,45 T 650,20 T 800,95 L 800,160 L 0,160 Z" fill="url(#chartGradient)"></path>
-
-                <!-- Courbe rouge brique prévisionnelle LocalPilot -->
-                <path id="svgLinePath" d="M 0,140 Q 150,125 300,90 T 500,45 T 650,20 T 800,95" fill="none" stroke="#B5412F" stroke-width="3"></path>
-
-                <!-- Points horaires -->
-                <g id="svgPointsGroup"></g>
-              </svg>
-
-              <!-- Marqueur Pic -->
-              <div id="chartPeakBadge" class="absolute top-0 right-[15%] -translate-y-2 translate-x-1/2 bg-marine text-white px-2.5 py-1 rounded-md text-[11px] font-semibold shadow-md border border-white/20 hidden">
-                🔥 Pic estimé
-              </div>
-            </div>
-
-            <!-- Axe X Horaires -->
-            <div id="hourlyLabelsContainer" class="flex justify-between text-[11px] text-marine/50 font-mono mt-4 pt-2 border-t border-marine/10">
-              <span>10h00 (Ouverture)</span>
-              <span>12h00</span>
-              <span>14h00</span>
-              <span>16h00</span>
-              <span>18h00</span>
-              <span>20h00 (Fermeture)</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </div>
-
-
-    <!-- ========================================== -->
-    <!-- ONGLET : GESTION DES PRODUITS & STOCKS     -->
-    <!-- ========================================== -->
-    <div id="view-products" class="space-y-6 hidden">
-      
-      <!-- En-tête avec bouton d'ajout de produit -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-2 border-b border-marine/10 gap-4">
+  <main id="app-root">
+    <!-- Hero asymétrique -->
+    <section class="hero">
+      <div class="container hero-grid">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight">Catalogue & Gestion des Stocks</h1>
-          <p class="text-sm text-marine/70 mt-1">Gérez vos produits en vente sur le chalet, vos marges et la fraîcheur des stocks périssables.</p>
-        </div>
-        <button onclick="openProductModal()" class="bg-brique hover:bg-brique-hover text-white text-xs font-semibold py-2.5 px-4 rounded-xl transition shadow-sm flex items-center justify-center space-x-2 shrink-0">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i>
-          <span>Ajouter un produit</span>
-        </button>
-      </div>
-
-      <!-- Grille KPI Synthèse Produits & Périssables -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        
-        <div class="glass-card p-5">
-          <div class="flex items-center justify-between text-marine/60 text-xs font-medium mb-2">
-            <span>Références Actives</span>
-            <div class="w-7 h-7 rounded-full bg-marine-light/10 text-marine flex items-center justify-center">
-              <i data-lucide="boxes" class="w-4 h-4"></i>
-            </div>
+          <span class="hero-eyebrow" data-i18n="landing.heroEyebrow">Pour stands, food trucks et boutiques indépendantes</span>
+          <h1 class="hero-title" data-i18n="landing.heroTitle">Anticipez votre journée avant même d'ouvrir le rideau.</h1>
+          <p class="hero-lead" data-i18n="landing.heroLead">
+            ShopIQ croise la météo locale, les événements de votre quartier et vos dates de péremption pour estimer vos ventes heure par heure et vous aider à écouler vos stocks frais.
+          </p>
+          <div class="hero-cta-group">
+            <a href="/auth.html?mode=signup" class="btn btn-primary btn-lg" data-i18n="landing.heroPrimaryCta">Créer mon espace gratuit</a>
+            <a href="/app.html" class="btn btn-secondary btn-lg" data-i18n="landing.heroSecondaryCta">Explorer le tableau de bord</a>
           </div>
-          <div class="flex items-baseline space-x-2">
-            <span id="kpiTotalProducts" class="text-2xl font-bold font-serif text-marine">0</span>
-            <span class="text-xs font-medium text-marine/60">articles déclarés</span>
-          </div>
-          <p class="text-[11px] text-marine/60 mt-2">Prêts pour l'analyse prévisionnelle IA</p>
+          <p class="hero-meta" data-i18n="landing.heroMeta">Configuration en 2 minutes · Aucun matériel de caisse requis · 14 jours complets</p>
         </div>
 
-        <div class="glass-card p-5">
-          <div class="flex items-center justify-between text-marine/60 text-xs font-medium mb-2">
-            <span>Périssables / DLUO Courte</span>
-            <div class="w-7 h-7 rounded-full bg-brique-light text-brique flex items-center justify-center">
-              <i data-lucide="hourglass" class="w-4 h-4"></i>
-            </div>
-          </div>
-          <div class="flex items-baseline space-x-2">
-            <span id="kpiExpiringCount" class="text-2xl font-bold font-serif text-brique">0</span>
-            <span id="kpiExpiringBadge" class="text-xs font-semibold text-brique bg-brique-light px-2 py-0.5 rounded-full">À surveiller</span>
-          </div>
-          <p id="kpiExpiringSub" class="text-[11px] text-brique font-medium mt-2">DLUO &le; 3 jours</p>
-        </div>
-
-        <div class="glass-card p-5">
-          <div class="flex items-center justify-between text-marine/60 text-xs font-medium mb-2">
-            <span>Alerte Stock Bas</span>
-            <div class="w-7 h-7 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center">
-              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-            </div>
-          </div>
-          <div class="flex items-baseline space-x-2">
-            <span id="kpiLowStockCount" class="text-2xl font-bold font-serif text-amber-700">0</span>
-            <span id="kpiLowStockBadge" class="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Sous le seuil</span>
-          </div>
-          <p id="kpiLowStockSub" class="text-[11px] text-marine/60 mt-2">Seuil d'alerte paramétré</p>
-        </div>
-
-        <div class="glass-card p-5">
-          <div class="flex items-center justify-between text-marine/60 text-xs font-medium mb-2">
-            <span>Valeur Marchande Stand</span>
-            <div class="w-7 h-7 rounded-full bg-patine-light text-patine flex items-center justify-center">
-              <i data-lucide="dollar-sign" class="w-4 h-4"></i>
-            </div>
-          </div>
-          <div class="flex items-baseline space-x-2">
-            <span id="kpiTotalStockValue" class="text-2xl font-bold font-serif text-marine">$0</span>
-            <span class="text-xs font-semibold text-patine bg-patine-light px-2 py-0.5 rounded-full">En rayon</span>
-          </div>
-          <p id="kpiMarginSub" class="text-[11px] text-patine font-semibold mt-2">Marge brute moyenne : —</p>
-        </div>
-
-      </div>
-
-      <!-- Filtres & Liste / Tableau des Produits -->
-      <div class="glass-card p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-marine/10">
-          <!-- Filtres -->
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="filterProducts('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-marine text-white transition cursor-pointer">
-              Tous les produits (<span id="count-all">0</span>)
-            </button>
-            <button onclick="filterProducts('expiring')" id="filter-expiring" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-pierre-light text-brique border border-brique/20 hover:bg-brique-light transition cursor-pointer">
-              ⚠️ Périssables / DLUO Courte (<span id="count-expiring">0</span>)
-            </button>
-            <button onclick="filterProducts('lowstock')" id="filter-lowstock" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-pierre-light text-marine/80 border border-marine/10 hover:bg-pierre transition cursor-pointer">
-              📉 Stock d'alerte (<span id="count-lowstock">0</span>)
-            </button>
-          </div>
-
-          <!-- Recherche -->
-          <div class="relative w-full sm:w-64">
-            <i data-lucide="search" class="w-3.5 h-3.5 text-marine/40 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="productSearchInput" oninput="searchProducts(this.value)" placeholder="Rechercher un produit..." class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg pl-8 pr-3 py-1.5 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-          </div>
-        </div>
-
-        <!-- Table Container -->
-        <div class="overflow-x-auto pt-2">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr class="text-marine/60 border-b border-marine/10 pb-2 font-semibold uppercase text-[10px] tracking-wider">
-                <th class="py-2.5 px-3">Produit & Catégorie</th>
-                <th class="py-2.5 px-3">Péremption (DLUO / DLC)</th>
-                <th class="py-2.5 px-3">Stock Disponible</th>
-                <th class="py-2.5 px-3">Prix & Marge</th>
-                <th class="py-2.5 px-3">Sensibilité Météo IA</th>
-                <th class="py-2.5 px-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="productsTableBody" class="divide-y divide-marine/5">
-              <!-- Rendu dynamique par JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-    </div>
-
-
-    <!-- ========================================== -->
-    <!-- ONGLET 2 : SAISIE & IMPORT VENTES          -->
-    <!-- ========================================== -->
-    <div id="view-ventes" class="space-y-6 hidden">
-      
-      <div class="pb-2 border-b border-marine/10">
-        <h1 class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight">Saisie & Import des Ventes</h1>
-        <p class="text-sm text-marine/70 mt-1">Alimentez le copilote IA avec vos données passées et quotidiennes (sans connexion complexe Square/Shopify).</p>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-        <!-- Formulaire de Saisie Quotidienne -->
-        <div class="lg:col-span-6 glass-card p-6">
-          <div class="flex items-center space-x-2 pb-4 mb-4 border-b border-marine/10">
-            <div class="w-8 h-8 rounded-lg bg-marine text-white flex items-center justify-center">
-              <i data-lucide="edit-3" class="w-4 h-4"></i>
-            </div>
-            <div>
-              <h2 class="text-lg font-serif font-bold text-marine">Déclarer la Journée</h2>
-              <p class="text-xs text-marine/60">Formulaire rapide en 30 secondes pour mettre à jour l'historique</p>
-            </div>
-          </div>
-
-          <form onsubmit="handleDailySaleSubmit(event)" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Aperçu produit stratifié style Apple x Doctorz -->
+        <div class="hero-stage" data-i18n-aria="landing.stageAria" aria-label="Aperçu du tableau de bord ShopIQ">
+          <div class="stage-window">
+            <aside class="stage-sidebar">
               <div>
-                <label class="block text-xs font-semibold text-marine mb-1">Date de vente *</label>
-                <input type="date" id="saleDateInput" required class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-marine mb-1">Chiffre d'Affaires du jour ($) *</label>
-                <div class="relative">
-                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-xs text-marine/40 font-bold">$</span>
-                  <input type="number" step="0.01" id="saleRevenueInput" required placeholder="ex: 850.00" class="w-full text-xs pl-7 bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
+                <div class="stage-brand-mini">
+                  <svg width="24" height="24" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                    <rect width="40" height="40" rx="10" fill="#5B8E7D"/>
+                    <path d="M5 7C5 5.89543 5.89543 5 7 5H33C34.1046 5 35 5.89543 35 7V10H5V7Z" fill="#14213D"/>
+                    <path d="M5 10H10V15.5C10 16.8807 8.88071 18 7.5 18C6.11929 18 5 16.8807 5 15.5V10Z" fill="#B5412F"/>
+                    <path d="M10 10H15V15.5C15 16.8807 13.8807 18 12.5 18C11.1193 18 10 16.8807 10 15.5V10Z" fill="#F5F2EC"/>
+                    <path d="M15 10H20V15.5C20 16.8807 18.8807 18 17.5 18C16.1193 18 15 16.8807 15 15.5V10Z" fill="#B5412F"/>
+                    <path d="M20 10H25V15.5C25 16.8807 23.8807 18 22.5 18C21.1193 18 20 16.8807 20 15.5V10Z" fill="#F5F2EC"/>
+                    <path d="M25 10H30V15.5C30 16.8807 28.8807 18 27.5 18C26.1193 18 25 16.8807 25 15.5V10Z" fill="#B5412F"/>
+                    <path d="M30 10H35V15.5C35 16.8807 33.8807 18 32.5 18C31.1193 18 30 16.8807 30 15.5V10Z" fill="#F5F2EC"/>
+                    <rect x="13" y="25" width="3" height="8.5" rx="1.5" fill="#FFFFFF"/>
+                    <circle cx="14.5" cy="21.5" r="2.1" fill="#B5412F"/>
+                    <circle cx="24" cy="28" r="5" stroke="#FFFFFF" stroke-width="2.7"/>
+                    <path d="M26.5 30.5L30 34" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round"/>
+                  </svg>
+                  <span>ShopIQ</span>
+                </div>
+                <div class="stage-nav-list">
+                  <div class="stage-nav-item is-active" data-i18n="shell.navDashboard">Tableau de bord</div>
+                  <div class="stage-nav-item" data-i18n="shell.navProducts">Catalogue &amp; Stocks</div>
+                  <div class="stage-nav-item" data-i18n="shell.navSales">Ventes &amp; Import</div>
+                  <div class="stage-nav-item" data-i18n="shell.navSocial">Réseaux sociaux</div>
+                  <div class="stage-nav-item" data-i18n="shell.navCopilot">Copilote IA</div>
                 </div>
               </div>
-            </div>
+              <div class="stage-sidebar-foot">Le Chalet Gourmand</div>
+            </aside>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-marine mb-1">Nombre de transactions</label>
-                <input type="number" id="saleTransactionsInput" placeholder="ex: 65" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-marine mb-1">Produit Vedette du jour</label>
-                <select id="saleStarProduct" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer">
-                  <option value="">Sélectionnez un produit...</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-marine mb-1">Notes & Contexte (optionnel pour l'IA)</label>
-              <textarea id="saleNotesInput" rows="2" placeholder="Ex: Beaucoup de vent vers 14h, affluence soudaine à 17h..." class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine focus:ring-2 focus:ring-brique focus:outline-none"></textarea>
-            </div>
-
-            <button type="submit" id="btnSubmitSale" class="w-full bg-marine hover:bg-marine-light text-white font-medium py-2.5 px-4 rounded-lg text-xs flex items-center justify-center space-x-2 transition shadow-sm cursor-pointer">
-              <i data-lucide="check" class="w-4 h-4 text-patine"></i>
-              <span>Enregistrer le chiffre du jour</span>
-            </button>
-          </form>
-        </div>
-
-        <!-- Import CSV des Ventes Passées -->
-        <div class="lg:col-span-6 space-y-4">
-          <div class="glass-card p-6">
-            <div class="flex items-center justify-between pb-4 mb-4 border-b border-marine/10">
-              <div class="flex items-center space-x-2">
-                <div class="w-8 h-8 rounded-lg bg-patine text-white flex items-center justify-center">
-                  <i data-lucide="file-up" class="w-4 h-4"></i>
+            <div class="stage-main">
+              <div class="stage-topbar">
+                <div class="stage-greeting">
+                  <small data-i18n="landing.stageDate">Mardi 17 novembre</small>
+                  <strong data-i18n="landing.stageGreeting">Bonjour Camille</strong>
                 </div>
-                <div>
-                  <h2 class="text-lg font-serif font-bold text-marine">Import Historique CSV</h2>
-                  <p class="text-xs text-marine/60">Glissez un fichier CSV de ventes passées pour calibrer l'IA</p>
+                <span class="pill-badge pill-patine" data-i18n="landing.stageBadge">Brief à jour</span>
+              </div>
+
+              <div class="stage-kpis">
+                <div class="stage-kpi">
+                  <div class="stage-kpi-label" data-i18n="landing.stageKpiRevenueLabel">CA prévisionnel</div>
+                  <div class="stage-kpi-val tabular">$1 480</div>
+                  <span class="stage-kpi-delta" style="color: var(--color-patine-deep);" data-i18n="landing.stageKpiRevenueDelta">+24% vs samedi</span>
+                </div>
+                <div class="stage-kpi">
+                  <div class="stage-kpi-label" data-i18n="landing.stageKpiFootfallLabel">Affluence estimée</div>
+                  <div class="stage-kpi-val tabular">410</div>
+                  <span class="stage-kpi-delta" style="color: var(--text-secondary);" data-i18n="landing.stageKpiFootfallDelta">Match 19h30</span>
+                </div>
+                <div class="stage-kpi">
+                  <div class="stage-kpi-label" data-i18n="landing.stageKpiExpiryLabel">DLUO critique</div>
+                  <div class="stage-kpi-val tabular" data-i18n="landing.stageKpiExpiryVal">2 lots</div>
+                  <span class="stage-kpi-delta" style="color: var(--color-brique);" data-i18n="landing.stageKpiExpiryDelta">À écouler</span>
                 </div>
               </div>
-              <span class="text-[11px] bg-patine-light text-patine px-2.5 py-1 rounded-full font-semibold border border-patine/20">Fichiers .CSV</span>
-            </div>
 
-            <!-- Input invisible -->
-            <input type="file" id="csvFileInput" accept=".csv" class="hidden" onchange="handleCsvFileSelected(event)">
-
-            <!-- Dropzone Visuelle -->
-            <div onclick="document.getElementById('csvFileInput').click()" class="border-2 border-dashed border-marine/20 hover:border-brique rounded-xl p-6 text-center bg-pierre-light/50 transition cursor-pointer group">
-              <div class="w-12 h-12 mx-auto rounded-full bg-pierre-dark flex items-center justify-center text-marine group-hover:text-brique mb-3 transition">
-                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
-              </div>
-              <p class="text-xs font-semibold text-marine">Cliquez ou déposez votre fichier .CSV ici</p>
-              <p class="text-[11px] text-marine/60 mt-1">Colonnes : <code class="bg-pierre px-1.5 py-0.5 rounded text-marine font-mono">date, produit, quantite, total</code></p>
-              <button type="button" class="mt-4 px-3 py-1.5 rounded-lg bg-white border border-marine/15 text-marine text-xs font-medium hover:bg-pierre transition shadow-xs pointer-events-none">
-                Parcourir les fichiers
-              </button>
-            </div>
-          </div>
-
-          <!-- Historique des Données Chargées -->
-          <div class="glass-card p-4">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="text-xs font-bold text-marine uppercase tracking-wider">Historique des Ventes Enregistrées</h3>
-              <span id="salesHistoryCount" class="text-[11px] text-marine/50 font-mono">0 entrée</span>
-            </div>
-            <div id="salesHistoryList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
-              <!-- Chargé dynamiquement depuis SQLite -->
-              <p class="text-xs text-marine/50 text-center py-4">Aucune vente enregistrée pour le moment.</p>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-    </div> <!-- Fin #view-ventes -->
-
-
-    <!-- ========================================== -->
-    <!-- ONGLET 3 : SOS MARKETING (INSTAGRAM POST)  -->
-    <!-- ========================================== -->
-    <div id="view-sos" class="space-y-6 hidden">
-      
-      <div class="pb-2 border-b border-marine/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight">Générateur "SOS Marketing"</h1>
-          <p class="text-sm text-marine/70 mt-1">Créez en 1 clic un post Instagram ultra-ciblé sur la météo de Boston et vos excédents de stock.</p>
-        </div>
-        <div class="flex items-center space-x-2">
-          <span class="text-xs bg-brique-light text-brique font-semibold px-3 py-1 rounded-full border border-brique/20 flex items-center space-x-1.5">
-            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-            <span>Déclencheur Contextuel Auto</span>
-          </span>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-
-        <!-- Colonne Gauche : Paramètres & Déclencheur IA -->
-        <div class="lg:col-span-5 space-y-4">
-          
-          <div class="glass-card p-6">
-            <h2 class="text-base font-serif font-bold text-marine mb-3 flex items-center space-x-2">
-              <i data-lucide="sliders" class="w-4 h-4 text-brique"></i>
-              <span>Contexte Utilisé par le Copilote</span>
-            </h2>
-
-            <div class="space-y-3 text-xs">
-              <div class="bg-pierre-light p-3 rounded-lg border border-marine/10 flex items-center justify-between">
-                <span class="text-marine/70">Météo Boston injectée :</span>
-                <span id="sosWeatherCtx" class="font-semibold text-marine flex items-center space-x-1">
-                  <i data-lucide="cloud-snow" class="w-3.5 h-3.5 text-blue-500"></i>
-                  <span>-2°C / Froid d'hiver</span>
-                </span>
-              </div>
-
-              <div class="bg-pierre-light p-3 rounded-lg border border-marine/10 flex items-center justify-between">
-                <span class="text-marine/70">Événement local injecté :</span>
-                <span id="sosEventCtx" class="font-semibold text-marine flex items-center space-x-1">
-                  <i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-500"></i>
-                  <span>Événements Boston du jour</span>
-                </span>
-              </div>
-
-              <div class="bg-pierre-light p-3 rounded-lg border border-marine/10 flex items-center justify-between">
-                <span class="text-marine/70">Objectif commercial :</span>
-                <span id="sosTargetCtx" class="font-semibold text-brique">Priorité aux stocks critiques & DLUO</span>
-              </div>
-            </div>
-
-            <div class="pt-4 mt-4 border-t border-marine/10 space-y-3">
-              <label class="block text-xs font-semibold text-marine">Tonalité souhaitée</label>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="changeSosTone('warm')" id="tone-warm" class="px-3 py-2 rounded-lg text-xs font-semibold border border-brique bg-brique-light text-brique text-center transition cursor-pointer">
-                  ☕ Chaleureux & Festif
-                </button>
-                <button type="button" onclick="changeSosTone('celtics')" id="tone-celtics" class="px-3 py-2 rounded-lg text-xs font-semibold border border-marine/20 bg-white text-marine hover:bg-pierre-light text-center transition cursor-pointer">
-                  🏀 Match & Événement
-                </button>
-              </div>
-
-              <button onclick="regenerateSos()" class="w-full mt-2 bg-marine hover:bg-marine-light text-white py-2.5 px-4 rounded-lg text-xs font-medium flex items-center justify-center space-x-2 transition shadow-sm cursor-pointer">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                <span>Régénérer avec l'IA</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Conseil IA pour la publication -->
-          <div class="p-4 rounded-xl bg-patine-light border border-patine/30 text-xs text-patine-dark flex items-start space-x-2.5">
-            <i data-lucide="clock" class="w-4 h-4 shrink-0 text-patine mt-0.5"></i>
-            <div>
-              <p class="font-bold">Heure optimale de publication : <span id="sosOptimalTime">16h15</span></p>
-              <p id="sosAdviceText" class="text-[11px] text-patine-dark/80 mt-0.5">Publiez 45 minutes avant le flux d'affluence pour capter l'attention des passants.</p>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- Colonne Droite : Mockup Smartphone Instagram Réaliste -->
-        <div class="lg:col-span-7 flex justify-center">
-          
-          <div class="w-full max-w-sm bg-white rounded-3xl shadow-card border-4 border-marine/20 overflow-hidden">
-            
-            <!-- Instagram Header -->
-            <div class="p-3 border-b border-gray-100 flex items-center justify-between bg-white">
-              <div class="flex items-center space-x-2.5">
-                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-0.5">
-                  <div class="w-full h-full bg-white rounded-full p-0.5">
-                    <div class="w-full h-full bg-marine rounded-full flex items-center justify-center text-white text-[10px] font-bold">
-                      LP
-                    </div>
+              <div class="stage-chart-card">
+                <div class="stage-chart-head">
+                  <strong data-i18n="landing.stageChartTitle">Demande horaire prévue</strong>
+                  <span data-i18n="landing.stageChartPeak">Pic à 18h · +42%</span>
+                </div>
+                <div class="stage-bars">
+                  <div class="stage-bar-col">
+                    <div class="stage-bar-fill" style="height: 36%;"></div>
+                    <span data-stage-hour="10">10h</span>
+                  </div>
+                  <div class="stage-bar-col">
+                    <div class="stage-bar-fill is-patine" style="height: 54%;"></div>
+                    <span data-stage-hour="12">12h</span>
+                  </div>
+                  <div class="stage-bar-col">
+                    <div class="stage-bar-fill" style="height: 48%;"></div>
+                    <span data-stage-hour="14">14h</span>
+                  </div>
+                  <div class="stage-bar-col">
+                    <div class="stage-bar-fill is-patine" style="height: 68%;"></div>
+                    <span data-stage-hour="16">16h</span>
+                  </div>
+                  <div class="stage-bar-col">
+                    <div class="stage-bar-fill is-peak" style="height: 94%;"></div>
+                    <span data-stage-hour="18">18h</span>
+                  </div>
+                  <div class="stage-bar-col">
+                    <div class="stage-bar-fill is-patine" style="height: 76%;"></div>
+                    <span data-stage-hour="19">19h</span>
+                  </div>
+                  <div class="stage-bar-col">
+                    <div class="stage-bar-fill" style="height: 44%;"></div>
+                    <span data-stage-hour="20">20h</span>
                   </div>
                 </div>
-                <div>
-                  <p id="sosIgAccount" class="text-xs font-bold text-marine leading-none">@mon_commerce</p>
-                  <p id="sosIgLocation" class="text-[10px] text-gray-500">Boston</p>
-                </div>
-              </div>
-              <i data-lucide="more-horizontal" class="w-4 h-4 text-gray-400"></i>
-            </div>
-
-            <!-- Visuel du Post (Simulation photo stand Boston sous la neige) -->
-            <div class="relative bg-marine h-64 overflow-hidden flex items-center justify-center group">
-              <!-- Fond évocateur marché d'hiver -->
-              <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80'); filter: brightness(0.85);"></div>
-              
-              <!-- Badge contextuel incrusté -->
-              <div class="absolute bottom-3 left-3 bg-marine/85 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/20 text-white text-xs">
-                <span id="sosStandBadge" class="text-brique font-bold">Mon Stand</span> • <span id="sosLocationBadge">Boston</span>
               </div>
             </div>
-
-            <!-- Instagram Actions Icons -->
-            <div class="p-3 bg-white">
-              <div class="flex items-center justify-between text-marine mb-2.5">
-                <div class="flex items-center space-x-3">
-                  <i data-lucide="heart" class="w-5 h-5 hover:text-brique cursor-pointer transition"></i>
-                  <i data-lucide="message-circle" class="w-5 h-5 cursor-pointer"></i>
-                  <i data-lucide="send" class="w-5 h-5 cursor-pointer"></i>
-                </div>
-                <i data-lucide="bookmark" class="w-5 h-5 cursor-pointer"></i>
-              </div>
-
-              <!-- Texte généré par l'IA (Prêt à l'emploi) -->
-              <div class="space-y-1.5 text-xs text-marine leading-relaxed">
-                <p>
-                  <span id="sosIgAccountHandle" class="font-bold">@mon_commerce</span> 
-                  <span id="instagramCaption">
-                    ❄️ Prêt pour l'hiver à Boston ! Venez vous réchauffer à notre stand avec nos spécialités chaudes du jour.
-                  </span>
-                </p>
-                <p class="text-[10px] text-gray-400 font-medium uppercase mt-2">Généré par LocalPilot AI • Données réelles</p>
-              </div>
-
-              <!-- Bouton Copier en 1 clic -->
-              <div class="mt-4 pt-3 border-t border-gray-100">
-                <button onclick="copyCaption()" id="btnCopyCaption" class="w-full bg-brique hover:bg-brique-hover text-white py-2 px-4 rounded-xl text-xs font-bold flex items-center justify-center space-x-2 transition shadow-sm">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                  <span>Copier le texte et les hashtags</span>
-                </button>
-              </div>
-
-            </div>
-
           </div>
 
-        </div>
-
-      </div>
-
-    </div>
-
-
-    <!-- ========================================== -->
-    <!-- ONGLET 4 : CONFIGURATION EXPOSANT          -->
-    <!-- ========================================== -->
-    <div id="view-profile" class="space-y-6 hidden">
-      
-      <div class="pb-2 border-b border-marine/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight">Configuration de l'Exposant</h1>
-          <p class="text-sm text-marine/70 mt-1">Paramètres de base pour que le copilote IA comprenne votre stand et vos produits (Stockage local/Supabase simple).</p>
-        </div>
-        <span class="badge-patine px-3 py-1 rounded-full text-xs font-semibold flex items-center space-x-1.5">
-          <i data-lucide="check" class="w-3.5 h-3.5"></i>
-          <span>Profil calibré à 100%</span>
-        </span>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-        <!-- Formulaire Informations Stand -->
-        <form id="profileMerchantForm" onsubmit="handleProfileSubmit(event)" class="lg:col-span-7 glass-card p-6 space-y-5">
-          
-          <h2 class="text-lg font-serif font-bold text-marine border-b border-marine/10 pb-3 flex items-center space-x-2">
-            <i data-lucide="store" class="w-4 h-4 text-brique"></i>
-            <span>Identité & Emplacement du Stand</span>
-          </h2>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-marine mb-1">Nom commercial *</label>
-              <input type="text" id="profileMerchantName" required placeholder="Nom de votre stand" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
+          <!-- Pastille flottante météo / événement -->
+          <div class="float-chip float-chip-top">
+            <div class="float-chip-icon" style="background: var(--color-marine-tint); color: var(--color-marine);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v20M4.93 4.93l14.14 14.14M2 12h20M19.07 4.93L4.93 19.07"/>
+              </svg>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-marine mb-1">Emplacement à Boston *</label>
-              <select id="profileMerchantLocation" required class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer">
-                <option value="Boston Common - Tremont St">Boston Common - Tremont St</option>
-                <option value="Faneuil Hall Marketplace">Faneuil Hall Marketplace</option>
-                <option value="Newbury Street - Back Bay">Newbury Street - Back Bay</option>
-                <option value="Seaport Boulevard">Seaport Boulevard</option>
-                <option value="Beacon Hill - Charles St">Beacon Hill - Charles St</option>
-                <option value="Harvard Square (Cambridge)">Harvard Square (Cambridge)</option>
-                <option value="TD Garden - Causeway St">TD Garden - Causeway St</option>
-              </select>
+              <strong data-i18n="landing.floatWeatherTitle">Boston Common · -2°C</strong>
+              <span data-i18n="landing.floatWeatherSub">Match Celtics à 19h30</span>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-semibold text-marine mb-1">Type d'activité *</label>
-              <select id="profileMerchantCategory" required class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none cursor-pointer">
-                <option value="Crêpes, Gaufres & Boissons Chaudes">Crêpes, Gaufres & Boissons Chaudes</option>
-                <option value="Café Artisanal & Pâtisseries">Café Artisanal & Pâtisseries</option>
-                <option value="Food Truck Street Food">Food Truck Street Food</option>
-                <option value="Soupes Chaudes & Paninis">Soupes Chaudes & Paninis</option>
-                <option value="Boutique & Cadeaux d'Hiver">Boutique & Cadeaux d'Hiver</option>
-                <option value="Commerce Général">Commerce Général</option>
-              </select>
+          <!-- Pastille flottante DLUO -->
+          <div class="float-chip float-chip-bottom">
+            <div class="float-chip-icon" style="background: var(--color-brique-tint); color: var(--color-brique);">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3 2"/>
+              </svg>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-marine mb-1">Compte Instagram</label>
-              <div class="relative">
-                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-xs text-marine/50">@</span>
-                <input type="text" id="profileMerchantInstagram" placeholder="votre_compte" class="w-full pl-7 text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-              </div>
+              <strong data-i18n="landing.floatExpiryTitle">Gaufres Maison · DLUO J-1</strong>
+              <span data-i18n="landing.floatExpirySub">Offre flash &amp; post Instagram prêts</span>
             </div>
           </div>
-
-          <div class="pt-3 border-t border-marine/10 flex items-center justify-between">
-            <h3 class="text-xs font-bold text-marine uppercase tracking-wider">Produits Déclarés en Rayon</h3>
-            <button type="button" onclick="switchTab('products')" class="text-xs font-semibold text-brique hover:underline flex items-center gap-1 cursor-pointer">
-              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-              Gérer les produits
-            </button>
-          </div>
-          
-          <div id="profileProductsList" class="space-y-2 max-h-56 overflow-y-auto pr-1">
-            <!-- Rendu dynamique depuis SQLite -->
-            <p class="text-xs text-marine/50 italic py-2">Aucun produit déclaré pour l'instant.</p>
-          </div>
-
-          <button type="submit" id="btnSaveProfile" class="bg-brique hover:bg-brique-hover text-white text-xs font-semibold py-2.5 px-4 rounded-lg transition shadow-sm flex items-center space-x-2 cursor-pointer">
-            <i data-lucide="save" class="w-3.5 h-3.5"></i>
-            <span>Mettre à jour la fiche exposant</span>
-          </button>
-        </form>
-
-        <!-- Colonne Droite : Paramètres des Alertes & Contexte Live -->
-        <div class="lg:col-span-5 space-y-4">
-          
-          <div class="glass-card p-6 space-y-4">
-            <h3 class="text-sm font-serif font-bold text-marine flex items-center space-x-2">
-              <i data-lucide="bell" class="w-4 h-4 text-brique"></i>
-              <span>Alertes & Notifications du Copilote</span>
-            </h3>
-            
-            <div class="space-y-3 text-xs">
-              <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/5">
-                <div>
-                  <p class="font-semibold text-marine">Brief matinal quotidien (08h00)</p>
-                  <p class="text-[10px] text-marine/60">Notification préparatoire avant ouverture</p>
-                </div>
-                <input type="checkbox" checked class="w-4 h-4 rounded text-brique focus:ring-brique cursor-pointer">
-              </div>
-
-              <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/5">
-                <div>
-                  <p class="font-semibold text-marine">Alerte rupture de stock imminente</p>
-                  <p class="text-[10px] text-marine/60">Quand le stock calculé passe sous 25%</p>
-                </div>
-                <input type="checkbox" checked class="w-4 h-4 rounded text-brique focus:ring-brique cursor-pointer">
-              </div>
-
-              <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/5">
-                <div>
-                  <p class="font-semibold text-marine">Alerte météo soudaine (Pluie / Froid)</p>
-                  <p class="text-[10px] text-marine/60">Suggestion automatique de réajustement</p>
-                </div>
-                <input type="checkbox" checked class="w-4 h-4 rounded text-brique focus:ring-brique cursor-pointer">
-              </div>
-            </div>
-          </div>
-
-          <div class="glass-card p-6 space-y-3">
-            <h3 class="text-sm font-serif font-bold text-marine flex items-center space-x-2">
-              <i data-lucide="activity" class="w-4 h-4 text-patine"></i>
-              <span>Flux de Données Locales Connectés</span>
-            </h3>
-
-            <div class="space-y-2 text-xs">
-              <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/5">
-                <div class="flex items-center space-x-2">
-                  <i data-lucide="cloud-sun" class="w-4 h-4 text-blue-500"></i>
-                  <span class="font-medium text-marine">Station Météo Boston Common</span>
-                </div>
-                <span class="badge-patine px-2 py-0.5 rounded text-[10px] font-semibold">En direct</span>
-              </div>
-
-              <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/5">
-                <div class="flex items-center space-x-2">
-                  <i data-lucide="calendar" class="w-4 h-4 text-amber-500"></i>
-                  <span class="font-medium text-marine">Calendrier Événements Boston & TD Garden</span>
-                </div>
-                <span class="badge-patine px-2 py-0.5 rounded text-[10px] font-semibold">Synchronisé</span>
-              </div>
-
-              <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/5">
-                <div class="flex items-center space-x-2">
-                  <i data-lucide="database" class="w-4 h-4 text-marine"></i>
-                  <span class="font-medium text-marine">Historique Ventes Stand</span>
-                </div>
-                <span id="profileSalesCount" class="text-[10px] font-medium text-marine/60">0 vente enregistrée</span>
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-
-    </div> <!-- Fin #view-profile -->
-
-    <!-- ========================================== -->
-    <!-- ONGLET 5 : CHAT COPILOTE IA (GEMINI + MCP) -->
-    <!-- ========================================== -->
-    <div id="view-chat" class="space-y-6 hidden">
-      
-      <!-- En-tête du Chat & Contrôle Clé Gemini -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between pb-2 border-b border-marine/10 gap-3">
-        <div>
-          <h1 class="text-2xl sm:text-3xl font-brand font-bold text-marine tracking-tight flex items-center gap-2.5">
-            <i data-lucide="bot-message-square" class="w-7 h-7 text-brique"></i>
-            <span>Copilote IA Conversationnel (Gemini & MCP)</span>
-          </h1>
-          <p class="text-sm text-marine/70 mt-1">Véritable IA conversationnelle : posez n'importe quelle question et bénéficiez de vos outils MCP Boston en direct.</p>
-        </div>
-
-        <!-- Badges & Action Clé API -->
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-marine-light/10 text-marine border border-marine/20">
-            <i data-lucide="cpu" class="w-3.5 h-3.5 text-patine"></i>
-            <span>6 Outils MCP Actifs</span>
-          </span>
-
-          <button type="button" onclick="toggleApiKeyModal()" id="btn-api-key-status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-pierre-light border border-marine/20 text-marine hover:bg-white hover:border-brique transition cursor-pointer">
-            <i data-lucide="key" class="w-3.5 h-3.5 text-brique"></i>
-            <span id="apiKeyBadgeText">Clé IA (Vérification...)</span>
-          </button>
         </div>
       </div>
+    </section>
 
-      <!-- Carte Modale / Panneau Config Clé API (dépliable) -->
-      <div id="apiKeyPanel" class="glass-card p-4 rounded-xl border border-brique/30 bg-white shadow-card hidden">
-        <div class="flex items-start justify-between gap-4">
-          <div class="space-y-2 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-brique animate-pulse"></span>
-              <p class="text-xs font-bold text-marine uppercase tracking-wider">Connexion au Moteur d'Intelligence Artificielle</p>
+    <!-- Bento Produit (12 colonnes asymétriques) -->
+    <section class="section" id="produit">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="landing.productKicker">Tout ce dont un commerçant a besoin le matin</p>
+          <h2 class="section-title" data-i18n="landing.productTitle">Quatre décisions claires, zéro tableau illisible.</h2>
+          <p class="section-desc" data-i18n="landing.productDesc">
+            Chaque matin, votre espace rassemble vos stocks périssables, la météo de votre rue et le calendrier local sur une interface nette.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Tuile 1 : Prévision horaire (7 cols) -->
+          <article class="card bento-card bento-span-7">
+            <div>
+              <h3 data-i18n="landing.bentoForecastTitle">Prévision horaire &amp; affluence</h3>
+              <p data-i18n="landing.bentoForecastDesc">Visualisez les créneaux qui vont porter votre journée pour calibrer vos cuissons et vos équipes avant l'ouverture.</p>
             </div>
-            <p class="text-xs text-marine/80 leading-relaxed">
-              Pour dialoguer avec une véritable IA capable de répondre à <strong>absolument n'importe quelle question</strong> (générale, technique, commerciale) et d'appeler en direct vos outils MCP, renseignez votre clé Google Gemini (ou OpenAI / Groq).
+            <div class="bento-forecast-box">
+              <div class="bento-forecast-top">
+                <strong style="color: var(--text-primary);" data-i18n="landing.bentoForecastHead">Courbe horaire · 10h à 20h</strong>
+                <span class="pill-badge pill-brique" data-i18n="landing.bentoForecastPeak">Pic 17h–19h (+42%)</span>
+              </div>
+              <svg viewBox="0 0 540 120" width="100%" height="120" fill="none" aria-hidden="true">
+                <line x1="0" y1="30" x2="540" y2="30" stroke="rgba(20,33,61,0.08)" stroke-dasharray="4 4"/>
+                <line x1="0" y1="70" x2="540" y2="70" stroke="rgba(20,33,61,0.08)" stroke-dasharray="4 4"/>
+                <path d="M15 98 C90 92, 140 62, 210 66 C280 70, 325 22, 390 18 C445 14, 485 52, 525 74 L525 112 L15 112 Z" fill="rgba(91,142,125,0.16)"/>
+                <path d="M15 98 C90 92, 140 62, 210 66 C280 70, 325 22, 390 18 C445 14, 485 52, 525 74" stroke="#3E6E5E" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="390" cy="18" r="6" fill="#B5412F" stroke="#FFFFFF" stroke-width="2.5"/>
+                <circle cx="210" cy="66" r="4" fill="#3E6E5E"/>
+                <circle cx="115" cy="78" r="4" fill="#3E6E5E"/>
+              </svg>
+            </div>
+          </article>
+
+          <!-- Tuile 2 : Suivi DLUO (5 cols, Patine tint) -->
+          <article class="card bento-card bento-span-5 bento-patine">
+            <div>
+              <h3 data-i18n="landing.bentoFreshTitle">Suivi fraîcheur &amp; DLUO</h3>
+              <p data-i18n="landing.bentoFreshDesc">Repérez immédiatement les lots qui expirent sous 48 heures et transformez-les en ventes avant fermeture.</p>
+            </div>
+            <div class="stock-preview-list">
+              <div class="stock-preview-row">
+                <div>
+                  <strong data-i18n="landing.bentoFreshRow1Name">Gaufres Maison</strong>
+                  <small data-i18n="landing.bentoFreshRow1Meta">14 unités restantes</small>
+                </div>
+                <span class="pill-badge pill-brique" data-i18n="landing.bentoFreshRow1Badge">DLUO J-1</span>
+              </div>
+              <div class="stock-preview-row">
+                <div>
+                  <strong data-i18n="landing.bentoFreshRow2Name">Chocolat Chaud Grand Cru</strong>
+                  <small data-i18n="landing.bentoFreshRow2Meta">12 portions · seuil 15</small>
+                </div>
+                <span class="pill-badge pill-ocre" data-i18n="landing.bentoFreshRow2Badge">Stock bas</span>
+              </div>
+              <div class="stock-preview-row">
+                <div>
+                  <strong data-i18n="landing.bentoFreshRow3Name">Cidre Chaud Épicé</strong>
+                  <small data-i18n="landing.bentoFreshRow3Meta">48 unités · 5 jours</small>
+                </div>
+                <span class="pill-badge pill-patine" data-i18n="landing.bentoFreshRow3Badge">Sain</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Tuile 3 : Réseaux sociaux (5 cols) -->
+          <article class="card bento-card bento-span-5">
+            <div>
+              <h3 data-i18n="landing.bentoSocialTitle">Réseaux sociaux en un clic</h3>
+              <p data-i18n="landing.bentoSocialDesc">Un texte Instagram adapté à la météo du moment et au produit à pousser en priorité, prêt à copier.</p>
+            </div>
+            <div class="ig-mini-card">
+              <div class="ig-mini-head">
+                <strong>@chaletgourmand_boston</strong>
+                <span class="pill-badge pill-patine" data-i18n="landing.bentoSocialTime">Publier à 16h15</span>
+              </div>
+              <div class="ig-mini-body" id="landingSosText" data-i18n="landing.bentoSocialBody">
+                -2°C sur Boston Common : nos gaufres tièdes et notre chocolat chaud vous attendent devant l'allée centrale jusqu'à 20h.
+              </div>
+              <div>
+                <button type="button" class="btn btn-secondary btn-sm" id="landingCopySosBtn" data-i18n="landing.bentoSocialCopyBtn">Copier le texte</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Tuile 4 : Copilote conversationnel (7 cols, Marine contrast) -->
+          <article class="card bento-card bento-span-7 bento-marine">
+            <div>
+              <h3 data-i18n="landing.bentoCopilotTitle">Un copilote qui connaît vos vrais chiffres</h3>
+              <p data-i18n="landing.bentoCopilotDesc">Posez une question en langage courant sur vos marges, vos stocks ou l'effet d'un match ce soir.</p>
+            </div>
+            <div class="chat-mini-stack">
+              <div class="chat-mini-q" data-i18n="landing.bentoCopilotQ">Que dois-je préparer en priorité avant 17h ?</div>
+              <div class="chat-mini-a">
+                <span data-i18n-html="landing.bentoCopilotA">Avec -2°C et le match des Celtics à 19h30, préparez <strong>+30% de chocolat chaud</strong> et proposez un combo gaufre + boisson pour écouler vos 14 gaufres (DLUO demain).</span>
+                <div class="chat-mini-sources" data-i18n="landing.bentoCopilotSources">Sources : Stocks réels · Météo Boston · Calendrier TD Garden</div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Journée interactive d'un commerçant -->
+    <section class="section" id="journee">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="landing.dayKicker">Au rythme du comptoir</p>
+          <h2 class="section-title" data-i18n="landing.dayTitle">Une journée avec ShopIQ, de l'ouverture à la caisse.</h2>
+        </div>
+
+        <div class="card day-panel">
+          <div>
+            <div class="segmented" role="tablist" data-i18n-aria="landing.dayTabsAria" aria-label="Moments de la journée">
+              <button type="button" class="segmented-btn is-active" data-day-tab="morning" aria-pressed="true" data-i18n="landing.dayTabMorning">07h30 · Préparation</button>
+              <button type="button" class="segmented-btn" data-day-tab="noon" aria-pressed="false" data-i18n="landing.dayTabNoon">14h00 · En service</button>
+              <button type="button" class="segmented-btn" data-day-tab="evening" aria-pressed="false" data-i18n="landing.dayTabEvening">20h15 · Clôture</button>
+            </div>
+
+            <h3 id="dayTitle" style="font-size: 22px; margin: 22px 0 10px;" data-i18n="landing.dayMorningTitle">Calibrer la mise en place avant d'ouvrir</h3>
+            <p id="dayDesc" style="color: var(--text-secondary); margin: 0;" data-i18n="landing.dayMorningDesc">
+              En un coup d'œil, vous connaissez le chiffre d'affaires attendu, la météo horaire et les produits périssables à mettre en avant dès l'ouverture.
             </p>
-            <div class="flex flex-col sm:flex-row items-center gap-2 pt-1">
-              <input type="password" id="userGeminiApiKey" placeholder="Collez votre clé API (ex: AIzaSy... ou sk-...)" class="w-full sm:w-96 text-xs bg-white border border-marine/20 rounded-lg px-3 py-2 text-marine font-mono focus:ring-2 focus:ring-brique focus:outline-none">
-              <button type="button" onclick="saveUserApiKey()" class="w-full sm:w-auto px-4 py-2 bg-brique hover:bg-brique-hover text-white text-xs font-semibold rounded-lg transition cursor-pointer flex items-center justify-center gap-1.5">
-                <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                <span>Enregistrer & Activer</span>
-              </button>
-              <button type="button" onclick="clearUserApiKey()" class="w-full sm:w-auto px-3 py-2 bg-pierre text-marine/70 hover:text-marine text-xs font-medium rounded-lg transition cursor-pointer">
-                Effacer
-              </button>
-            </div>
-            <p class="text-[11px] text-marine/60 pt-0.5">
-              💡 Clé 100% gratuite disponible en 30 secondes sur <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-brique underline font-semibold">Google AI Studio</a>. Vous pouvez également la définir dans le fichier <code class="bg-pierre-dark/40 px-1 py-0.5 rounded font-mono text-[10px]">.env</code> (<code class="font-mono text-[10px]">GEMINI_API_KEY=...</code>).
-            </p>
+            <ul class="day-summary-list" id="dayBullets">
+              <li><span class="day-summary-dot"></span><span>Alerte sur les 14 gaufres dont la DLUO arrive demain</span></li>
+              <li><span class="day-summary-dot"></span><span>Réassort recommandé de +18 portions de chocolat chaud</span></li>
+              <li><span class="day-summary-dot"></span><span>Ouverture prolongée suggérée jusqu'à 20h30 (soir de match)</span></li>
+            </ul>
           </div>
-          <button type="button" onclick="toggleApiKeyModal()" class="text-marine/40 hover:text-marine p-1 cursor-pointer">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
+
+          <div class="day-preview-card" id="dayPreviewCard">
+            <div class="day-preview-header">
+              <strong id="dayCardHeading">Brief Matinal · 07h30</strong>
+              <span class="pill-badge pill-patine" id="dayCardBadge">3 actions prêtes</span>
+            </div>
+            <div class="day-preview-rows" id="dayCardRows">
+              <div class="day-preview-item">
+                <span><strong>Action Stock</strong> · Mettre en avant Gaufres Maison</span>
+                <span class="pill-badge pill-brique">Prioritaire</span>
+              </div>
+              <div class="day-preview-item">
+                <span><strong>Horaires</strong> · Tenir jusqu'à 20h30</span>
+                <span class="pill-badge pill-patine">+28% flux</span>
+              </div>
+              <div class="day-preview-item">
+                <span><strong>Offre flash</strong> · Combo Gaufre + Chocolat à $8.50</span>
+                <span class="pill-badge pill-marine">Prêt</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+    </section>
 
-      <!-- Zone Principale du Chat -->
-      <div class="glass-card shadow-card rounded-2xl flex flex-col h-[650px] overflow-hidden bg-white border border-marine/10">
-        
-        <!-- Barre d'état supérieure du Chat -->
-        <div class="px-5 py-3.5 bg-pierre border-b border-marine/10 flex items-center justify-between">
-          <div class="flex items-center space-x-3">
-            <div class="relative">
-              <div class="w-8 h-8 rounded-full bg-marine text-white flex items-center justify-center font-bold text-xs">
-                LP
-              </div>
-              <span class="w-2.5 h-2.5 rounded-full bg-patine absolute -bottom-0.5 -right-0.5 ring-2 ring-white"></span>
+    <!-- Trois terrains -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="landing.terrainsKicker">Conçu pour le terrain</p>
+          <h2 class="section-title" data-i18n="landing.terrainsTitle">Pensé pour les commerces où chaque heure compte.</h2>
+        </div>
+
+        <div class="terrains-grid">
+          <article class="card terrain-card">
+            <div class="terrain-art">
+              <svg width="210" height="106" viewBox="0 0 210 106" fill="none" aria-hidden="true">
+                <rect x="24" y="34" width="162" height="58" rx="12" fill="#FFFFFF" stroke="#14213D" stroke-opacity="0.12"/>
+                <path d="M20 26C20 21.5817 23.5817 18 28 18H182C186.418 18 190 21.5817 190 26V34H20V26Z" fill="#14213D"/>
+                <rect x="24" y="34" width="27" height="14" rx="4" fill="#B5412F"/>
+                <rect x="51" y="34" width="27" height="14" rx="4" fill="#F5F2EC"/>
+                <rect x="78" y="34" width="27" height="14" rx="4" fill="#B5412F"/>
+                <rect x="105" y="34" width="27" height="14" rx="4" fill="#F5F2EC"/>
+                <rect x="132" y="34" width="27" height="14" rx="4" fill="#B5412F"/>
+                <rect x="159" y="34" width="27" height="14" rx="4" fill="#F5F2EC"/>
+                <rect x="40" y="60" width="56" height="18" rx="6" fill="#EAF3EF"/>
+                <rect x="110" y="60" width="58" height="18" rx="6" fill="#FAECE9"/>
+              </svg>
             </div>
+            <div class="terrain-body">
+              <h3 data-i18n="landing.terrain1Title">Marchés &amp; chalets</h3>
+              <p data-i18n="landing.terrain1Desc">Anticipez l'effet immédiat d'une chute de température ou d'un marché du week-end sur vos boissons et pâtisseries.</p>
+            </div>
+          </article>
+
+          <article class="card terrain-card">
+            <div class="terrain-art">
+              <svg width="210" height="106" viewBox="0 0 210 106" fill="none" aria-hidden="true">
+                <rect x="28" y="24" width="120" height="58" rx="14" fill="#3E6E5E"/>
+                <path d="M148 40H174C181 40 186 45 186 52V82H148V40Z" fill="#14213D"/>
+                <rect x="46" y="38" width="66" height="22" rx="6" fill="#F5F2EC"/>
+                <rect x="156" y="48" width="20" height="16" rx="4" fill="#F5F2EC" fill-opacity="0.85"/>
+                <circle cx="62" cy="84" r="11" fill="#14213D" stroke="#F5F2EC" stroke-width="3"/>
+                <circle cx="158" cy="84" r="11" fill="#14213D" stroke="#F5F2EC" stroke-width="3"/>
+              </svg>
+            </div>
+            <div class="terrain-body">
+              <h3 data-i18n="landing.terrain2Title">Food trucks itinérants</h3>
+              <p data-i18n="landing.terrain2Desc">Adaptez vos préparations à chaque emplacement de la semaine et gardez vos marges nettes sous contrôle.</p>
+            </div>
+          </article>
+
+          <article class="card terrain-card">
+            <div class="terrain-art">
+              <svg width="210" height="106" viewBox="0 0 210 106" fill="none" aria-hidden="true">
+                <rect x="34" y="20" width="142" height="72" rx="14" fill="#FFFFFF" stroke="#14213D" stroke-opacity="0.12"/>
+                <rect x="50" y="34" width="44" height="44" rx="10" fill="#FAECE9"/>
+                <circle cx="72" cy="56" r="12" fill="#B5412F"/>
+                <rect x="108" y="36" width="52" height="10" rx="5" fill="#14213D" fill-opacity="0.8"/>
+                <rect x="108" y="54" width="38" height="8" rx="4" fill="#5B8E7D"/>
+                <rect x="108" y="68" width="48" height="8" rx="4" fill="#EFEAE0"/>
+              </svg>
+            </div>
+            <div class="terrain-body">
+              <h3 data-i18n="landing.terrain3Title">Cafés &amp; boutiques locales</h3>
+              <p data-i18n="landing.terrain3Desc">Évitez le gaspillage de fin de journée grâce aux alertes DLUO et au déclencheur de post Instagram géolocalisé.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tarifs -->
+    <section class="section" id="tarifs">
+      <div class="container">
+        <div class="pricing-head">
+          <div>
+            <p class="section-kicker" data-i18n="landing.pricingKicker">Tarifs simples</p>
+            <h2 class="section-title" style="margin-bottom: 0;" data-i18n="landing.pricingTitle">Commencez gratuitement, évoluez quand votre stand grandit.</h2>
+          </div>
+
+          <div class="segmented" role="group" data-i18n-aria="landing.billingAria" aria-label="Période de facturation">
+            <button type="button" class="segmented-btn is-active" data-billing="monthly" aria-pressed="true" data-i18n="landing.billingMonthly">Mensuel</button>
+            <button type="button" class="segmented-btn" data-billing="yearly" aria-pressed="false" data-i18n="landing.billingYearly">Annuel (-20%)</button>
+          </div>
+        </div>
+
+        <div class="pricing-grid">
+          <article class="card price-card">
             <div>
-              <p class="text-xs font-bold text-marine leading-none">Copilote LocalPilot • Boston</p>
-              <p id="chatModelIndicator" class="text-[10px] text-marine/60 mt-0.5">Gemini 3 Flash + 6 Outils MCP</p>
-            </div>
-          </div>
-
-          <div class="flex items-center space-x-2">
-            <button type="button" onclick="clearChatHistory()" class="px-2.5 py-1 text-[11px] font-medium text-marine/60 hover:text-brique hover:bg-brique-light rounded-lg transition flex items-center gap-1 cursor-pointer" title="Effacer la conversation">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              <span class="hidden sm:inline">Effacer l'historique</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Flux des Messages avec Scroll -->
-        <div id="chatMessages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-pierre/30">
-          
-          <!-- Message de bienvenue de l'IA -->
-          <div class="flex items-start gap-3 message-item assistant-msg max-w-2xl">
-            <div class="w-8 h-8 rounded-full bg-marine text-white flex items-center justify-center shrink-0 font-bold text-xs mt-1 shadow-sm">
-              <i data-lucide="bot" class="w-4 h-4"></i>
-            </div>
-            <div class="space-y-2">
-              <div class="p-4 rounded-2xl rounded-tl-sm bg-white border border-marine/10 shadow-xs text-xs text-marine leading-relaxed">
-                <p class="font-bold text-sm text-marine mb-1">Bonjour ! Je suis votre copilote LocalPilot.</p>
-                <p>
-                  Grâce au serveur MCP connecté en direct à votre base SQLite, je connais en temps réel l'état de vos stocks, les dates de péremption, la météo de Boston et les événements au TD Garden.
-                </p>
-                <p class="mt-2 text-marine/70">
-                  Posez-moi n'importe quelle question sur vos opérations ou utilisez les suggestions ci-dessous !
-                </p>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0; font-size: 20px;" data-i18n="landing.planFreeName">Découverte</h3>
+                <span class="pill-badge pill-marine" data-i18n="landing.planFreeTag">1 point de vente</span>
               </div>
-
-              <!-- Pills de suggestions rapides -->
-              <div class="flex flex-wrap gap-1.5 pt-1">
-                <button type="button" onclick="sendQuickPrompt(this.innerText)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white hover:bg-brique-light hover:text-brique border border-marine/15 text-marine/80 transition shadow-2xs cursor-pointer">
-                  ❄️ Quel temps fait-il aujourd'hui et quel impact sur mes ventes ?
-                </button>
-                <button type="button" onclick="sendQuickPrompt(this.innerText)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white hover:bg-brique-light hover:text-brique border border-marine/15 text-marine/80 transition shadow-2xs cursor-pointer">
-                  ⚠️ Quels produits risquent de périmer dans les 3 prochains jours ?
-                </button>
-                <button type="button" onclick="sendQuickPrompt(this.innerText)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white hover:bg-brique-light hover:text-brique border border-marine/15 text-marine/80 transition shadow-2xs cursor-pointer">
-                  🏀 Y a-t-il un match au TD Garden ce soir et que me conseilles-tu ?
-                </button>
-                <button type="button" onclick="sendQuickPrompt(this.innerText)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white hover:bg-brique-light hover:text-brique border border-marine/15 text-marine/80 transition shadow-2xs cursor-pointer">
-                  📦 Fais-moi un état des lieux de mon stock et de mes marges.
-                </button>
+              <div class="price-amount">
+                <strong class="tabular" data-i18n="landing.planFreePrice">0 €</strong>
+                <span data-i18n="landing.planFreePeriod">/ mois</span>
               </div>
+              <p style="color: var(--text-secondary); font-size: 14px; margin: 0 0 20px;" data-i18n="landing.planFreeDesc">
+                Pour suivre vos produits périssables et enregistrer votre chiffre quotidien sans tableur.
+              </p>
+              <ul class="price-features">
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+                  <span data-i18n="landing.planFreeFeat1">Jusqu'à 25 références produits &amp; suivi DLUO</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+                  <span data-i18n="landing.planFreeFeat2">Saisie des ventes quotidiennes en 30 secondes</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+                  <span data-i18n="landing.planFreeFeat3">Météo locale intégrée sur votre tableau de bord</span>
+                </li>
+              </ul>
             </div>
-          </div>
+            <a href="/auth.html?mode=signup&plan=free" class="btn btn-secondary" style="width: 100%;" data-i18n="landing.planFreeCta">Créer un compte gratuit</a>
+          </article>
 
+          <article class="card price-card is-featured">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0; font-size: 20px;" data-i18n="landing.planProName">Commerçant Pro</h3>
+                <span class="pill-badge pill-patine" data-i18n="landing.planProTag">Le plus choisi</span>
+              </div>
+              <div class="price-amount">
+                <strong class="tabular" id="proPriceValue" data-i18n="landing.planProPriceMonthly">29 €</strong>
+                <span id="proPricePeriod" data-i18n="landing.planProPeriodMonthly">/ mois · sans engagement</span>
+              </div>
+              <p style="color: var(--text-secondary); font-size: 14px; margin: 0 0 20px;" data-i18n="landing.planProDesc">
+                L'ensemble des prévisions horaires, du Copilote IA sur vos données et du module Réseaux sociaux.
+              </p>
+              <ul class="price-features">
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+                  <span data-i18n="landing.planProFeat1">Catalogue illimité, marges nettes &amp; import CSV</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+                  <span data-i18n="landing.planProFeat2">Prévision horaire croisant météo &amp; événements</span>
+                </li>
+                <li>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3E6E5E" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+                  <span data-i18n="landing.planProFeat3">Copilote IA &amp; posts Réseaux sociaux personnalisés</span>
+                </li>
+              </ul>
+            </div>
+            <a href="/auth.html?mode=signup&plan=pro" class="btn btn-primary" style="width: 100%;" data-i18n="landing.planProCta">Démarrer l'essai gratuit (14 jours)</a>
+          </article>
         </div>
-
-        <!-- Indicateur de saisie / réflexion IA -->
-        <div id="chatTypingIndicator" class="px-6 py-2 bg-pierre/30 flex items-center space-x-2 text-xs text-marine/60 hidden">
-          <div class="flex space-x-1 items-center">
-            <span class="w-1.5 h-1.5 rounded-full bg-brique animate-bounce" style="animation-delay: 0ms"></span>
-            <span class="w-1.5 h-1.5 rounded-full bg-brique animate-bounce" style="animation-delay: 150ms"></span>
-            <span class="w-1.5 h-1.5 rounded-full bg-brique animate-bounce" style="animation-delay: 300ms"></span>
-          </div>
-          <span id="chatTypingText">LocalPilot interroge les outils MCP...</span>
-        </div>
-
-        <!-- Barre de Saisie Inférieure -->
-        <form id="chatInputForm" onsubmit="handleSendChatMessage(event)" class="p-4 bg-white border-t border-marine/10 flex items-end gap-3">
-          <div class="flex-1 relative">
-            <textarea
-              id="chatTextInput"
-              rows="2"
-              placeholder="Posez votre question à votre copilote (ex: 'Quel temps fait-il ?', 'Que faire de mon stock critique ?')..."
-              onkeydown="if(event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); handleSendChatMessage(event); }"
-              class="w-full text-xs bg-pierre-light border border-marine/20 rounded-xl px-3.5 py-2.5 text-marine placeholder:text-marine/40 focus:ring-2 focus:ring-brique focus:outline-none resize-none"
-            ></textarea>
-          </div>
-
-          <button
-            type="submit"
-            id="btnSendChat"
-            class="h-10 px-5 bg-brique hover:bg-brique-hover text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center justify-center space-x-1.5 shrink-0 cursor-pointer disabled:opacity-50"
-          >
-            <span>Envoyer</span>
-            <i data-lucide="send" class="w-3.5 h-3.5"></i>
-          </button>
-        </form>
-
       </div>
+    </section>
 
-    </div>
-    </div> <!-- Fin #dashboard-root -->
-
+    <!-- Bannière de conversion finale -->
+    <section class="section" style="padding-top: 24px;">
+      <div class="container">
+        <div class="cta-banner">
+          <div class="awning-stripe"></div>
+          <div class="cta-banner-inner">
+            <div>
+              <h2 data-i18n="landing.ctaBannerTitle">Ouvrez votre espace commerçant en deux minutes.</h2>
+              <p data-i18n="landing.ctaBannerDesc">Renseignez votre enseigne et vos premiers produits pour découvrir vos prévisions personnalisées dès aujourd'hui.</p>
+            </div>
+            <div class="cta-banner-actions">
+              <a href="/auth.html?mode=signup" class="btn btn-primary btn-lg" data-i18n="landing.ctaBannerPrimary">Créer mon compte</a>
+              <a href="/app.html" class="btn btn-outline-light btn-lg" data-i18n="landing.ctaBannerSecondary">Voir la démo interactive</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- Modal d'Ajout de Produit -->
-  <div id="productModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-marine/60 backdrop-blur-xs hidden">
-    <div class="bg-white rounded-2xl shadow-card border border-marine/15 max-w-lg w-full overflow-hidden transform transition-all">
-      <div class="px-6 py-4 bg-marine text-white flex items-center justify-between border-b border-white/10">
-        <div class="flex items-center space-x-2.5">
-          <div class="w-7 h-7 rounded-lg bg-brique flex items-center justify-center text-white">
-            <i data-lucide="package-plus" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h3 class="font-serif font-bold text-base text-pierre">Ajouter un Nouveau Produit</h3>
-            <p class="text-[11px] text-pierre/70">Catalogue du stand • Marché de Boston Common</p>
-          </div>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="shopiq-brand" style="font-size: 1.05rem;">
+          <svg width="26" height="26" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <rect width="40" height="40" rx="10" fill="#5B8E7D"/>
+            <path d="M5 7C5 5.89543 5.89543 5 7 5H33C34.1046 5 35 5.89543 35 7V10H5V7Z" fill="#14213D"/>
+            <path d="M5 10H10V15.5C10 16.8807 8.88071 18 7.5 18C6.11929 18 5 16.8807 5 15.5V10Z" fill="#B5412F"/>
+            <path d="M10 10H15V15.5C15 16.8807 13.8807 18 12.5 18C11.1193 18 10 16.8807 10 15.5V10Z" fill="#F5F2EC"/>
+            <path d="M15 10H20V15.5C20 16.8807 18.8807 18 17.5 18C16.1193 18 15 16.8807 15 15.5V10Z" fill="#B5412F"/>
+            <path d="M20 10H25V15.5C25 16.8807 23.8807 18 22.5 18C21.1193 18 20 16.8807 20 15.5V10Z" fill="#F5F2EC"/>
+            <path d="M25 10H30V15.5C30 16.8807 28.8807 18 27.5 18C26.1193 18 25 16.8807 25 15.5V10Z" fill="#B5412F"/>
+            <path d="M30 10H35V15.5C35 16.8807 33.8807 18 32.5 18C31.1193 18 30 16.8807 30 15.5V10Z" fill="#F5F2EC"/>
+            <rect x="13" y="25" width="3" height="8.5" rx="1.5" fill="#FFFFFF"/>
+            <circle cx="14.5" cy="21.5" r="2.1" fill="#B5412F"/>
+            <circle cx="24" cy="28" r="5" stroke="#FFFFFF" stroke-width="2.7"/>
+            <path d="M26.5 30.5L30 34" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round"/>
+          </svg>
+          <span>ShopIQ</span>
         </div>
-        <button onclick="closeProductModal()" class="text-pierre/60 hover:text-white p-1 rounded-lg">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+
+        <div class="footer-links">
+          <a href="#produit" data-i18n="landing.navProduct">Produit</a>
+          <a href="#journee" data-i18n="landing.navDay">Une journée type</a>
+          <a href="#tarifs" data-i18n="landing.navPricing">Tarifs</a>
+          <a href="/auth.html?mode=signup" data-i18n="landing.signupBtn">Créer un compte</a>
+          <a href="/app.html" data-i18n="landing.footerDashboard">Tableau de bord</a>
+        </div>
       </div>
 
-      <form id="newProductForm" onsubmit="handleCreateProduct(event)" class="p-6 space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-marine mb-1">Nom du produit *</label>
-          <input type="text" id="prodName" required placeholder="Ex: Cidre Chaud aux Épices" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-marine mb-1">Catégorie</label>
-            <select id="prodCategory" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-              <option value="Boissons Chaudes">Boissons Chaudes</option>
-              <option value="Biscuiterie">Biscuiterie & Pâtisserie</option>
-              <option value="Chocolaterie">Chocolaterie & Confiserie</option>
-              <option value="Ingrédients Frais">Ingrédients Frais</option>
-              <option value="Artisanat & Décoration">Artisanat & Décoration</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-marine mb-1">Sensibilité Contextuelle IA</label>
-            <select id="prodSensitivity" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-3 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-              <option value="Boost Grand Froid (+80%)">Sensible au grand froid (< 0°C)</option>
-              <option value="Vente sous la pluie">Sensible à la pluie</option>
-              <option value="Matchs Celtics (Supporters)">Forte demande soirs de match</option>
-              <option value="Flânerie Familiale">Attractif en famille le week-end</option>
-              <option value="Vente régulière">Régulière / Neutre</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-marine mb-1">Prix Vente ($)</label>
-            <input type="number" step="0.5" id="prodPrice" required value="6.00" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-2.5 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-marine mb-1">Coût Unitaire ($)</label>
-            <input type="number" step="0.1" id="prodCost" required value="1.50" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-2.5 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-marine mb-1">Stock Initial</label>
-            <input type="number" id="prodStock" required value="40" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-2.5 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-marine mb-1">Seuil Alerte</label>
-            <input type="number" id="prodThreshold" required value="15" class="w-full text-xs bg-pierre-light border border-marine/15 rounded-lg px-2.5 py-2 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-          </div>
-        </div>
-
-        <!-- Section Produit Périssable & DLUO -->
-        <div class="p-3.5 bg-pierre-light rounded-xl border border-marine/10 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-              <input type="checkbox" id="prodPerishable" onchange="togglePerishableDate(this.checked)" checked class="w-4 h-4 rounded text-brique focus:ring-brique cursor-pointer">
-              <label for="prodPerishable" class="text-xs font-semibold text-marine cursor-pointer">Produit périssable (suivi de la DLUO / DLC)</label>
-            </div>
-            <span class="text-[10px] text-marine/50">Alertes automatiques</span>
-          </div>
-
-          <div id="expiryDateContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div>
-              <label class="block text-[11px] font-semibold text-marine mb-1">Date limite de consommation (DLUO)</label>
-              <input type="date" id="prodExpiry" value="2026-11-20" class="w-full text-xs bg-white border border-marine/15 rounded-lg px-3 py-1.5 text-marine font-medium focus:ring-2 focus:ring-brique focus:outline-none">
-            </div>
-            <div class="flex items-center text-[11px] text-marine/70 pt-4">
-              <i data-lucide="info" class="w-3.5 h-3.5 text-patine mr-1.5 shrink-0"></i>
-              <span>L'IA avertit 48h avant péremption pour déclencher une offre SOS.</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-end space-x-3 pt-3 border-t border-marine/10">
-          <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-lg text-xs font-semibold text-marine/70 hover:text-marine bg-pierre-light hover:bg-pierre transition">
-            Annuler
-          </button>
-          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-brique hover:bg-brique-hover text-white transition flex items-center space-x-1.5 shadow-sm">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Ajouter le produit</span>
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Notification Toast (pour les interactions) -->
-  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-    <div class="bg-marine text-white px-4 py-3 rounded-xl shadow-card border border-white/10 flex items-center space-x-3 text-xs">
-      <div id="toastIcon" class="w-6 h-6 rounded-full bg-patine flex items-center justify-center text-white">
-        <i data-lucide="check" class="w-3.5 h-3.5"></i>
-      </div>
-      <div>
-        <p id="toastTitle" class="font-bold">Succès</p>
-        <p id="toastMessage" class="text-pierre/70 text-[11px]">Action enregistrée avec succès.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Footer Produit -->
-  <footer class="bg-marine text-pierre/60 text-xs py-4 border-t border-white/5 mt-auto">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <div class="flex items-center space-x-2">
-        <span class="font-brand font-bold text-pierre">LocalPilot AI</span>
-        <span>• Le compagnon intelligent des commerçants de Boston</span>
-      </div>
-      <div class="flex items-center space-x-4 text-[11px] text-pierre/50">
-        <span class="flex items-center space-x-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-patine inline-block"></span>
-          <span>Données locales de Boston connectées</span>
-        </span>
-        <span>•</span>
-        <span>v1.0.0</span>
+      <div class="footer-bottom">
+        <span data-i18n="landing.footerTagline">ShopIQ · Copilote quotidien pour commerçants indépendants</span>
+        <span data-i18n="landing.footerMeta">Boston · Météo locale, événements &amp; stocks en direct</span>
       </div>
     </div>
   </footer>
 
-  <!-- Script d'Interactivité Visuelle & Gestion d'État -->
-  <script>
-    // Initialiser les icônes Lucide
-    if (window.lucide) lucide.createIcons();
-
-    // État local de l'application (synchronisé avec SQLite)
-    let products = [];
-    let currentProductFilter = 'all';
-    let currentSearchTerm = '';
-    let currentSosTone = 'warm';
-    let currentMerchant = null;
-
-    // Calcul du nombre de jours avant expiration (DLUO)
-    function calculateDaysLeft(dateStr) {
-      if (!dateStr) return null;
-      const target = new Date(dateStr);
-      const today = new Date('2026-11-17');
-      const diffTime = target - today;
-      return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    }
-
-    // Toast de notification
-    function showToast(title, message) {
-      const toast = document.getElementById('toast');
-      if (!toast) return;
-      const tTitle = document.getElementById('toastTitle');
-      const tMsg = document.getElementById('toastMessage');
-      if (tTitle) tTitle.textContent = title;
-      if (tMsg) tMsg.textContent = message;
-
-      toast.classList.remove('translate-y-20', 'opacity-0');
-      toast.classList.add('translate-y-0', 'opacity-100');
-
-      setTimeout(() => {
-        toast.classList.remove('translate-y-0', 'opacity-100');
-        toast.classList.add('translate-y-20', 'opacity-0');
-      }, 3200);
-    }
-
-    // Bascule vers l'assistant d'onboarding
-    function showOnboardingWizard() {
-      const onboardingRoot = document.getElementById('onboarding-root');
-      const dashboardRoot = document.getElementById('dashboard-root');
-      if (dashboardRoot) dashboardRoot.classList.add('hidden');
-      if (onboardingRoot) onboardingRoot.classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (window.lucide) lucide.createIcons();
-    }
-
-    // Navigation par onglets (fiable, ne crash jamais)
-    function switchTab(tabId) {
-      const views = ['brief', 'products', 'ventes', 'sos', 'profile', 'chat'];
-      
-      // Si l'utilisateur clique sur un onglet, s'assurer que le dashboard est actif
-      const dashboardRoot = document.getElementById('dashboard-root');
-      const onboardingRoot = document.getElementById('onboarding-root');
-      if (dashboardRoot) dashboardRoot.classList.remove('hidden');
-      if (onboardingRoot) onboardingRoot.classList.add('hidden');
-
-      views.forEach(v => {
-        const viewEl = document.getElementById('view-' + v);
-        const tabBtn = document.getElementById('tab-' + v);
-        
-        if (viewEl) {
-          if (v === tabId) {
-            viewEl.classList.remove('hidden');
-          } else {
-            viewEl.classList.add('hidden');
-          }
-        }
-
-        if (tabBtn) {
-          if (v === tabId) {
-            tabBtn.className = "tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 bg-brique text-white shadow-sm";
-          } else {
-            tabBtn.className = "tab-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center space-x-2 text-pierre/80 hover:text-white hover:bg-white/5";
-          }
-        }
-      });
-
-      // Chargement spécifique par vue
-      if (tabId === 'ventes') {
-        loadSalesHistory();
-        populateStarProductSelect();
-        const dateInput = document.getElementById('saleDateInput');
-        if (dateInput && !dateInput.value) dateInput.value = '2026-11-17';
-      } else if (tabId === 'profile') {
-        renderProfileProducts();
-        loadSalesHistory();
-      } else if (tabId === 'sos') {
-        updateSosPreviewUI();
-      } else if (tabId === 'products') {
-        renderProducts();
-      } else if (tabId === 'chat') {
-        checkChatApiKeyStatus();
-        scrollToChatBottom();
-        setTimeout(() => document.getElementById('chatTextInput')?.focus(), 100);
-      }
-
-      if (window.lucide) lucide.createIcons();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // ==========================================
-    // ONGLET 1 : CATALOGUE & GESTION DES STOCKS
-    // ==========================================
-    function renderProducts() {
-      const tbody = document.getElementById('productsTableBody');
-      if (!tbody) return;
-
-      // Filtrage
-      let filtered = products.filter(p => {
-        const matchesSearch = (p.name || '').toLowerCase().includes(currentSearchTerm.toLowerCase()) ||
-                              (p.category || '').toLowerCase().includes(currentSearchTerm.toLowerCase());
-        if (!matchesSearch) return false;
-
-        if (currentProductFilter === 'expiring') {
-          return p.perishable && p.daysLeft !== null && p.daysLeft <= 3;
-        } else if (currentProductFilter === 'lowstock') {
-          return p.stock <= p.threshold;
-        }
-        return true;
-      });
-
-      // Statistiques globales
-      const totalCount = products.length;
-      const expiringCount = products.filter(p => p.perishable && p.daysLeft !== null && p.daysLeft <= 3).length;
-      const lowStockCount = products.filter(p => p.stock <= p.threshold).length;
-      const totalStockVal = products.reduce((acc, p) => acc + (p.stock * p.price), 0);
-      const totalCostVal = products.reduce((acc, p) => acc + (p.stock * p.cost), 0);
-      const avgMargin = totalStockVal > 0 ? Math.round(((totalStockVal - totalCostVal) / totalStockVal) * 100) : 0;
-
-      const elTotal = document.getElementById('kpiTotalProducts');
-      if (elTotal) elTotal.textContent = totalCount;
-      const elExp = document.getElementById('kpiExpiringCount');
-      if (elExp) elExp.textContent = expiringCount;
-      const elLow = document.getElementById('kpiLowStockCount');
-      if (elLow) elLow.textContent = lowStockCount;
-      const elVal = document.getElementById('kpiTotalStockValue');
-      if (elVal) elVal.textContent = '$' + totalStockVal.toLocaleString();
-      const elMargin = document.getElementById('kpiMarginSub');
-      if (elMargin) elMargin.textContent = totalStockVal > 0 ? `Marge brute moyenne : ${avgMargin}%` : `Marge brute moyenne : —`;
-
-      const cAll = document.getElementById('count-all');
-      if (cAll) cAll.textContent = totalCount;
-      const cExp = document.getElementById('count-expiring');
-      if (cExp) cExp.textContent = expiringCount;
-      const cLow = document.getElementById('count-lowstock');
-      if (cLow) cLow.textContent = lowStockCount;
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="6" class="text-center py-8 text-marine/50">
-              <i data-lucide="inbox" class="w-8 h-8 mx-auto mb-2 text-marine/30"></i>
-              <p class="font-medium">${totalCount === 0 ? "Votre catalogue est actuellement vide." : "Aucun produit ne correspond à vos critères de recherche."}</p>
-              <p class="text-[11px] text-marine/40 mt-1">${totalCount === 0 ? "Cliquez sur 'Ajouter un produit' pour enregistrer vos premiers articles." : "Essayez de modifier vos filtres ou termes de recherche."}</p>
-            </td>
-          </tr>
-        `;
-        if (window.lucide) lucide.createIcons();
-        updateStockAlertWidget(products);
-        return;
-      }
-
-      tbody.innerHTML = filtered.map(p => {
-        const marginPct = p.price > 0 ? Math.round(((p.price - p.cost) / p.price) * 100) : 0;
-        const isLowStock = p.stock <= p.threshold;
-
-        // Badge péremption
-        let expiryBadge = '';
-        if (!p.perishable) {
-          expiryBadge = `<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
-            <i data-lucide="shield" class="w-3 h-3"></i>
-            <span>Non périssable</span>
-          </span>`;
-        } else if (p.daysLeft !== null && p.daysLeft <= 1) {
-          expiryBadge = `<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-brique-light text-brique border border-brique/30 animate-pulse">
-            <i data-lucide="alert-circle" class="w-3 h-3"></i>
-            <span>DLUO : J-${p.daysLeft} (${p.expiryDate})</span>
-          </span>`;
-        } else if (p.daysLeft !== null && p.daysLeft <= 3) {
-          expiryBadge = `<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-300">
-            <i data-lucide="clock" class="w-3 h-3"></i>
-            <span>DLUO : J-${p.daysLeft} (${p.expiryDate})</span>
-          </span>`;
-        } else {
-          expiryBadge = `<span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-patine-light text-patine border border-patine/30">
-            <i data-lucide="check" class="w-3 h-3"></i>
-            <span>Frais (${p.expiryDate || 'OK'})</span>
-          </span>`;
-        }
-
-        return `
-          <tr class="hover:bg-pierre-light/60 transition group">
-            <td class="py-3 px-3">
-              <p class="font-bold text-marine">${p.name}</p>
-              <span class="inline-block text-[10px] font-medium text-marine/60 bg-pierre-dark px-2 py-0.5 rounded mt-0.5">${p.category}</span>
-            </td>
-            <td class="py-3 px-3">
-              ${expiryBadge}
-            </td>
-            <td class="py-3 px-3">
-              <div class="flex items-center space-x-2">
-                <span class="font-bold ${isLowStock ? 'text-brique' : 'text-marine'}">${p.stock}</span>
-                <span class="text-[10px] text-marine/50">/ seuil ${p.threshold}</span>
-              </div>
-              <div class="w-24 bg-pierre-dark h-1.5 rounded-full mt-1 overflow-hidden">
-                <div class="${isLowStock ? 'bg-brique' : 'bg-patine'} h-full rounded-full" style="width: ${Math.min(100, Math.round((p.stock / Math.max(1, p.threshold * 2)) * 100))}%"></div>
-              </div>
-            </td>
-            <td class="py-3 px-3">
-              <p class="font-bold text-marine">$${Number(p.price).toFixed(2)}</p>
-              <p class="text-[10px] text-patine font-semibold">Marge : ${marginPct}% (Coût: $${Number(p.cost).toFixed(2)})</p>
-            </td>
-            <td class="py-3 px-3">
-              <span class="inline-flex items-center space-x-1 text-[11px] text-marine/80 bg-white border border-marine/10 px-2 py-0.5 rounded-md">
-                <i data-lucide="sparkles" class="w-3 h-3 text-brique"></i>
-                <span>${p.sensitivity || 'Neutre'}</span>
-              </span>
-            </td>
-            <td class="py-3 px-3 text-right">
-              <button onclick="deleteProduct(${p.id})" class="p-1.5 text-marine/40 hover:text-brique hover:bg-brique-light rounded-lg transition cursor-pointer" title="Supprimer ce produit">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      if (window.lucide) lucide.createIcons();
-      updateStockAlertWidget(products);
-    }
-
-    function filterProducts(filterType) {
-      currentProductFilter = filterType;
-      const filters = ['all', 'expiring', 'lowstock'];
-      filters.forEach(f => {
-        const btn = document.getElementById('filter-' + f);
-        if (!btn) return;
-        if (f === filterType) {
-          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-marine text-white transition cursor-pointer";
-        } else {
-          btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-pierre-light text-marine/80 border border-marine/10 hover:bg-pierre transition cursor-pointer";
-        }
-      });
-      renderProducts();
-    }
-
-    function searchProducts(val) {
-      currentSearchTerm = val;
-      renderProducts();
-    }
-
-    function openProductModal() {
-      const modal = document.getElementById('productModal');
-      if (modal) modal.classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function closeProductModal() {
-      const modal = document.getElementById('productModal');
-      if (modal) modal.classList.add('hidden');
-      const form = document.getElementById('newProductForm');
-      if (form) form.reset();
-      togglePerishableDate(true);
-    }
-
-    function togglePerishableDate(isChecked) {
-      const container = document.getElementById('expiryDateContainer');
-      if (!container) return;
-      if (isChecked) {
-        container.classList.remove('hidden');
-      } else {
-        container.classList.add('hidden');
-      }
-    }
-
-    async function handleCreateProduct(e) {
-      e.preventDefault();
-      const name = document.getElementById('prodName').value.trim();
-      const category = document.getElementById('prodCategory').value;
-      const sensitivity = document.getElementById('prodSensitivity').value;
-      const price = parseFloat(document.getElementById('prodPrice').value);
-      const cost = parseFloat(document.getElementById('prodCost').value || '0');
-      const stock = parseInt(document.getElementById('prodStock').value || '0', 10);
-      const threshold = parseInt(document.getElementById('prodThreshold').value || '10', 10);
-      const perishable = document.getElementById('prodPerishable').checked;
-      const expiry_date = perishable ? document.getElementById('prodExpiry').value : null;
-
-      if (!name || isNaN(price)) {
-        showToast("Champs requis", "Veuillez renseigner le nom et le prix.");
-        return;
-      }
-
-      try {
-        const res = await fetch('/api/products', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name,
-            category,
-            price,
-            cost,
-            stock,
-            threshold,
-            perishable: perishable ? 1 : 0,
-            expiry_date,
-            sensitivity
-          })
-        });
-        const data = await res.json();
-        if (res.ok) {
-          showToast("Produit Ajouté", `"${name}" a été ajouté au catalogue.`);
-          closeProductModal();
-          await loadLiveProductsAndContext();
-        } else {
-          showToast("Erreur", data.error || "Impossible d'ajouter le produit.");
-        }
-      } catch (err) {
-        showToast("Erreur Réseau", "Impossible de joindre le serveur.");
-      }
-    }
-
-    async function deleteProduct(id) {
-      const prod = products.find(p => p.id === id);
-      const prodName = prod ? prod.name : "Le produit";
-
-      try {
-        const res = await fetch(`/api/products/${id}`, { method: 'DELETE' });
-        if (res.ok) {
-          showToast("Produit Supprimé", `"${prodName}" a été retiré du catalogue.`);
-          await loadLiveProductsAndContext();
-        } else {
-          showToast("Erreur", "Impossible de supprimer le produit.");
-        }
-      } catch (err) {
-        showToast("Erreur Réseau", "Impossible de joindre le serveur.");
-      }
-    }
-
-    // ==========================================
-    // ONGLET 2 : SAISIE & IMPORT VENTES
-    // ==========================================
-    function populateStarProductSelect() {
-      const sel = document.getElementById('saleStarProduct');
-      if (!sel) return;
-      const currentVal = sel.value;
-      sel.innerHTML = '<option value="">Sélectionnez un produit...</option>' +
-        products.map(p => `<option value="${p.name}">${p.name} ($${Number(p.price).toFixed(2)})</option>`).join('');
-      if (currentVal) sel.value = currentVal;
-    }
-
-    async function handleDailySaleSubmit(e) {
-      e.preventDefault();
-      const date = document.getElementById('saleDateInput').value;
-      const rev = parseFloat(document.getElementById('saleRevenueInput').value || '0');
-      const trans = parseInt(document.getElementById('saleTransactionsInput').value || '0', 10);
-      const star = document.getElementById('saleStarProduct').value;
-      const notes = document.getElementById('saleNotesInput').value.trim();
-
-      if (!date || isNaN(rev)) {
-        showToast("Champs Requis", "Veuillez renseigner au moins la date et le chiffre d'affaires.");
-        return;
-      }
-
-      const btn = document.getElementById('btnSubmitSale');
-      if (btn) btn.disabled = true;
-
-      try {
-        const res = await fetch('/api/sales/daily', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            date,
-            total_revenue: rev,
-            transaction_count: trans,
-            star_product: star,
-            context_notes: notes
-          })
-        });
-        const data = await res.json();
-        if (res.ok) {
-          showToast("Vente Enregistrée", `CA du ${date} ($${rev.toFixed(2)}) sauvegardé avec succès.`);
-          document.getElementById('saleRevenueInput').value = '';
-          document.getElementById('saleTransactionsInput').value = '';
-          document.getElementById('saleNotesInput').value = '';
-          loadSalesHistory();
-        } else {
-          showToast("Erreur", data.error || "Impossible d'enregistrer la vente.");
-        }
-      } catch (err) {
-        showToast("Erreur Réseau", "Impossible de joindre le serveur.");
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    function handleCsvFileSelected(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const text = e.target.result;
-          const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-          if (lines.length <= 1) {
-            showToast("Fichier CSV Vide", "Le fichier ne contient aucune ligne de données.");
-            return;
-          }
-
-          const headerLine = lines[0].toLowerCase();
-          const delimiter = headerLine.includes(';') ? ';' : ',';
-          const records = [];
-          const days = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-
-          for (let i = 1; i < lines.length; i++) {
-            const parts = lines[i].split(delimiter).map(p => p.trim().replace(/^["']|["']$/g, ''));
-            if (parts.length < 2) continue;
-
-            let date = parts[0] || '2026-11-17';
-            let prod = parts[1] || 'Produit';
-            let qty = parseInt(parts[2] || '1', 10) || 1;
-            let rev = parseFloat(parts[3] || '0') || 0;
-
-            const dayName = days[new Date(date).getDay()] || 'Samedi';
-            records.push({
-              date,
-              day_of_week: dayName,
-              product_name: prod,
-              quantity: qty,
-              revenue: rev
-            });
-          }
-
-          if (records.length === 0) {
-            showToast("Erreur CSV", "Impossible d'extraire des lignes valides du fichier.");
-            return;
-          }
-
-          const res = await fetch('/api/sales/import-batch', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ records })
-          });
-          const data = await res.json();
-          if (data.success) {
-            showToast("Import Réussi", `${data.count} ventes passées importées dans votre historique.`);
-            loadSalesHistory();
-          } else {
-            showToast("Erreur Import", data.error || "Erreur lors de l'import.");
-          }
-        } catch (err) {
-          showToast("Erreur Fichier", "Impossible de lire le fichier CSV.");
-        } finally {
-          event.target.value = '';
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    async function loadSalesHistory() {
-      const container = document.getElementById('salesHistoryList');
-      const countSpan = document.getElementById('salesHistoryCount');
-      const profileSalesSpan = document.getElementById('profileSalesCount');
-
-      try {
-        const res = await fetch('/api/sales');
-        if (!res.ok) return;
-        const data = await res.json();
-        const daily = Array.isArray(data.daily) ? data.daily : [];
-        const history = Array.isArray(data.history) ? data.history : [];
-        const totalCount = daily.length + history.length;
-
-        if (countSpan) countSpan.textContent = `${totalCount} entrée${totalCount > 1 ? 's' : ''}`;
-        if (profileSalesSpan) profileSalesSpan.textContent = `${totalCount} vente${totalCount > 1 ? 's' : ''} enregistrée${totalCount > 1 ? 's' : ''}`;
-
-        if (totalCount === 0) {
-          if (container) {
-            container.innerHTML = `
-              <div class="text-center py-6 text-marine/50">
-                <i data-lucide="calculator" class="w-6 h-6 mx-auto mb-1 text-marine/30"></i>
-                <p class="text-xs">Aucune vente enregistrée pour le moment.</p>
-                <p class="text-[11px] text-marine/40">Saisissez un chiffre du jour ou importez un CSV pour calibrer vos prévisions.</p>
-              </div>
-            `;
-            if (window.lucide) lucide.createIcons();
-          }
-          return;
-        }
-
-        let itemsHtml = '';
-        daily.forEach(d => {
-          itemsHtml += `
-            <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/10 text-xs">
-              <div>
-                <div class="flex items-center gap-1.5 font-bold text-marine">
-                  <i data-lucide="check-circle" class="w-3.5 h-3.5 text-patine"></i>
-                  <span>${d.date}</span>
-                  ${d.star_product ? `<span class="text-[10px] font-semibold text-brique bg-brique-light px-1.5 py-0.2 rounded">${d.star_product}</span>` : ''}
-                </div>
-                <p class="text-[11px] text-marine/60 mt-0.5">${d.transaction_count || 0} transactions ${d.context_notes ? `· "${d.context_notes}"` : ''}</p>
-              </div>
-              <div class="text-right">
-                <span class="font-serif font-bold text-marine text-sm">$${Number(d.total_revenue).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-                <p class="text-[10px] text-patine font-semibold">Déclaré</p>
-              </div>
-            </div>
-          `;
-        });
-
-        history.slice(0, 20).forEach(h => {
-          itemsHtml += `
-            <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light/60 border border-marine/5 text-xs">
-              <div>
-                <div class="flex items-center gap-1.5 font-medium text-marine">
-                  <i data-lucide="file-text" class="w-3.5 h-3.5 text-marine/40"></i>
-                  <span>${h.date} (${h.day_of_week || 'Jour'})</span>
-                  <span class="text-[10px] text-marine/70">${h.product_name}</span>
-                </div>
-                <p class="text-[10px] text-marine/50 mt-0.5">Quantité : ${h.quantity}</p>
-              </div>
-              <div class="text-right">
-                <span class="font-medium text-marine text-xs">$${Number(h.revenue).toFixed(2)}</span>
-                <p class="text-[9px] text-marine/40">CSV</p>
-              </div>
-            </div>
-          `;
-        });
-
-        if (container) {
-          container.innerHTML = itemsHtml;
-          if (window.lucide) lucide.createIcons();
-        }
-      } catch (err) {
-        console.error('Erreur chargement ventes:', err);
-      }
-    }
-
-    // ==========================================
-    // ONGLET 3 : SOS MARKETING & INSTAGRAM
-    // ==========================================
-    async function changeSosTone(tone) {
-      currentSosTone = tone;
-      const btnWarm = document.getElementById('tone-warm');
-      const btnCeltics = document.getElementById('tone-celtics');
-
-      if (tone === 'warm') {
-        if (btnWarm) btnWarm.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-brique bg-brique-light text-brique text-center transition cursor-pointer";
-        if (btnCeltics) btnCeltics.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-marine/20 bg-white text-marine hover:bg-pierre-light text-center transition cursor-pointer";
-      } else {
-        if (btnCeltics) btnCeltics.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-patine bg-patine-light text-patine text-center transition cursor-pointer";
-        if (btnWarm) btnWarm.className = "px-3 py-2 rounded-lg text-xs font-semibold border border-marine/20 bg-white text-marine hover:bg-pierre-light text-center transition cursor-pointer";
-      }
-
-      await fetchSosPost(tone);
-    }
-
-    async function regenerateSos() {
-      await fetchSosPost(currentSosTone);
-    }
-
-    async function fetchSosPost(tone) {
-      try {
-        const res = await fetch('/api/copilot/sos', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tone, date: '2026-11-17' })
-        });
-        const data = await res.json();
-        if (data.success && data.sos) {
-          applySosData(data.sos, data.merchant);
-          showToast("Post IA Actualisé", `Légende Instagram rédigée en tonalité "${tone === 'warm' ? 'Chaleureux' : 'Match & Événement'}".`);
-        }
-      } catch (err) {
-        showToast("Erreur IA", "Impossible de générer le post SOS.");
-      }
-    }
-
-    function applySosData(sos, merchant) {
-      if (!sos) return;
-      const captionEl = document.getElementById('instagramCaption');
-      const accountEl = document.getElementById('sosIgAccount');
-      const accountHandleEl = document.getElementById('sosIgAccountHandle');
-      const locEl = document.getElementById('sosIgLocation');
-      const standBadge = document.getElementById('sosStandBadge');
-      const locBadge = document.getElementById('sosLocationBadge');
-      const optimalTimeEl = document.getElementById('sosOptimalTime');
-
-      if (captionEl) captionEl.innerHTML = sos.caption.replace(/\n/g, '<br>');
-      if (accountEl) accountEl.textContent = sos.account;
-      if (accountHandleEl) accountHandleEl.textContent = sos.account;
-      if (locEl) locEl.textContent = sos.location;
-      if (standBadge) standBadge.textContent = merchant?.name || currentMerchant?.name || 'Mon Stand';
-      if (locBadge) locBadge.textContent = merchant?.location || currentMerchant?.location || 'Boston';
-      if (optimalTimeEl && sos.optimal_time) optimalTimeEl.textContent = sos.optimal_time;
-    }
-
-    function updateSosPreviewUI() {
-      if (currentMerchant) {
-        applyMerchantData(currentMerchant);
-      }
-    }
-
-    function copyCaption() {
-      const caption = document.getElementById('instagramCaption');
-      if (!caption) return;
-      const textToCopy = caption.innerText;
-      navigator.clipboard.writeText(textToCopy).then(() => {
-        const btn = document.getElementById('btnCopyCaption');
-        if (!btn) return;
-        const originalText = btn.innerHTML;
-        btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Copié dans le presse-papier !</span>`;
-        btn.classList.remove('bg-brique', 'hover:bg-brique-hover');
-        btn.classList.add('bg-patine');
-        if (window.lucide) lucide.createIcons();
-
-        showToast("Texte Copié !", "Légende et hashtags prêts à être collés sur Instagram.");
-
-        setTimeout(() => {
-          btn.innerHTML = originalText;
-          btn.classList.remove('bg-patine');
-          btn.classList.add('bg-brique', 'hover:bg-brique-hover');
-          if (window.lucide) lucide.createIcons();
-        }, 2500);
-      });
-    }
-
-    // ==========================================
-    // ONGLET 4 : PROFIL EXPOSANT & PARAMÈTRES
-    // ==========================================
-    async function handleProfileSubmit(e) {
-      e.preventDefault();
-      const name = document.getElementById('profileMerchantName').value.trim();
-      const location = document.getElementById('profileMerchantLocation').value;
-      const category = document.getElementById('profileMerchantCategory').value;
-      const instagram = document.getElementById('profileMerchantInstagram').value.trim();
-
-      if (!name) {
-        showToast("Nom Requis", "Veuillez renseigner le nom commercial.");
-        return;
-      }
-
-      const btn = document.getElementById('btnSaveProfile');
-      if (btn) btn.disabled = true;
-
-      try {
-        const res = await fetch('/api/merchant', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name,
-            location,
-            category,
-            instagram
-          })
-        });
-        const data = await res.json();
-        if (res.ok && data.success) {
-          showToast("Profil Mis à Jour", `Informations de "${name}" enregistrées.`);
-          currentMerchant = data.merchant;
-          applyMerchantData(currentMerchant);
-        } else {
-          showToast("Erreur", data.error || "Impossible de mettre à jour le profil.");
-        }
-      } catch (err) {
-        showToast("Erreur Réseau", "Impossible de joindre le serveur.");
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    function renderProfileProducts() {
-      const list = document.getElementById('profileProductsList');
-      if (!list) return;
-
-      if (!products || products.length === 0) {
-        list.innerHTML = `
-          <div class="p-3 text-center text-xs text-marine/50 bg-pierre-light rounded-lg border border-marine/10">
-            <p class="font-medium">Aucun produit déclaré dans le catalogue.</p>
-            <p class="text-[11px] text-marine/40 mt-1">Rendez-vous dans l'onglet "Catalogue & Stocks" pour ajouter vos produits.</p>
-          </div>
-        `;
-        return;
-      }
-
-      list.innerHTML = products.map((p, idx) => {
-        const marginPct = p.price > 0 ? Math.round(((p.price - p.cost) / p.price) * 100) : 0;
-        return `
-          <div class="flex items-center justify-between p-2.5 rounded-lg bg-pierre-light border border-marine/10 text-xs">
-            <div class="flex items-center space-x-2.5">
-              <span class="w-5 h-5 rounded bg-marine text-white flex items-center justify-center font-bold text-[10px]">${idx + 1}</span>
-              <div>
-                <p class="font-bold text-marine">${p.name}</p>
-                <p class="text-[11px] text-marine/60">Prix : $${Number(p.price).toFixed(2)} • Coût : $${Number(p.cost).toFixed(2)} (Marge: ${marginPct}%)</p>
-              </div>
-            </div>
-            <span class="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded ${p.perishable ? 'bg-brique-light text-brique' : 'bg-patine-light text-patine'}">
-              ${p.sensitivity || (p.perishable ? 'Périssable' : 'Standard')}
-            </span>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // ==========================================
-    // ONGLET 5 : GESTION DU CHAT COPILOTE & GEMINI
-    // ==========================================
-    let chatHistory = [];
-
-    function getUserApiKey() {
-      return localStorage.getItem('gemini_api_key') || '';
-    }
-
-    function toggleApiKeyModal() {
-      const panel = document.getElementById('apiKeyPanel');
-      if (!panel) return;
-      panel.classList.toggle('hidden');
-      if (!panel.classList.contains('hidden')) {
-        const input = document.getElementById('userGeminiApiKey');
-        if (input) {
-          input.value = getUserApiKey();
-          input.focus();
-        }
-      }
-    }
-
-    async function saveUserApiKey() {
-      const input = document.getElementById('userGeminiApiKey');
-      const val = input ? input.value.trim() : '';
-      if (!val) {
-        showToast("Clé requise", "Veuillez renseigner votre clé API Gemini ou OpenAI.");
-        return;
-      }
-      localStorage.setItem('gemini_api_key', val);
-
-      // Enregistrer également sur le serveur
-      try {
-        await fetch('/api/chat/config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ apiKey: val })
-        });
-      } catch (e) {
-        console.warn('Impossible de sauvegarder sur le serveur:', e);
-      }
-
-      showToast("Clé IA Enregistrée", "Véritable IA Gemini 3 Flash activée avec vos outils MCP.");
-      toggleApiKeyModal();
-      await checkChatApiKeyStatus();
-    }
-
-    async function clearUserApiKey() {
-      localStorage.removeItem('gemini_api_key');
-      const input = document.getElementById('userGeminiApiKey');
-      if (input) input.value = '';
-
-      try {
-        await fetch('/api/chat/config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ apiKey: '' })
-        });
-      } catch {}
-
-      showToast("Clé Effacée", "La clé a été retirée.");
-      toggleApiKeyModal();
-      await checkChatApiKeyStatus();
-    }
-
-    async function checkChatApiKeyStatus() {
-      const badgeText = document.getElementById('apiKeyBadgeText');
-      const modelIndicator = document.getElementById('chatModelIndicator');
-      const btnStatus = document.getElementById('btn-api-key-status');
-      const userKey = getUserApiKey();
-
-      try {
-        const res = await fetch('/api/chat/status');
-        const data = await res.json();
-        const hasKey = userKey || data.hasServerApiKey;
-
-        if (hasKey) {
-          if (badgeText) badgeText.textContent = "🟢 IA Active (Gemini & MCP)";
-          if (btnStatus) {
-            btnStatus.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition cursor-pointer";
-          }
-          if (modelIndicator) {
-            modelIndicator.textContent = "Gemini 3 Flash (En direct) + 6 Outils MCP";
-          }
-        } else {
-          if (badgeText) badgeText.textContent = "🔴 Clé IA Requise";
-          if (btnStatus) {
-            btnStatus.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brique-light text-brique border border-brique/30 hover:bg-brique/10 transition cursor-pointer animate-pulse";
-          }
-          if (modelIndicator) {
-            modelIndicator.textContent = "Configuration clé API requise";
-          }
-        }
-      } catch {
-        if (badgeText) badgeText.textContent = userKey ? "🟢 IA Active" : "🔴 Clé IA Requise";
-      }
-    }
-
-    function scrollToChatBottom() {
-      const container = document.getElementById('chatMessages');
-      if (container) {
-        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-      }
-    }
-
-    function sendQuickPrompt(promptText) {
-      const input = document.getElementById('chatTextInput');
-      if (input) {
-        input.value = promptText;
-        handleSendChatMessage(new Event('submit'));
-      }
-    }
-
-    function clearChatHistory() {
-      chatHistory = [];
-      const container = document.getElementById('chatMessages');
-      if (container) {
-        container.innerHTML = `
-          <!-- Message de bienvenue de l'IA -->
-          <div class="flex items-start gap-3 message-item assistant-msg max-w-2xl">
-            <div class="w-8 h-8 rounded-full bg-marine text-white flex items-center justify-center shrink-0 font-bold text-xs mt-1 shadow-sm">
-              <i data-lucide="bot" class="w-4 h-4"></i>
-            </div>
-            <div class="space-y-2">
-              <div class="p-4 rounded-2xl rounded-tl-sm bg-white border border-marine/10 shadow-xs text-xs text-marine leading-relaxed">
-                <p class="font-bold text-sm text-marine mb-1">Bonjour ! Je suis votre véritable assistant IA Gemini.</p>
-                <p>
-                  Je suis un grand modèle de langage capable de répondre à <strong>absolument n'importe quelle question</strong> (générale, technique, commerciale, créative) tout en interrogeant vos outils MCP locaux en temps réel (stocks, DLUO, météo Boston, événements TD Garden).
-                </p>
-                <p class="mt-2 text-marine/70">
-                  Posez-moi une question libre ou essayez une suggestion ci-dessous :
-                </p>
-              </div>
-
-              <!-- Pills de suggestions rapides -->
-              <div class="flex flex-wrap gap-1.5 pt-1">
-                <button type="button" onclick="sendQuickPrompt(this.innerText)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white hover:bg-brique-light hover:text-brique border border-marine/15 text-marine/80 transition shadow-2xs cursor-pointer">
-                  ❄️ Quel temps fait-il aujourd'hui et quel impact sur mes ventes ?
-                </button>
-                <button type="button" onclick="sendQuickPrompt(this.innerText)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white hover:bg-brique-light hover:text-brique border border-marine/15 text-marine/80 transition shadow-2xs cursor-pointer">
-                  ⚠️ Quels produits risquent de périmer dans les 3 prochains jours ?
-                </button>
-                <button type="button" onclick="sendQuickPrompt(this.innerText)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white hover:bg-brique-light hover:text-brique border border-marine/15 text-marine/80 transition shadow-2xs cursor-pointer">
-                  🏀 Y a-t-il un match au TD Garden ce soir et que me conseilles-tu ?
-                </button>
-                <button type="button" onclick="sendQuickPrompt(this.innerText)" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white hover:bg-brique-light hover:text-brique border border-marine/15 text-marine/80 transition shadow-2xs cursor-pointer">
-                  📦 Fais-moi un état des lieux de mon stock et de mes marges.
-                </button>
-              </div>
-            </div>
-          </div>
-        `;
-        if (window.lucide) lucide.createIcons();
-      }
-      showToast("Conversation Effacée", "Historique de discussion réinitialisé.");
-    }
-
-    function formatMarkdown(text) {
-      if (!text) return '';
-
-      // Utiliser marked.js si disponible pour un rendu GFM complet (tableaux, listes, titres, etc.)
-      if (window.marked && typeof window.marked.parse === 'function') {
-        try {
-          return marked.parse(text, { breaks: true, gfm: true });
-        } catch (e) {
-          console.warn('Erreur marked.js, bascule sur parseur de repli:', e);
-        }
-      }
-
-      // Parseur de repli autonome (titres, listes imbriquées, gras, italique, code, séparateurs, citations)
-      let raw = text;
-
-      // Blocs de code
-      const codeBlocks = [];
-      raw = raw.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
-        const idx = codeBlocks.length;
-        const safeCode = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        codeBlocks.push(`<pre><code>${safeCode}</code></pre>`);
-        return `@@CODE_BLOCK_${idx}@@`;
-      });
-
-      // Code inline
-      const inlineCodes = [];
-      raw = raw.replace(/`([^`]+)`/g, (_, code) => {
-        const idx = inlineCodes.length;
-        const safeCode = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        inlineCodes.push(`<code>${safeCode}</code>`);
-        return `@@INLINE_CODE_${idx}@@`;
-      });
-
-      let out = raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-      // Titres Markdown
-      out = out.replace(/^### (.*$)/gim, '<h3>$1</h3>');
-      out = out.replace(/^## (.*$)/gim, '<h2>$1</h2>');
-      out = out.replace(/^# (.*$)/gim, '<h1>$1</h1>');
-
-      // Lignes horizontales
-      out = out.replace(/^---$/gim, '<hr>');
-
-      // Citations
-      out = out.replace(/^> (.*$)/gim, '<blockquote>$1</blockquote>');
-
-      // Gras et Italique
-      out = out.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
-      out = out.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-      out = out.replace(/\*(.*?)\*/g, '<em>$1</em>');
-
-      // Listes à puces
-      out = out.replace(/^[*\-•]\s+(.*$)/gim, '<li class="disc">$1</li>');
-
-      // Listes numérotées
-      out = out.replace(/^\d+\.\s+(.*$)/gim, '<li class="num">$1</li>');
-
-      // Regrouper les <li>
-      out = out.replace(/(<li class="disc">.*?<\/li>(\s*<li class="disc">.*?<\/li>)*)/gis, '<ul>$1</ul>');
-      out = out.replace(/(<li class="num">.*?<\/li>(\s*<li class="num">.*?<\/li>)*)/gis, '<ol>$1</ol>');
-      out = out.replace(/ class="(disc|num)"/g, '');
-
-      // Paragraphes
-      const paras = out.split(/\n\n+/);
-      out = paras.map(p => {
-        p = p.trim();
-        if (!p) return '';
-        if (p.startsWith('<h') || p.startsWith('<ul') || p.startsWith('<ol') || p.startsWith('<blockquote') || p.startsWith('<hr') || p.startsWith('@@CODE_BLOCK_')) {
-          return p.replace(/\n/g, '<br>');
-        }
-        return `<p>${p.replace(/\n/g, '<br>')}</p>`;
-      }).join('\n');
-
-      // Restaurer le code
-      codeBlocks.forEach((b, i) => {
-        out = out.replace(`@@CODE_BLOCK_${i}@@`, b);
-      });
-      inlineCodes.forEach((c, i) => {
-        out = out.replace(`@@INLINE_CODE_${i}@@`, c);
-      });
-
-      return out;
-    }
-
-    async function handleSendChatMessage(e) {
-      if (e && e.preventDefault) e.preventDefault();
-      const input = document.getElementById('chatTextInput');
-      const message = input ? input.value.trim() : '';
-      if (!message) return;
-
-      const container = document.getElementById('chatMessages');
-      const typing = document.getElementById('chatTypingIndicator');
-      const sendBtn = document.getElementById('btnSendChat');
-
-      // Ajouter le message utilisateur dans le flux
-      if (container) {
-        const userDiv = document.createElement('div');
-        userDiv.className = "flex items-start justify-end gap-3 message-item user-msg ml-auto max-w-xl";
-        userDiv.innerHTML = `
-          <div class="p-3.5 rounded-2xl rounded-tr-sm bg-marine text-white shadow-xs text-xs leading-relaxed">
-            ${message.replace(/\n/g, '<br>')}
-          </div>
-          <div class="w-8 h-8 rounded-full bg-pierre-dark text-marine flex items-center justify-center shrink-0 font-bold text-xs mt-1 border border-marine/10">
-            <i data-lucide="user" class="w-4 h-4"></i>
-          </div>
-        `;
-        container.appendChild(userDiv);
-        if (window.lucide) lucide.createIcons();
-      }
-
-      input.value = '';
-      if (sendBtn) sendBtn.disabled = true;
-      if (typing) typing.classList.remove('hidden');
-      scrollToChatBottom();
-
-      try {
-        const apiKey = getUserApiKey();
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(apiKey ? { 'x-gemini-api-key': apiKey } : {})
-          },
-          body: JSON.stringify({
-            message,
-            history: chatHistory,
-            apiKey
-          })
-        });
-
-        const data = await res.json();
-        if (typing) typing.classList.add('hidden');
-
-        if (data.success) {
-          let toolCallsHtml = '';
-          if (Array.isArray(data.toolCalls) && data.toolCalls.length > 0) {
-            toolCallsHtml = `
-              <div class="space-y-1 mb-2">
-                ${data.toolCalls.map((tc) => `
-                  <div class="text-[11px] bg-pierre-light border border-marine/15 rounded-lg px-2.5 py-1.5 text-marine/80 space-y-1">
-                    <div class="flex items-center justify-between font-mono font-bold text-marine cursor-pointer select-none" onclick="this.nextElementSibling.classList.toggle('hidden')">
-                      <span class="flex items-center gap-1.5 text-brique">
-                        <i data-lucide="wrench" class="w-3 h-3 text-brique"></i>
-                        <span>Outil MCP invoqué : ${tc.name}</span>
-                      </span>
-                      <span class="text-[10px] text-marine/50 underline font-sans font-normal">voir données brutes</span>
-                    </div>
-                    <pre class="text-[10px] bg-white p-2 rounded border border-marine/10 overflow-x-auto text-marine/80 hidden font-mono max-h-40">${JSON.stringify(tc.result, null, 2)}</pre>
-                  </div>
-                `).join('')}
-              </div>
-            `;
-          }
-
-          const modelName = data.model || 'Gemini 3 Flash';
-          const modelNotice = `<span class="inline-flex items-center gap-1 text-[10px] text-emerald-800 font-bold uppercase tracking-wider bg-emerald-100 px-2.5 py-0.5 rounded-full"><i data-lucide="sparkles" class="w-3 h-3 text-emerald-600"></i><span>${modelName}</span></span>`;
-
-          if (container) {
-            const assistantDiv = document.createElement('div');
-            assistantDiv.className = "flex items-start gap-3 message-item assistant-msg max-w-2xl";
-            assistantDiv.innerHTML = `
-              <div class="w-8 h-8 rounded-full bg-marine text-white flex items-center justify-center shrink-0 font-bold text-xs mt-1 shadow-sm">
-                <i data-lucide="bot" class="w-4 h-4"></i>
-              </div>
-              <div class="space-y-1.5 w-full">
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold text-marine">LocalPilot AI</span>
-                  ${modelNotice}
-                </div>
-                ${toolCallsHtml}
-                <div class="chat-markdown p-4 rounded-2xl rounded-tl-sm bg-white border border-marine/10 shadow-xs">
-                  ${formatMarkdown(data.text)}
-                </div>
-              </div>
-            `;
-            container.appendChild(assistantDiv);
-            if (window.lucide) lucide.createIcons();
-          }
-
-          chatHistory.push({ role: 'user', text: message });
-          chatHistory.push({ role: 'model', text: data.text });
-        } else {
-          // Affichage direct et transparent de l'erreur dans la conversation
-          if (container) {
-            const errDiv = document.createElement('div');
-            errDiv.className = "flex items-start gap-3 message-item assistant-msg max-w-2xl";
-            errDiv.innerHTML = `
-              <div class="w-8 h-8 rounded-full bg-brique text-white flex items-center justify-center shrink-0 font-bold text-xs mt-1 shadow-sm">
-                <i data-lucide="alert-circle" class="w-4 h-4"></i>
-              </div>
-              <div class="space-y-1.5 w-full">
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold text-brique">Configuration Requise</span>
-                  <span class="text-[10px] text-brique font-semibold bg-brique-light px-2 py-0.5 rounded-full">Erreur</span>
-                </div>
-                <div class="p-4 rounded-2xl rounded-tl-sm bg-amber-50/70 border border-brique/30 text-xs text-marine leading-relaxed space-y-2">
-                  <p class="font-bold text-brique">${data.error || "Impossible de joindre le modèle IA."}</p>
-                  <p class="text-marine/80">${data.message || data.details || "Veuillez renseigner une clé API Google Gemini valide pour activer la véritable IA en direct."}</p>
-                  <div class="pt-2">
-                    <button type="button" onclick="toggleApiKeyModal()" class="px-3.5 py-1.5 bg-brique text-white text-xs font-semibold rounded-lg hover:bg-brique-hover transition cursor-pointer inline-flex items-center gap-1.5">
-                      <i data-lucide="key" class="w-3.5 h-3.5"></i>
-                      <span>Ouvrir la configuration de la clé API</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            `;
-            container.appendChild(errDiv);
-            if (window.lucide) lucide.createIcons();
-          }
-          showToast("Action Requise", data.error || "Clé API IA requise.");
-        }
-      } catch (err) {
-        if (typing) typing.classList.add('hidden');
-        showToast("Erreur Réseau", "Impossible de joindre le serveur LocalPilot.");
-      } finally {
-        if (sendBtn) sendBtn.disabled = false;
-        scrollToChatBottom();
-      }
-    }
-
-    function updateStockAlertWidget(productList) {
-      const nameEl = document.getElementById('kpiStockName');
-      const detailEl = document.getElementById('kpiStockDetail');
-      const barEl = document.getElementById('kpiStockBar');
-      const iconBgEl = document.getElementById('kpiStockIconBg');
-
-      if (!nameEl || !detailEl || !barEl) return;
-
-      if (!productList || productList.length === 0) {
-        nameEl.textContent = "Aucun produit";
-        nameEl.className = "text-lg font-bold text-marine/50";
-        detailEl.textContent = "Catalogue vide (ajoutez des produits)";
-        barEl.style.width = "0%";
-        barEl.className = "bg-marine/30 h-full rounded-full";
-        if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-marine/10 text-marine/40 flex items-center justify-center";
-        return;
-      }
-
-      const alertItems = productList.filter(p => {
-        const isLow = (p.stock || 0) <= (p.threshold || 10);
-        const isExpiring = p.perishable && p.daysLeft !== null && p.daysLeft <= 3;
-        return isLow || isExpiring;
-      });
-
-      if (alertItems.length === 0) {
-        nameEl.textContent = "Stocks optimaux";
-        nameEl.className = "text-lg font-bold text-patine";
-        detailEl.textContent = `Tous vos ${productList.length} produits sont au-dessus des seuils`;
-        barEl.style.width = "100%";
-        barEl.className = "bg-patine h-full rounded-full";
-        if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-patine-light text-patine flex items-center justify-center";
-        return;
-      }
-
-      const crit = alertItems.sort((a, b) => {
-        const ratioA = (a.stock || 0) / (a.threshold || 10);
-        const ratioB = (b.stock || 0) / (b.threshold || 10);
-        return ratioA - ratioB;
-      })[0];
-
-      nameEl.textContent = crit.name;
-      nameEl.className = "text-lg font-bold text-brique";
-      const thresholdVal = crit.threshold || 10;
-      const pct = Math.min(100, Math.max(10, Math.round(((crit.stock || 0) / thresholdVal) * 100)));
-      const expiryText = crit.expiryDate ? ` · DLUO: ${crit.expiryDate}` : '';
-      detailEl.textContent = `${crit.stock} doses restantes (Seuil: ${thresholdVal})${expiryText}`;
-      barEl.style.width = `${pct}%`;
-      barEl.className = "bg-brique h-full rounded-full";
-      if (iconBgEl) iconBgEl.className = "w-7 h-7 rounded-full bg-brique-light text-brique flex items-center justify-center";
-    }
-
-    // ==========================================
-    // COPILOT IA : GÉNÉRATION DU BRIEF DU JOUR
-    // ==========================================
-    async function generateDailyBriefWithAI() {
-      const btn = document.getElementById('btn-generate-ai');
-      const btnText = document.getElementById('btn-generate-ai-text');
-      
-      if (!products || products.length === 0) {
-        showToast("Catalogue Vide", "Veuillez ajouter au moins un produit dans l'onglet 'Catalogue & Stocks' pour calculer vos prévisions.");
-        switchTab('products');
-        return;
-      }
-
-      if (btn) btn.disabled = true;
-      if (btnText) btnText.textContent = "Analyse IA en cours...";
-
-      try {
-        const res = await fetch('/api/copilot/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date: '2026-11-17' })
-        });
-        const data = await res.json();
-
-        if (!data.success) {
-          showToast("Erreur IA", data.message || data.error || "Impossible de générer le brief.");
-          return;
-        }
-
-        // 1. Brief Matinal
-        const headlineEl = document.getElementById('briefHeadline');
-        if (headlineEl) headlineEl.textContent = `"${data.brief.headline}"`;
-        const textEl = document.getElementById('briefText');
-        if (textEl) textEl.innerHTML = data.brief.text;
-        const tagEl = document.getElementById('briefTag');
-        if (tagEl) tagEl.textContent = `Généré à ${data.brief.generated_at} • ${data.merchant?.location || 'Boston'}`;
-        const actStock = document.getElementById('briefActionStock');
-        if (actStock) actStock.innerHTML = data.brief.actions.stock;
-        const actHours = document.getElementById('briefActionHoraires');
-        if (actHours) actHours.innerHTML = data.brief.actions.hours;
-        const actPromo = document.getElementById('briefActionPromo');
-        if (actPromo) actPromo.innerHTML = data.brief.actions.promotion;
-
-        // 2. SOS Marketing Preview
-        if (data.sos) {
-          const previewEl = document.getElementById('briefSosPreview');
-          if (previewEl) previewEl.textContent = data.sos.caption;
-          const dotEl = document.getElementById('briefSosDot');
-          if (dotEl) dotEl.className = "w-2 h-2 rounded-full bg-brique animate-pulse";
-          applySosData(data.sos, data.merchant);
-        }
-
-        // 3. KPIs
-        const kpiRev = document.getElementById('kpiRevenue');
-        if (kpiRev) kpiRev.textContent = `$${Number(data.forecast.projected_revenue).toLocaleString()}`;
-        const kpiBdg = document.getElementById('kpiBadge');
-        if (kpiBdg) {
-          kpiBdg.textContent = `${data.forecast.boost_percentage >= 0 ? '+' : ''}${data.forecast.boost_percentage}% impact`;
-          kpiBdg.className = "text-xs font-semibold text-patine bg-patine-light px-2 py-0.5 rounded-full";
-        }
-        const kpiFoot = document.getElementById('kpiFootfall');
-        if (kpiFoot) kpiFoot.textContent = `~${Number(data.forecast.pedestrian_footfall).toLocaleString()}`;
-        const kpiFootBdg = document.getElementById('kpiFootfallBadge');
-        if (kpiFootBdg) {
-          kpiFootBdg.textContent = "Affluence forte";
-          kpiFootBdg.className = "text-xs font-semibold text-marine bg-marine/10 px-2 py-0.5 rounded-full";
-        }
-
-        // 4. Courbe horaire SVG
-        renderHourlyChart(data.forecast.hourly_curve);
-
-        showToast("Brief Généré !", "Votre copilote a synchronisé votre catalogue avec la météo et les événements de Boston.");
-      } catch (err) {
-        console.error('Erreur génération brief IA:', err);
-        showToast("Erreur", "Erreur réseau lors de la communication avec le serveur IA.");
-      } finally {
-        if (btn) btn.disabled = false;
-        if (btnText) btnText.textContent = "Actualiser avec l'IA";
-      }
-    }
-
-    function renderHourlyChart(hourlyCurve) {
-      if (!Array.isArray(hourlyCurve) || hourlyCurve.length === 0) return;
-
-      const pending = document.getElementById('chartPendingState');
-      const active = document.getElementById('chartActiveState');
-      if (pending) pending.classList.add('hidden');
-      if (active) active.classList.remove('hidden');
-
-      const maxRev = Math.max(...hourlyCurve.map(h => h.projected_revenue), 100);
-      const points = hourlyCurve.map((h, i) => {
-        const x = Math.round((i / (hourlyCurve.length - 1)) * 800);
-        const y = Math.round(140 - ((h.projected_revenue / maxRev) * 110));
-        return { x, y, hour: h.hour, rev: h.projected_revenue, isPeak: h.is_peak };
-      });
-
-      const pathD = points.reduce((acc, p, i) => {
-        return i === 0 ? `M ${p.x},${p.y}` : `${acc} L ${p.x},${p.y}`;
-      }, '');
-      const areaD = `${pathD} L 800,160 L 0,160 Z`;
-
-      const svgLine = document.getElementById('svgLinePath');
-      const svgArea = document.getElementById('svgAreaPath');
-      if (svgLine) svgLine.setAttribute('d', pathD);
-      if (svgArea) svgArea.setAttribute('d', areaD);
-
-      const ptsGroup = document.getElementById('svgPointsGroup');
-      if (ptsGroup) {
-        ptsGroup.innerHTML = points.map(p => `
-          <circle cx="${p.x}" cy="${p.y}" r="${p.isPeak ? 6 : 4}" fill="#B5412F" stroke="#FFFFFF" stroke-width="2"></circle>
-          ${p.isPeak ? `<circle cx="${p.x}" cy="${p.y}" r="10" fill="#B5412F" fill-opacity="0.25"></circle>` : ''}
-        `).join('');
-      }
-
-      const labelsContainer = document.getElementById('hourlyLabelsContainer');
-      if (labelsContainer) {
-        labelsContainer.innerHTML = points.map(p => `
-          <span class="${p.isPeak ? 'font-bold text-brique' : ''}">
-            ${p.hour}h00 ($${p.rev})
-          </span>
-        `).join('');
-      }
-
-      const peakBadge = document.getElementById('chartPeakBadge');
-      const peakPoint = points.find(p => p.isPeak);
-      if (peakPoint && peakBadge) {
-        peakBadge.classList.remove('hidden');
-        peakBadge.textContent = `🔥 Pic : ${peakPoint.hour}h00 ($${peakPoint.rev})`;
-      }
-    }
-
-    // ==========================================
-    // CONTRÔLE D'ONBOARDING & INTÉGRATION REST
-    // ==========================================
-    let rowIdCounter = 1;
-    document.getElementById('add-product-btn')?.addEventListener('click', () => {
-      rowIdCounter++;
-      const tbody = document.getElementById('products-table-body');
-      if (!tbody) return;
-      const tr = document.createElement('tr');
-      tr.className = 'product-row';
-      tr.setAttribute('data-row-id', rowIdCounter);
-      tr.innerHTML = `
-        <td class="p-2">
-          <input type="text" class="prod-name w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="Nom du produit">
-        </td>
-        <td class="p-2">
-          <input type="number" step="0.10" class="prod-price w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="0.00">
-        </td>
-        <td class="p-2">
-          <input type="number" step="0.10" class="prod-cost w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" placeholder="0.00">
-        </td>
-        <td class="p-2">
-          <input type="number" class="prod-stock w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" required placeholder="0">
-        </td>
-        <td class="p-2">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs">
-            <input type="checkbox" class="prod-perishable rounded border-marine/20 text-brique focus:ring-brique" onchange="this.closest('tr').querySelector('.prod-expiry').disabled = !this.checked">
-            <span>Oui</span>
-          </label>
-        </td>
-        <td class="p-2">
-          <input type="date" class="prod-expiry w-full px-2.5 py-1.5 rounded-lg border border-marine/20 bg-pierre-light text-xs" disabled>
-        </td>
-        <td class="p-2 text-center">
-          <button type="button" onclick="if(document.querySelectorAll('.product-row').length > 1) this.closest('tr').remove();" class="text-marine/40 hover:text-brique transition cursor-pointer" title="Supprimer">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
-        </td>
-      `;
-      tbody.appendChild(tr);
-      if (window.lucide) lucide.createIcons();
-    });
-
-    document.getElementById('onboarding-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = document.getElementById('merchant-name').value.trim();
-      const location = document.getElementById('merchant-location').value;
-      const category = document.getElementById('merchant-category').value;
-      const instagram = document.getElementById('merchant-instagram').value.trim();
-
-      const rows = document.querySelectorAll('#products-table-body .product-row');
-      const submittedProducts = [];
-      rows.forEach(row => {
-        const pName = row.querySelector('.prod-name')?.value.trim();
-        const pPrice = parseFloat(row.querySelector('.prod-price')?.value || '0');
-        const pCost = parseFloat(row.querySelector('.prod-cost')?.value || '0');
-        const pStock = parseInt(row.querySelector('.prod-stock')?.value || '0', 10);
-        const pPerishable = row.querySelector('.prod-perishable')?.checked ? 1 : 0;
-        const pExpiry = pPerishable ? row.querySelector('.prod-expiry')?.value : null;
-
-        if (pName && pPrice > 0) {
-          submittedProducts.push({
-            name: pName,
-            category: category,
-            price: pPrice,
-            cost: pCost,
-            stock: pStock,
-            threshold: 10,
-            perishable: pPerishable,
-            expiry_date: pExpiry,
-            sensitivity: 'Neutre'
-          });
-        }
-      });
-
-      if (submittedProducts.length === 0) {
-        showToast('Erreur', 'Veuillez saisir au moins un produit avec un nom et un prix valide.');
-        return;
-      }
-
-      const finishBtn = document.getElementById('finish-onboarding-btn');
-      if (finishBtn) {
-        finishBtn.disabled = true;
-        finishBtn.innerText = 'Configuration en cours...';
-      }
-
-      try {
-        const res = await fetch('/api/onboarding/setup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name,
-            location,
-            category,
-            instagram,
-            products: submittedProducts
-          })
-        });
-
-        const data = await res.json();
-        if (data.success) {
-          showToast('Bienvenue !', 'Votre commerce est configuré. Chargement du copilote...');
-          currentMerchant = data.merchant;
-          applyMerchantData(currentMerchant);
-          const onboardingRoot = document.getElementById('onboarding-root');
-          const dashboardRoot = document.getElementById('dashboard-root');
-          const unconfiguredBanner = document.getElementById('unconfigured-banner');
-          if (onboardingRoot) onboardingRoot.classList.add('hidden');
-          if (dashboardRoot) dashboardRoot.classList.remove('hidden');
-          if (unconfiguredBanner) unconfiguredBanner.classList.add('hidden');
-          await loadLiveProductsAndContext();
-          switchTab('brief');
-        } else {
-          showToast('Erreur', data.error || 'Erreur lors de la configuration');
-          if (finishBtn) {
-            finishBtn.disabled = false;
-            finishBtn.innerText = 'Accéder à mon LocalPilot AI';
-          }
-        }
-      } catch (err) {
-        showToast('Erreur', 'Impossible de joindre le serveur LocalPilot.');
-        if (finishBtn) {
-          finishBtn.disabled = false;
-          finishBtn.innerText = 'Accéder à mon LocalPilot AI';
-        }
-      }
-    });
-
-    function applyMerchantData(m) {
-      if (!m) return;
-      currentMerchant = m;
-
-      const standInfo = document.getElementById('header-merchant-info');
-      if (standInfo) standInfo.textContent = `${m.name} • ${m.activity_type || 'Commerce'}`;
-      
-      const locPill = document.getElementById('header-location');
-      if (locPill) locPill.textContent = m.location;
-
-      // Profile inputs
-      const pName = document.getElementById('profileMerchantName');
-      if (pName) pName.value = m.name || '';
-      const pLoc = document.getElementById('profileMerchantLocation');
-      if (pLoc && m.location) pLoc.value = m.location;
-      const pCat = document.getElementById('profileMerchantCategory');
-      if (pCat && m.activity_type) pCat.value = m.activity_type;
-      const pIg = document.getElementById('profileMerchantInstagram');
-      if (pIg) pIg.value = (m.instagram_handle || '').replace(/^@/, '');
-
-      // SOS Marketing preview
-      const sosAccount = document.getElementById('sosIgAccount');
-      if (sosAccount) sosAccount.textContent = m.instagram_handle || `@${m.name.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-      const sosAccountHandle = document.getElementById('sosIgAccountHandle');
-      if (sosAccountHandle) sosAccountHandle.textContent = m.instagram_handle || `@${m.name.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-      const sosLoc = document.getElementById('sosIgLocation');
-      if (sosLoc) sosLoc.textContent = m.location || 'Boston';
-      const sosStand = document.getElementById('sosStandBadge');
-      if (sosStand) sosStand.textContent = m.name || 'Mon Stand';
-      const sosLocBadge = document.getElementById('sosLocationBadge');
-      if (sosLocBadge) sosLocBadge.textContent = m.location || 'Boston';
-    }
-
-    async function checkOnboardingStatusAndRoute() {
-      try {
-        const res = await fetch('/api/onboarding/status');
-        const data = await res.json();
-        const onboardingRoot = document.getElementById('onboarding-root');
-        const dashboardRoot = document.getElementById('dashboard-root');
-        const unconfiguredBanner = document.getElementById('unconfigured-banner');
-
-        if (!data.completed) {
-          // Premier utilisateur : afficher l'assistant d'onboarding
-          if (onboardingRoot) onboardingRoot.classList.remove('hidden');
-          if (dashboardRoot) dashboardRoot.classList.add('hidden');
-          if (unconfiguredBanner) unconfiguredBanner.classList.remove('hidden');
-          const headerInfo = document.getElementById('header-merchant-info');
-          if (headerInfo) headerInfo.textContent = "Commerce Non Configuré";
-        } else {
-          // Marchand existant : afficher directement le dashboard
-          if (onboardingRoot) onboardingRoot.classList.add('hidden');
-          if (dashboardRoot) dashboardRoot.classList.remove('hidden');
-          if (unconfiguredBanner) unconfiguredBanner.classList.add('hidden');
-          if (data.merchant) {
-            applyMerchantData(data.merchant);
-          }
-        }
-
-        await loadLiveProductsAndContext();
-        await loadSalesHistory();
-      } catch (err) {
-        console.warn('Erreur vérification statut:', err);
-      }
-    }
-
-    async function loadLiveProductsAndContext() {
-      try {
-        const [prodRes, ctxRes, onbRes] = await Promise.all([
-          fetch('/api/products'),
-          fetch('/api/context'),
-          fetch('/api/onboarding/status')
-        ]);
-
-        if (prodRes.ok) {
-          const liveProducts = await prodRes.json();
-          if (Array.isArray(liveProducts)) {
-            products = liveProducts.map(p => ({
-              id: p.id,
-              name: p.name,
-              category: p.category,
-              price: Number(p.price),
-              cost: Number(p.cost),
-              stock: Number(p.stock),
-              threshold: Number(p.threshold),
-              perishable: p.perishable === 1,
-              expiryDate: p.expiry_date,
-              daysLeft: p.expiry_date ? calculateDaysLeft(p.expiry_date) : null,
-              sensitivity: p.sensitivity || 'Neutre'
-            }));
-            renderProducts();
-            updateStockAlertWidget(products);
-            populateStarProductSelect();
-            renderProfileProducts();
-          }
-        }
-
-        if (onbRes.ok) {
-          const onbData = await onbRes.json();
-          if (onbData.merchant) {
-            applyMerchantData(onbData.merchant);
-          }
-        }
-
-        if (ctxRes.ok) {
-          const ctxData = await ctxRes.json();
-          if (ctxData.weather && ctxData.weather.length > 0) {
-            const todayWeather = ctxData.weather[0];
-            const tempStr = `${todayWeather.temperature_c > 0 ? `+${todayWeather.temperature_c}` : todayWeather.temperature_c}°C`;
-            const feelsStr = `Ressenti ${todayWeather.feels_like_c > 0 ? `+${todayWeather.feels_like_c}` : todayWeather.feels_like_c}°C`;
-            
-            const wTempEl = document.getElementById('kpiWeatherTemp');
-            if (wTempEl) wTempEl.textContent = tempStr;
-            const wFeelsEl = document.getElementById('kpiWeatherFeels');
-            if (wFeelsEl) wFeelsEl.textContent = feelsStr;
-            const wAdviceEl = document.getElementById('kpiWeatherAdvice');
-            if (wAdviceEl) wAdviceEl.textContent = todayWeather.description || "Conditions hivernales";
-            const hWeatherEl = document.getElementById('header-weather');
-            if (hWeatherEl) hWeatherEl.textContent = `${tempStr} • ${todayWeather.condition}`;
-            const sosWeatherEl = document.getElementById('sosWeatherCtx');
-            if (sosWeatherEl) sosWeatherEl.innerHTML = `<i data-lucide="cloud-snow" class="w-3.5 h-3.5 text-blue-500"></i><span>${tempStr} • ${todayWeather.condition}</span>`;
-          }
-
-          if (ctxData.events && ctxData.events.length > 0) {
-            const topEvent = ctxData.events[0];
-            const hEventEl = document.getElementById('header-event');
-            if (hEventEl) hEventEl.textContent = `${topEvent.title} (${topEvent.time})`;
-            const kFootfallSub = document.getElementById('kpiFootfallSub');
-            if (kFootfallSub) kFootfallSub.textContent = `${topEvent.title} à ${topEvent.location}`;
-            const sosEventEl = document.getElementById('sosEventCtx');
-            if (sosEventEl) sosEventEl.innerHTML = `<i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-500"></i><span>${topEvent.title} (${topEvent.location})</span>`;
-          }
-          if (window.lucide) lucide.createIcons();
-        }
-      } catch (err) {
-        console.warn('Erreur chargement données réelles:', err);
-      }
-    }
-
-    // Démarrage initial
-    checkOnboardingStatusAndRoute();
-    renderProducts();
-  </script>
-
+  <!-- Toast -->
+  <div class="toast" id="landingToast" role="status" aria-live="polite">
+    <span class="toast-dot"></span>
+    <div>
+      <p class="toast-title" id="landingToastTitle" data-i18n="landing.toastTitle">Copié</p>
+      <p class="toast-desc" id="landingToastDesc" data-i18n="landing.toastDesc">Texte prêt pour Instagram.</p>
+    </div>
+  </div>
+
+  <script type="module" src="/js/landing.js"></script>
 </body>
 </html>

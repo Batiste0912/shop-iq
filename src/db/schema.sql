@@ -1,11 +1,30 @@
 -- Schéma BDD SQLite pour Boston Project (LocalPilot AI)
 
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  owner_name TEXT NOT NULL DEFAULT '',
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now')),
+  expires_at TEXT NOT NULL,
+  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS merchants (
   id TEXT PRIMARY KEY,
+  user_id TEXT,
   name TEXT NOT NULL,
+  owner_name TEXT NOT NULL DEFAULT '',
   location TEXT NOT NULL,
   activity_type TEXT NOT NULL,
-  instagram_handle TEXT NOT NULL,
+  instagram_handle TEXT NOT NULL DEFAULT '',
   notification_sms INTEGER DEFAULT 1,
   notification_email INTEGER DEFAULT 1,
   onboarding_completed INTEGER NOT NULL DEFAULT 0,
@@ -14,6 +33,7 @@ CREATE TABLE IF NOT EXISTS merchants (
 
 CREATE TABLE IF NOT EXISTS products (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  merchant_id TEXT NOT NULL DEFAULT '',
   name TEXT NOT NULL,
   category TEXT NOT NULL,
   price REAL NOT NULL,
@@ -28,6 +48,7 @@ CREATE TABLE IF NOT EXISTS products (
 
 CREATE TABLE IF NOT EXISTS daily_sales (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  merchant_id TEXT NOT NULL DEFAULT '',
   date TEXT NOT NULL, -- YYYY-MM-DD
   total_revenue REAL NOT NULL,
   transaction_count INTEGER NOT NULL,
@@ -38,8 +59,9 @@ CREATE TABLE IF NOT EXISTS daily_sales (
 
 CREATE TABLE IF NOT EXISTS sales_history (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  merchant_id TEXT NOT NULL DEFAULT '',
   date TEXT NOT NULL,
-  day_of_week INTEGER NOT NULL, -- 0 = Dimanche, 6 = Samedi
+  day_of_week INTEGER NOT NULL DEFAULT 0, -- 0 = Dimanche, 6 = Samedi
   product_name TEXT NOT NULL,
   quantity INTEGER NOT NULL,
   revenue REAL NOT NULL,

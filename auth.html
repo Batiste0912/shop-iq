@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="auth.pageTitle">ShopIQ — Créer votre espace commerçant</title>
+  <link rel="stylesheet" href="/styles/tokens.css">
+  <link rel="stylesheet" href="/styles/auth.css">
+</head>
+<body>
+
+  <div class="auth-shell">
+    <!-- Colonne Marque Patine Profond -->
+    <aside class="auth-brand-panel">
+      <div>
+        <div class="auth-panel-top">
+          <a href="/index.html" class="shopiq-brand" style="color: #FFFFFF;">
+            <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <rect width="40" height="40" rx="10" fill="#5B8E7D"/>
+              <path d="M5 7C5 5.89543 5.89543 5 7 5H33C34.1046 5 35 5.89543 35 7V10H5V7Z" fill="#14213D"/>
+              <path d="M5 10H10V15.5C10 16.8807 8.88071 18 7.5 18C6.11929 18 5 16.8807 5 15.5V10Z" fill="#B5412F"/>
+              <path d="M10 10H15V15.5C15 16.8807 13.8807 18 12.5 18C11.1193 18 10 16.8807 10 15.5V10Z" fill="#F5F2EC"/>
+              <path d="M15 10H20V15.5C20 16.8807 18.8807 18 17.5 18C16.1193 18 15 16.8807 15 15.5V10Z" fill="#B5412F"/>
+              <path d="M20 10H25V15.5C25 16.8807 23.8807 18 22.5 18C21.1193 18 20 16.8807 20 15.5V10Z" fill="#F5F2EC"/>
+              <path d="M25 10H30V15.5C30 16.8807 28.8807 18 27.5 18C26.1193 18 25 16.8807 25 15.5V10Z" fill="#B5412F"/>
+              <path d="M30 10H35V15.5C35 16.8807 33.8807 18 32.5 18C31.1193 18 30 16.8807 30 15.5V10Z" fill="#F5F2EC"/>
+              <rect x="13" y="25" width="3" height="8.5" rx="1.5" fill="#FFFFFF"/>
+              <circle cx="14.5" cy="21.5" r="2.1" fill="#B5412F"/>
+              <circle cx="24" cy="28" r="5" stroke="#FFFFFF" stroke-width="2.7"/>
+              <path d="M26.5 30.5L30 34" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round"/>
+            </svg>
+            <span>ShopIQ</span>
+          </a>
+
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div class="lang-switch" role="group" data-i18n-aria="common.languageLabel" aria-label="Langue">
+              <button type="button" class="lang-switch-btn is-active" data-lang="fr" aria-pressed="true" data-i18n="common.langFr">FR</button>
+              <button type="button" class="lang-switch-btn" data-lang="en" aria-pressed="false" data-i18n="common.langEn">EN</button>
+            </div>
+            <a href="/index.html" class="auth-back-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+              <span data-i18n="auth.backHome">Retour à l'accueil</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="auth-narrative">
+          <h1 id="asideTitle" data-i18n="auth.asideTitleSignup">Préparez votre espace commerçant en deux minutes.</h1>
+          <p id="asideDesc" data-i18n="auth.asideDescStep1">
+            Renseignez votre enseigne, votre quartier et vos premiers produits frais pour générer vos prévisions dès aujourd'hui.
+          </p>
+        </div>
+      </div>
+
+      <!-- Aperçu en direct de la fiche commerce -->
+      <div class="live-preview-card" aria-live="polite">
+        <div class="live-preview-eyebrow" data-i18n="auth.previewEyebrow">Aperçu de votre futur tableau de bord</div>
+        <div class="live-preview-head">
+          <div class="live-preview-avatar" id="previewAvatar">S</div>
+          <div>
+            <strong id="previewShopName" data-i18n="auth.previewEmptyShop">Votre commerce</strong>
+            <span id="previewShopMeta" data-i18n="auth.previewEmptyMeta">Emplacement et activité à définir</span>
+          </div>
+        </div>
+        <div class="live-preview-stats">
+          <div class="live-preview-stat">
+            <small data-i18n="auth.previewProductsLabel">Produits suivis</small>
+            <b class="tabular" id="previewProdCount" data-i18n="auth.previewProductsZero">0 article</b>
+          </div>
+          <div class="live-preview-stat">
+            <small data-i18n="auth.previewWeatherLabel">Météo locale liée</small>
+            <b data-i18n="auth.previewWeatherActive">Activée</b>
+          </div>
+        </div>
+      </div>
+
+      <!-- Indicateur d'étapes -->
+      <div class="auth-stepper" data-i18n-aria="auth.stepperAria" aria-label="Progression">
+        <div class="step-pill is-active" id="stepDot1">
+          <span class="step-num">1</span>
+          <span data-i18n="auth.step1Label">Compte</span>
+        </div>
+        <div class="step-pill" id="stepDot2">
+          <span class="step-num">2</span>
+          <span data-i18n="auth.step2Label">Commerce</span>
+        </div>
+        <div class="step-pill" id="stepDot3">
+          <span class="step-num">3</span>
+          <span data-i18n="auth.step3Label">Produits &amp; DLUO</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Colonne Formulaire -->
+    <main class="auth-form-panel">
+      <div class="auth-card">
+        <div class="awning-stripe"></div>
+
+        <!-- ÉTAPE 1 : COMPTE (INSCRIPTION / CONNEXION) -->
+        <section class="auth-card-body" id="stepViewAccount" data-step="1">
+          <div class="auth-card-head">
+            <h2 id="accountHeading" data-i18n="auth.signupHeading">Créer un compte</h2>
+            <div class="segmented" role="group" data-i18n-aria="auth.modeAria" aria-label="Mode d'accès">
+              <button type="button" class="segmented-btn is-active" data-auth-mode="signup" aria-pressed="true" data-i18n="auth.modeSignup">Inscription</button>
+              <button type="button" class="segmented-btn" data-auth-mode="login" aria-pressed="false" data-i18n="auth.modeLogin">Connexion</button>
+            </div>
+          </div>
+
+          <form id="accountForm" class="auth-stack" data-mode="signup" novalidate>
+            <div id="signupNameField">
+              <label class="field-label" for="ownerNameInput" data-i18n="auth.ownerNameLabel">Prénom et nom</label>
+              <input class="field-input" type="text" id="ownerNameInput" name="ownerName" data-i18n-placeholder="auth.ownerNamePlaceholder" placeholder="Nom complet" required>
+            </div>
+
+            <div>
+              <label class="field-label" for="ownerEmailInput" data-i18n="auth.ownerEmailLabel">E-mail professionnel</label>
+              <input class="field-input" type="email" id="ownerEmailInput" name="email" data-i18n-placeholder="auth.ownerEmailPlaceholder" placeholder="vous@exemple.com" required>
+            </div>
+
+            <div>
+              <label class="field-label" for="ownerPassInput" data-i18n="auth.passwordLabel">Mot de passe</label>
+              <input class="field-input" type="password" id="ownerPassInput" name="password" data-i18n-placeholder="auth.passwordPlaceholder" placeholder="8 caractères minimum" required>
+            </div>
+
+            <p class="form-error is-hidden" id="accountError"></p>
+
+            <button type="submit" class="btn btn-primary btn-lg auth-submit-full" id="accountSubmitBtn" data-i18n="auth.submitSignup">
+              Continuer vers mon commerce
+            </button>
+
+            <p class="auth-legal-note" data-i18n="auth.legalNote">
+              Accès complet sans carte bancaire. Vous pourrez exporter ou supprimer vos données à tout moment.
+            </p>
+          </form>
+        </section>
+
+        <!-- ÉTAPE 2 : IDENTITÉ DU COMMERCE -->
+        <section class="auth-card-body is-hidden" id="stepViewShop" data-step="2">
+          <div class="auth-card-head">
+            <h2 data-i18n="auth.step2Heading">Votre commerce</h2>
+            <span class="pill-badge pill-patine" data-i18n="auth.step2Badge">Étape 1 sur 2</span>
+          </div>
+
+          <form id="shopForm" class="auth-stack" novalidate>
+            <div class="auth-form-grid">
+              <div>
+                <label class="field-label" for="merchant-name" data-i18n="auth.shopNameLabel">Nom de l'enseigne *</label>
+                <input class="field-input" type="text" id="merchant-name" name="name" data-i18n-placeholder="auth.shopNamePlaceholder" placeholder="Nom de votre commerce" required>
+              </div>
+              <div>
+                <label class="field-label" for="merchant-instagram" data-i18n="auth.instagramLabel">Compte Instagram</label>
+                <input class="field-input" type="text" id="merchant-instagram" name="instagram" data-i18n-placeholder="auth.instagramPlaceholder" placeholder="@mon_commerce">
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="merchant-location" data-i18n="auth.locationLabel">Ville ou emplacement</label>
+              <input class="field-input" type="text" id="merchant-location" name="location" data-i18n-placeholder="auth.locationPlaceholder" placeholder="Ex : Boston Common, Faneuil Hall, Lyon...">
+              <div class="chip-row" data-i18n-aria="auth.locationChipsAria" aria-label="Suggestions d'emplacement">
+                <button type="button" class="choice-chip" data-loc="Boston Common - Tremont St">Boston Common</button>
+                <button type="button" class="choice-chip" data-loc="Faneuil Hall Marketplace">Faneuil Hall</button>
+                <button type="button" class="choice-chip" data-loc="TD Garden - Causeway St">TD Garden</button>
+                <button type="button" class="choice-chip" data-loc="Marché Croix-Rousse - Lyon">Lyon Croix-Rousse</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="merchant-category" data-i18n="auth.activityLabel">Type d'activité</label>
+              <input type="hidden" id="merchant-category" name="category">
+              <div class="activity-grid" id="activityGrid">
+                <button type="button" class="activity-card" data-activity="Crêpes, Gaufres &amp; Boissons Chaudes">
+                  <strong data-i18n="auth.activityMarketTitle">Marché &amp; Chalet</strong>
+                  <span data-i18n="auth.activityMarketDesc">Crêpes, gaufres, boissons chaudes</span>
+                </button>
+                <button type="button" class="activity-card" data-activity="Food Truck Street Food">
+                  <strong data-i18n="auth.activityTruckTitle">Food Truck</strong>
+                  <span data-i18n="auth.activityTruckDesc">Restauration mobile &amp; événements</span>
+                </button>
+                <button type="button" class="activity-card" data-activity="Café Artisanal &amp; Pâtisseries">
+                  <strong data-i18n="auth.activityCafeTitle">Café &amp; Pâtisserie</strong>
+                  <span data-i18n="auth.activityCafeDesc">Comptoir de quartier &amp; viennoiseries</span>
+                </button>
+                <button type="button" class="activity-card" data-activity="Boutique &amp; Cadeaux locaux">
+                  <strong data-i18n="auth.activityShopTitle">Boutique locale</strong>
+                  <span data-i18n="auth.activityShopDesc">Épicerie fine, cadeaux, artisanat</span>
+                </button>
+              </div>
+            </div>
+
+            <p class="form-error is-hidden" id="shopError"></p>
+
+            <div class="auth-actions-foot">
+              <button type="button" class="btn btn-ghost" id="backToAccountBtn" data-i18n="common.back">Retour</button>
+              <button type="submit" class="btn btn-primary btn-lg" id="shopNextBtn" data-i18n="auth.continueProducts">Continuer vers les produits</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ÉTAPE 3 : PREMIERS PRODUITS & DLUO -->
+        <section class="auth-card-body is-hidden" id="stepViewProducts" data-step="3">
+          <div class="auth-card-head">
+            <h2 data-i18n="auth.step3Heading">Premiers produits</h2>
+            <span class="pill-badge pill-patine" data-i18n="auth.step3Badge">Étape 2 sur 2</span>
+          </div>
+
+          <p class="auth-step-lead" data-i18n="auth.step3OptionalHint">
+            Facultatif — vous pouvez ajouter vos produits plus tard depuis le tableau de bord.
+          </p>
+
+          <form id="onboarding-form" class="auth-stack" novalidate>
+            <div class="product-rows" id="onboardingProductsList"></div>
+
+            <div>
+              <button type="button" class="btn btn-secondary btn-sm" id="add-product-btn" data-i18n="auth.addProductBtn">+ Ajouter un produit</button>
+            </div>
+
+            <p class="form-error is-hidden" id="productsSetupError"></p>
+
+            <div class="auth-actions-foot">
+              <button type="button" class="btn btn-ghost" id="backToShopBtn" data-i18n="common.back">Retour</button>
+              <button type="submit" class="btn btn-primary btn-lg" id="finish-onboarding-btn" data-i18n="auth.finishBtn">Lancer mon tableau de bord</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="/js/auth.js"></script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import { MCPServer } from '../mcp/server.ts';
+import { localizeBostonEvent } from '../db/autonomousBostonData.ts';
 
 export type SosLocale = 'fr' | 'en';
 
@@ -26,7 +27,7 @@ export class SosMarketingGenerator {
   ): Promise<SocialPost> {
     const lang: SosLocale = locale === 'en' ? 'en' : 'fr';
 
-    const [merchantRes, perishablesRes, inventoryRes] = await Promise.all([
+    const [merchantRes, perishablesRes, inventoryRes, , eventsRes] = await Promise.all([
       this.mcp.executeTool('get_merchant_profile', {}),
       this.mcp.executeTool('get_critical_perishables', { threshold_days: 3 }),
       this.mcp.executeTool('get_stand_inventory', {}),
@@ -67,12 +68,25 @@ export class SosMarketingGenerator {
     const locationTag = merchant.location.replace(/[^a-zA-Z0-9]/g, '') || 'Boston';
     const brandTag = merchant.name.replace(/[^a-zA-Z0-9]/g, '') || 'LocalStand';
 
+    const localizedEvents = (eventsRes.data?.events || []).map((e: any) => {
+      const rawTitle = e.title || e.name || '';
+      return localizeBostonEvent({ ...e, title: rawTitle }, lang);
+    });
+    const featuredEventTitle =
+      localizedEvents.find((e: any) => typeof e.title === 'string' && e.title.trim().length > 0)?.title ?? null;
+
     if (tone === 'celtics' || tone === 'event') {
       const hashtags = ['#BostonEats', '#CelticsNation', `#${locationTag}`, '#BostonWinter', '#LocalPilot'];
+      const eventLineEn = featuredEventTitle
+        ? `Heading out for ${featuredEventTitle}?`
+        : 'Heading out for the festivities?';
+      const eventLineFr = featuredEventTitle
+        ? `En route pour ${featuredEventTitle},`
+        : 'En route pour les festivités,';
       const caption =
         lang === 'en'
-          ? `🏀 Game day in Boston! Heading out for the festivities? Make a delicious stop at ${merchant.name} (${merchant.location})! ☘️\n\nCome enjoy our ${starItem}, freshly made to fuel your night. Show this post at the counter for an exclusive perk! 💚\n\n${hashtags.join(' ')}`
-          : `🏀 Match & Sortie à Boston ! En route pour les festivités, faites un arrêt gourmand chez ${merchant.name} (${merchant.location}) ! ☘️\n\nVenez déguster notre ${starItem} préparé avec passion pour vous donner de l'énergie. Montrez ce post au comptoir pour un avantage exclusif ! 💚\n\n${hashtags.join(' ')}`;
+          ? `🏀 Game day in Boston! ${eventLineEn} Make a delicious stop at ${merchant.name} (${merchant.location})! ☘️\n\nCome enjoy our ${starItem}, freshly made to fuel your night. Show this post at the counter for an exclusive perk! 💚\n\n${hashtags.join(' ')}`
+          : `🏀 Match & Sortie à Boston ! ${eventLineFr} faites un arrêt gourmand chez ${merchant.name} (${merchant.location}) ! ☘️\n\nVenez déguster notre ${starItem} préparé avec passion pour vous donner de l'énergie. Montrez ce post au comptoir pour un avantage exclusif ! 💚\n\n${hashtags.join(' ')}`;
 
       return {
         language: lang,
@@ -86,10 +100,12 @@ export class SosMarketingGenerator {
     }
 
     const hashtags = ['#BostonFoodies', '#BostonWinter', `#${locationTag}`, `#${brandTag}`, '#LocalPilot'];
+    const warmEventNoteEn = featuredEventTitle ? ` Stopping by around ${featuredEventTitle}?` : '';
+    const warmEventNoteFr = featuredEventTitle ? ` De passage pour ${featuredEventTitle} ?` : '';
     const caption =
       lang === 'en'
-        ? `❄️ Winter chill in Boston! Warm up at ${merchant.name} in ${merchant.location} ☕🔥\n\nOur fresh ${starItem} is ready to brighten your afternoon. Stop by during your break and treat yourself!\n\n${hashtags.join(' ')}`
-        : `❄️ Froid d'hiver sur Boston ! Réchauffez-vous chez ${merchant.name} à ${merchant.location} ☕🔥\n\nNotre savoureux ${starItem} est prêt pour vous réconforter. Profitez de votre pause pour nous rendre visite !\n\n${hashtags.join(' ')}`;
+        ? `❄️ Winter chill in Boston! Warm up at ${merchant.name} in ${merchant.location} ☕🔥\n\nOur fresh ${starItem} is ready to brighten your afternoon.${warmEventNoteEn} Stop by during your break and treat yourself!\n\n${hashtags.join(' ')}`
+        : `❄️ Froid d'hiver sur Boston ! Réchauffez-vous chez ${merchant.name} à ${merchant.location} ☕🔥\n\nNotre savoureux ${starItem} est prêt pour vous réconforter.${warmEventNoteFr} Profitez de votre pause pour nous rendre visite !\n\n${hashtags.join(' ')}`;
 
     return {
       language: lang,

@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { getDatabase, initSchema } from '../db/connection.ts';
-import { seedDatabase } from '../db/seed.ts';
+import { seedAutonomousContext } from '../db/autonomousBostonData.ts';
 import { getConfig } from '../config/env.ts';
+import { handleAuthRoutes } from './routes/auth.ts';
 import { handleProductsRoutes } from './routes/products.ts';
 import { handleSalesRoutes } from './routes/sales.ts';
 import { handleContextRoutes } from './routes/context.ts';
@@ -73,8 +74,10 @@ export function createServer(dbOrPath?: string | DatabaseSync): http.Server {
   } else {
     db = getDatabase(dbOrPath as string | undefined);
     initSchema(db);
-    if (dbOrPath === ':memory:') {
-      seedDatabase(db);
+    const weatherCount = (db.prepare('SELECT COUNT(*) AS count FROM boston_weather').get() as { count: number }).count;
+    const eventsCount = (db.prepare('SELECT COUNT(*) AS count FROM boston_events').get() as { count: number }).count;
+    if (weatherCount === 0 || eventsCount === 0) {
+      seedAutonomousContext(db);
     }
   }
 
@@ -82,7 +85,7 @@ export function createServer(dbOrPath?: string | DatabaseSync): http.Server {
     // Enable CORS
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-gemini-api-key');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Cookie, x-gemini-api-key');
 
     if (req.method === 'OPTIONS') {
       res.writeHead(204);
@@ -120,6 +123,7 @@ export function createServer(dbOrPath?: string | DatabaseSync): http.Server {
     }
 
     // API Routes dispatching
+    if (handleAuthRoutes(req, res, db, parsedUrl, body)) return;
     if (handleOnboardingRoutes(req, res, db, parsedUrl, body)) return;
     if (handleCopilotRoutes(req, res, db, parsedUrl, body)) return;
     if (handleChatRoutes(req, res, db, parsedUrl, body)) return;

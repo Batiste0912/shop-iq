@@ -1,4 +1,5 @@
 import { createApiClient } from './api.js';
+import { applyTranslations, getLocale, onLocaleChange, setLocale, t } from './i18n.js';
 import { mountDashboardView } from './views/dashboardView.js';
 import { mountCatalogView } from './views/catalogView.js';
 import { mountSalesView } from './views/salesView.js';
@@ -9,6 +10,7 @@ import { mountSettingsView } from './views/settingsView.js';
 const APP_PREFS_KEY = 'shopiq_app_prefs';
 const SETTINGS_PREFS_KEY = 'shopiq_settings_prefs';
 const AI_USAGE_KEY = 'shopiq_ai_usage';
+const LOGGED_OUT_KEY = 'shopiq_logged_out';
 const VIEW_IDS = ['dashboard', 'products', 'sales', 'sos', 'chat', 'settings'];
 const DEFAULT_DATE = '2026-11-17';
 
@@ -58,6 +60,25 @@ function isExpiringSoon(product) {
 
 function isLowStock(product) {
   return Number(product?.stock ?? 0) <= Number(product?.threshold ?? 10);
+}
+
+/**
+ * Normalize weather data whether API returns an array of hourly entries or an object with .hourly.
+ * @param {unknown} rawWeather
+ * @returns {{ list: Array<Record<string, any>>, current: Record<string, any> | undefined }}
+ */
+function normalizeWeatherContext(rawWeather) {
+  if (Array.isArray(rawWeather)) {
+    return { list: rawWeather, current: rawWeather[0] };
+  }
+  if (rawWeather && typeof rawWeather === 'object') {
+    const list = Array.isArray(rawWeather.hourly) ? rawWeather.hourly : [rawWeather];
+    const current = rawWeather.temp_c !== undefined || rawWeather.temperature_c !== undefined
+      ? rawWeather
+      : list[0];
+    return { list, current };
+  }
+  return { list: [], current: undefined };
 }
 
 /**
@@ -129,6 +150,7 @@ export async function initAppShell(options = {}) {
 
   let currentView = 'dashboard';
   let toastTimer = null;
+  let refreshInFlight = null;
   const views = {};
 
   function applyTheme(nextTheme, persist = true) {
@@ -189,6 +211,13 @@ export async function initAppShell(options = {}) {
     return { redirected: true };
   }
 
+  // Authenticated session clears any prior logout flag
+  try {
+    storage?.removeItem?.(LOGGED_OUT_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+
   state.merchant = status.merchant || null;
 
   function showToast(titleOrMsg, descOrType = '') {
@@ -236,8 +265,12 @@ export async function initAppShell(options = {}) {
 
   function consumeAiQuota(bucket = 'chat') {
     const usage = getAiUsage();
+    const activeLocale = getLocale(storage);
     if (usage.hardLimit && usage.used >= usage.limit) {
-      showToast('Limite IA atteinte', `Plafond de ${usage.limit} requêtes atteint.`);
+      showToast(
+        t('shell.aiQuotaReachedTitle', undefined, activeLocale),
+        t('shell.aiQuotaReachedDesc', { limit: usage.limit }, activeLocale),
+      );
       return false;
     }
     const key = ['chat', 'sos', 'brief'].includes(bucket) ? bucket : 'chat';
@@ -268,9 +301,12 @@ export async function initAppShell(options = {}) {
 
   function getPrefs() {
     const settings = readJsonFromStorage(storage, SETTINGS_PREFS_KEY, {});
+    const ownerName = typeof state.merchant?.owner_name === 'string' && state.merchant.owner_name.trim()
+      ? state.merchant.owner_name.trim()
+      : (typeof settings.firstName === 'string' ? settings.firstName : '');
     return {
       ...prefs,
-      firstName: typeof settings.firstName === 'string' ? settings.firstName : '',
+      firstName: ownerName,
       toggles: settings.toggles || {},
     };
   }
@@ -324,19 +360,21 @@ export async function initAppShell(options = {}) {
     win?.scrollTo?.({ top: 0, behavior: 'smooth' });
   }
 
-  function renderShellChrome() {
+  function renderShellChrome(localeOverride) {
+    const activeLocale = localeOverride || getLocale(storage);
     const merchant = state.merchant || state.context?.merchant || {};
-    const weather = Array.isArray(state.context?.weather) ? state.context.weather : [];
+    const { list: weather, current: firstWeather } = normalizeWeatherContext(state.context?.weather);
     const events = Array.isArray(state.context?.events) ? state.context.events : [];
     const products = Array.isArray(state.products) ? state.products : [];
     const settingsPrefs = readJsonFromStorage(storage, SETTINGS_PREFS_KEY, {});
 
-    const shopName = merchant.name || 'Mon Commerce';
+    const shopName = merchant.name || t('shell.defaultShop', undefined, activeLocale);
     const fullLocation = merchant.location || state.context?.live_location || 'Boston Common';
     const shortLocation = String(fullLocation).split('-')[0].trim() || fullLocation;
-    const ownerDisplay = (typeof settingsPrefs.firstName === 'string' && settingsPrefs.firstName.trim())
-      ? settingsPrefs.firstName.trim()
-      : shopName;
+
+    const merchantOwner = typeof merchant.owner_name === 'string' ? merchant.owner_name.trim() : '';
+    const prefFirstName = typeof settingsPrefs.firstName === 'string' ? settingsPrefs.firstName.trim() : '';
+    const ownerDisplay = merchantOwner || prefFirstName || shopName;
 
     const ownerEl = doc.getElementById('topbarOwnerName');
     const shopEl = doc.getElementById('topbarShopName');
@@ -344,6 +382,7 @@ export async function initAppShell(options = {}) {
     const locEl = doc.getElementById('topbarLocationText');
     const tempEl = doc.getElementById('topbarTempText');
     const eventEl = doc.getElementById('topbarEventText');
+    const contextTitleEl = doc.getElementById('contextPopoverTitle');
     const contextListEl = doc.getElementById('contextPopoverList');
 
     if (ownerEl) ownerEl.textContent = ownerDisplay;
@@ -351,7 +390,11 @@ export async function initAppShell(options = {}) {
     if (avatarEl) avatarEl.textContent = ownerDisplay.charAt(0).toUpperCase() || 'S';
     if (locEl) locEl.textContent = shortLocation;
 
-    const firstWeather = weather[0];
+    if (contextTitleEl) {
+      contextTitleEl.setAttribute('data-i18n-params', JSON.stringify({ city: shortLocation }));
+      contextTitleEl.textContent = t('shell.contextPopoverTitle', { city: shortLocation }, activeLocale);
+    }
+
     const tempVal = firstWeather?.temp_c ?? firstWeather?.temperature_c;
     const tempText = tempVal !== undefined && tempVal !== null
       ? `${Number(tempVal) > 0 ? `+${tempVal}` : tempVal}°C`
@@ -361,37 +404,37 @@ export async function initAppShell(options = {}) {
     const firstEvent = events[0];
     if (eventEl) {
       if (firstEvent) {
-        const title = firstEvent.title || firstEvent.name || 'Événement Boston';
+        const title = firstEvent.title || firstEvent.name || t('shell.defaultContextEvent', undefined, activeLocale);
         const time = firstEvent.time ? ` · ${firstEvent.time}` : '';
         eventEl.textContent = `${title}${time}`;
       } else {
-        eventEl.textContent = firstWeather?.condition || firstWeather?.description || 'Boston en direct';
+        eventEl.textContent = firstWeather?.condition || firstWeather?.description || firstWeather?.summary || t('shell.defaultContextEvent', undefined, activeLocale);
       }
     }
 
     if (contextListEl) {
       const weatherLine = weather.length > 0
         ? weather.slice(0, 4).map((w) => {
-            const t = w.temp_c ?? w.temperature_c ?? 0;
+            const temp = w.temp_c ?? w.temperature_c ?? 0;
             const cond = w.condition || w.description || '';
-            return `${w.hour}h: ${t > 0 ? `+${t}` : t}°C${cond ? ` (${cond})` : ''}`;
+            return `${w.hour}h: ${temp > 0 ? `+${temp}` : temp}°C${cond ? ` (${cond})` : ''}`;
           }).join(' · ')
-        : 'Données météo locales actives';
+        : t('shell.contextWeatherActive', undefined, activeLocale);
 
       const eventsHtml = events.length > 0
         ? events.slice(0, 3).map((e) => `
             <div class="popover-item">
-              <strong>${escapeHtml(e.title || e.name || 'Événement')} ${e.time ? `· ${escapeHtml(e.time)}` : ''}</strong>
+              <strong>${escapeHtml(e.title || e.name || t('shell.defaultContextEvent', undefined, activeLocale))} ${e.time ? `· ${escapeHtml(e.time)}` : ''}</strong>
               <div style="color: var(--text-secondary); margin-top: 3px;">
-                ${escapeHtml(e.location || 'Boston')}${e.impact ? ` · ${escapeHtml(e.impact)}` : ''}
+                ${escapeHtml(e.location || e.venue || 'Boston')}${e.impact ? ` · ${escapeHtml(e.impact)}` : ''}
               </div>
             </div>
           `).join('')
-        : '<div class="popover-item">Aucun événement majeur signalé aujourd\'hui.</div>';
+        : `<div class="popover-item">${escapeHtml(t('shell.contextNoEvents', undefined, activeLocale))}</div>`;
 
       contextListEl.innerHTML = `
         <div class="popover-item">
-          <strong>Météo horaire · ${escapeHtml(shortLocation)}</strong>
+          <strong>${escapeHtml(t('shell.contextWeatherTitle', { location: shortLocation }, activeLocale))}</strong>
           <div style="color: var(--text-secondary); margin-top: 3px;">${escapeHtml(weatherLine)}</div>
         </div>
         ${eventsHtml}
@@ -403,9 +446,15 @@ export async function initAppShell(options = {}) {
     for (const p of products) {
       if (isExpiringSoon(p)) {
         const days = Math.max(0, daysUntil(p.expiry_date ?? p.expiryDate) ?? 0);
-        alertItems.push({ prod: p, reason: `DLUO J-${days}` });
+        alertItems.push({ prod: p, reason: t('common.expiryShort', { days }, activeLocale) });
       } else if (isLowStock(p)) {
-        alertItems.push({ prod: p, reason: `Stock bas (${p.stock}/${p.threshold ?? 10})` });
+        alertItems.push({
+          prod: p,
+          reason: t('shell.notifLowStockReason', {
+            stock: p.stock ?? 0,
+            threshold: p.threshold ?? 10,
+          }, activeLocale),
+        });
       }
     }
 
@@ -423,7 +472,11 @@ export async function initAppShell(options = {}) {
 
     const notifPill = doc.getElementById('notifCountPill');
     if (notifPill) {
-      notifPill.textContent = `${alertCount} alerte${alertCount > 1 ? 's' : ''}`;
+      notifPill.textContent = alertCount === 0
+        ? t('shell.notifCountZero', undefined, activeLocale)
+        : alertCount === 1
+          ? t('shell.notifCount', { count: 1 }, activeLocale)
+          : t('shell.notifCountPlural', { count: alertCount }, activeLocale);
     }
 
     const notifListEl = doc.getElementById('notifPopoverList');
@@ -433,12 +486,30 @@ export async function initAppShell(options = {}) {
             <div class="popover-item">
               <strong>${escapeHtml(a.prod.name)}</strong>
               <div style="color: var(--color-brique); font-weight: 600; margin-top: 2px;">
-                ${escapeHtml(a.reason)} · ${Number(a.prod.stock ?? 0)} restants
+                ${escapeHtml(t('shell.notifRemaining', { reason: a.reason, stock: Number(a.prod.stock ?? 0) }, activeLocale))}
               </div>
             </div>
           `).join('')
-        : '<div class="popover-item">Aucune alerte DLUO ou rupture aujourd\'hui.</div>';
+        : `<div class="popover-item" data-i18n="shell.notifEmpty">${escapeHtml(t('shell.notifEmpty', undefined, activeLocale))}</div>`;
     }
+  }
+
+  function syncLogoutButtonText(locale) {
+    const logoutBtn = doc.getElementById('logoutBtn');
+    if (logoutBtn) {
+      logoutBtn.textContent = locale === 'en' ? 'Log out' : 'Déconnexion';
+    }
+  }
+
+  function syncShellLocale(locale) {
+    const activeLocale = locale || getLocale(storage);
+    if (doc.documentElement) {
+      doc.documentElement.lang = activeLocale;
+    }
+    doc.title = t('shell.pageTitle', undefined, activeLocale);
+    applyTranslations(doc, activeLocale);
+    syncLogoutButtonText(activeLocale);
+    renderShellChrome(activeLocale);
   }
 
   async function loadAllData() {
@@ -471,10 +542,25 @@ export async function initAppShell(options = {}) {
   }
 
   async function refreshData() {
-    await loadAllData();
-    views.dashboard?.refresh?.();
-    views.sales?.refresh?.();
-    views.sos?.refresh?.();
+    if (refreshInFlight) {
+      return refreshInFlight;
+    }
+    refreshInFlight = (async () => {
+      await loadAllData();
+      await Promise.all([
+        Promise.resolve(views.dashboard?.refresh?.()),
+        Promise.resolve(views.products?.refresh?.()),
+        Promise.resolve(views.sales?.refresh?.()),
+        Promise.resolve(views.sos?.refresh?.()),
+        Promise.resolve(views.settings?.refresh?.()),
+      ]);
+    })();
+
+    try {
+      await refreshInFlight;
+    } finally {
+      refreshInFlight = null;
+    }
   }
 
   await loadAllData();
@@ -549,16 +635,25 @@ export async function initAppShell(options = {}) {
   const dashEl = doc.getElementById('view-dashboard');
   const prodEl = doc.getElementById('view-products');
   const salesEl = doc.getElementById('view-sales');
-  const sosEl = doc.getElementById('view-sos');
+  const sosContainer = doc.getElementById('view-sos');
+  let sosEl = doc.getElementById('view-social');
+  if (!sosEl && sosContainer) {
+    sosEl = doc.createElement('div');
+    sosEl.id = 'view-social';
+    sosContainer.appendChild(sosEl);
+  }
   const chatEl = doc.getElementById('view-chat');
   const settingsEl = doc.getElementById('view-settings');
 
   if (dashEl) views.dashboard = mountDashboardView(dashEl, ctx);
   if (prodEl) views.products = mountCatalogView(prodEl, ctx);
   if (salesEl) views.sales = mountSalesView(salesEl, ctx);
-  if (sosEl) views.sos = mountSocialView(sosEl, ctx);
+  if (sosEl || sosContainer) views.sos = mountSocialView(sosEl || sosContainer, ctx);
   if (chatEl) views.chat = mountCopilotView(chatEl, ctx);
   if (settingsEl) views.settings = mountSettingsView(settingsEl, ctx);
+
+  // Sync shell chrome and document metadata to initial persisted locale
+  syncShellLocale(getLocale(storage));
 
   // Wire sidebar navigation
   doc.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
@@ -573,6 +668,30 @@ export async function initAppShell(options = {}) {
       const target = btn.getAttribute('data-jump-view');
       if (target) switchView(target);
     });
+  });
+
+  // Wire logout button inside account popover
+  doc.getElementById('logoutBtn')?.addEventListener('click', () => {
+    try {
+      storage?.setItem?.(LOGGED_OUT_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    closeAllPopovers();
+    urlNavigate('/index.html');
+  });
+
+  // Wire topbar FR/EN language switch buttons
+  doc.querySelectorAll('.app-topbar .lang-switch-btn[data-lang], header .lang-switch-btn[data-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextLang = btn.getAttribute('data-lang')?.toLowerCase() === 'en' ? 'en' : 'fr';
+      setLocale(nextLang, { storage, document: doc });
+    });
+  });
+
+  // Subscribe to locale changes (both from topbar and programmatic setLocale / settingsView)
+  const unsubscribeLocale = onLocaleChange((nextLocale) => {
+    syncShellLocale(nextLocale);
   });
 
   // Wire shell theme toggle buttons (Clair / Sombre)
@@ -614,11 +733,12 @@ export async function initAppShell(options = {}) {
     });
   }
 
-  doc.addEventListener('click', (event) => {
+  const onDocumentClick = (event) => {
     if (!event.target?.closest?.('.topbar-right')) {
       closeAllPopovers();
     }
-  });
+  };
+  doc.addEventListener('click', onDocumentClick);
 
   // Wire topbar global search -> forward to catalog search input
   const globalSearchInput = doc.getElementById('globalSearchInput');
@@ -654,6 +774,14 @@ export async function initAppShell(options = {}) {
     switchView,
     refreshData,
     views,
+    destroy() {
+      clearTimeout(toastTimer);
+      unsubscribeLocale();
+      doc.removeEventListener('click', onDocumentClick);
+      for (const view of Object.values(views)) {
+        view?.destroy?.();
+      }
+    },
   };
 }
 

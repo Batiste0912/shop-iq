@@ -2,18 +2,31 @@
  * ShopIQ Dashboard View Controller
  * Connects #view-dashboard to POST /api/copilot/generate (Brief Matinal IA, 4 KPIs,
  * 10h-20h hourly forecast curve, SOS preview) and GET /api/products (Santé du stock max 5,
- * Priorités du jour), while keeping the Semaine chart mode as a mockup.
+ * Priorités du jour), while keeping the Semaine/Weekly chart mode as a mockup.
  */
 
-const WEEKLY_MOCKUP = [
-  { label: 'Lun', projected_revenue: 820, baseline: 790, note: 'Reprise semaine', is_peak: false },
-  { label: 'Mar', projected_revenue: 1480, baseline: 1120, note: 'Match Celtics + froid', is_peak: true },
-  { label: 'Mer', projected_revenue: 940, baseline: 880, note: 'Milieu de semaine', is_peak: false },
-  { label: 'Jeu', projected_revenue: 1090, baseline: 960, note: 'Soirée étudiante', is_peak: false },
-  { label: 'Ven', projected_revenue: 1360, baseline: 1240, note: 'Avant week-end', is_peak: false },
-  { label: 'Sam', projected_revenue: 1620, baseline: 1490, note: 'Marché plein', is_peak: false },
-  { label: 'Dim', projected_revenue: 1210, baseline: 1150, note: 'Promenade matin', is_peak: false },
-];
+import { applyTranslations, getLocale, onLocaleChange, t } from '../i18n.js';
+
+const WEEKLY_MOCKUP_BY_LOCALE = {
+  fr: [
+    { label: 'Lun', projected_revenue: 820, baseline: 790, note: 'Reprise semaine', is_peak: false },
+    { label: 'Mar', projected_revenue: 1480, baseline: 1120, note: 'Match Celtics + froid', is_peak: true },
+    { label: 'Mer', projected_revenue: 940, baseline: 880, note: 'Milieu de semaine', is_peak: false },
+    { label: 'Jeu', projected_revenue: 1090, baseline: 960, note: 'Soirée étudiante', is_peak: false },
+    { label: 'Ven', projected_revenue: 1360, baseline: 1240, note: 'Avant week-end', is_peak: false },
+    { label: 'Sam', projected_revenue: 1620, baseline: 1490, note: 'Marché plein', is_peak: false },
+    { label: 'Dim', projected_revenue: 1210, baseline: 1150, note: 'Promenade matin', is_peak: false },
+  ],
+  en: [
+    { label: 'Mon', projected_revenue: 820, baseline: 790, note: 'Week start', is_peak: false },
+    { label: 'Tue', projected_revenue: 1480, baseline: 1120, note: 'Celtics game + cold', is_peak: true },
+    { label: 'Wed', projected_revenue: 940, baseline: 880, note: 'Midweek', is_peak: false },
+    { label: 'Thu', projected_revenue: 1090, baseline: 960, note: 'Student night', is_peak: false },
+    { label: 'Fri', projected_revenue: 1360, baseline: 1240, note: 'Pre-weekend', is_peak: false },
+    { label: 'Sat', projected_revenue: 1620, baseline: 1490, note: 'Full market', is_peak: false },
+    { label: 'Sun', projected_revenue: 1210, baseline: 1150, note: 'Morning stroll', is_peak: false },
+  ],
+};
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -78,16 +91,32 @@ function sortProductsByUrgency(products) {
   });
 }
 
+function extractCurrentWeather(context) {
+  const raw = context?.weather;
+  if (Array.isArray(raw)) {
+    return raw[0] || {};
+  }
+  if (raw && typeof raw === 'object') {
+    return raw;
+  }
+  return {};
+}
+
 /**
  * Mount the ShopIQ Dashboard view into `container`.
  *
  * @param {HTMLElement} container
  * @param {Record<string, any>} [ctx]
- * @returns {{ refresh: () => void }}
+ * @returns {{ refresh: () => void, destroy: () => void }}
  */
 export function mountDashboardView(container, ctx = {}) {
+  if (typeof container.__shopiqDashboardCleanup === 'function') {
+    container.__shopiqDashboardCleanup();
+  }
+
   let chartMode = 'hourly';
   let localCopilotOverride = null;
+  let copyResetTimer = null;
 
   function resolveSnapshot() {
     const rawState = typeof ctx?.getState === 'function' ? ctx.getState() || {} : {};
@@ -99,50 +128,74 @@ export function mountDashboardView(container, ctx = {}) {
         ? ctx.products
         : [];
     const copilot = localCopilotOverride || rawState.copilot || ctx?.copilot || null;
-    const date = rawState.date || ctx?.date || copilot?.forecast?.date || '2026-11-17';
+    const sosFallback = rawState.sos || ctx?.sos || null;
+    const date = rawState.date || ctx?.date || copilot?.forecast?.date || context?.date || '2026-11-17';
     const prefs = typeof ctx?.getPrefs === 'function' ? ctx.getPrefs() || {} : {};
 
-    return { merchant, context, products, copilot, date, prefs };
+    return { merchant, context, products, copilot, sosFallback, date, prefs };
   }
 
-  function renderChartSvg(snapshot) {
+  function renderChartSvg(snapshot, locale = getLocale()) {
     const svg = container.querySelector('#demandBarSvg');
     const titleEl = container.querySelector('#tooltipTitle');
     const metaEl = container.querySelector('#tooltipMeta');
     if (!svg) return;
 
+    const hasProducts = snapshot.products.length > 0;
+    const forecast = hasProducts ? (snapshot.copilot?.forecast || snapshot.context?.forecast || null) : null;
+
     let series = [];
     if (chartMode === 'weekly') {
-      series = WEEKLY_MOCKUP.map((d) => ({
-        label: d.label,
-        value: d.projected_revenue,
-        baseline: d.baseline,
-        note: d.note,
-        isPeak: d.is_peak,
-        meta: `$${formatInt(d.projected_revenue)} prévus (${Math.round(((d.projected_revenue - d.baseline) / d.baseline) * 100) >= 0 ? '+' : ''}${Math.round(((d.projected_revenue - d.baseline) / d.baseline) * 100)}% vs standard)`,
-      }));
-    } else {
-      const hourly = Array.isArray(snapshot.copilot?.forecast?.hourly_curve)
-        ? snapshot.copilot.forecast.hourly_curve
-        : [];
-      series = hourly.map((item) => {
-        const rev = Number(item.projected_revenue ?? 0);
+      const weeklyData = WEEKLY_MOCKUP_BY_LOCALE[locale === 'en' ? 'en' : 'fr'];
+      series = weeklyData.map((d) => {
+        const deltaPct = Math.round(((d.projected_revenue - d.baseline) / d.baseline) * 100);
+        const signedDelta = `${deltaPct >= 0 ? '+' : ''}${deltaPct}`;
+        return {
+          label: d.label,
+          value: d.projected_revenue,
+          baseline: d.baseline,
+          note: d.note,
+          isPeak: d.is_peak,
+          meta: t('dashboard.chartWeekMeta', {
+            revenue: formatInt(d.projected_revenue),
+            delta: signedDelta,
+          }, locale),
+        };
+      });
+    } else if (hasProducts) {
+      const hourlyRaw = Array.isArray(forecast?.hourly_curve)
+        ? forecast.hourly_curve
+        : Array.isArray(forecast?.hourly)
+          ? forecast.hourly
+          : [];
+      series = hourlyRaw.map((item) => {
+        const rev = Number(item.projected_revenue ?? item.revenue ?? 0);
+        const traffic = Number(item.pedestrian_traffic ?? item.traffic ?? 0);
+        const isPeak = Boolean(item.is_peak ?? item.isPeak);
+        const label = item.label || (typeof item.hour === 'number' ? `${item.hour}h` : String(item.hour || ''));
         const baseline = Math.round(rev * 0.78);
         return {
-          label: item.label || `${item.hour}h`,
+          label,
           value: rev,
           baseline,
-          note: item.weather_condition || (item.is_peak ? 'Pic de demande' : 'Prévision horaire'),
-          isPeak: Boolean(item.is_peak),
-          meta: `$${formatInt(rev)} prévus · ${formatInt(item.pedestrian_traffic ?? 0)} piétons`,
+          note: item.weather_condition || (
+            isPeak
+              ? t('dashboard.chartHourNotePeak', undefined, locale)
+              : t('dashboard.chartHourNoteNormal', undefined, locale)
+          ),
+          isPeak,
+          meta: t('dashboard.chartHourMeta', {
+            revenue: formatInt(rev),
+            traffic: formatInt(traffic),
+          }, locale),
         };
       });
     }
 
     if (series.length === 0) {
-      svg.innerHTML = `<text x="320" y="110" text-anchor="middle" fill="var(--text-muted)" font-size="13">Ajoutez un produit pour générer la courbe horaire 10h–20h</text>`;
-      if (titleEl) titleEl.textContent = 'En attente de données';
-      if (metaEl) metaEl.textContent = 'Catalogue vide';
+      svg.innerHTML = `<text x="320" y="110" text-anchor="middle" fill="var(--text-muted)" font-size="13">${escapeHtml(t('dashboard.chartEmptyText', undefined, locale))}</text>`;
+      if (titleEl) titleEl.textContent = t('dashboard.chartWaitingTitle', undefined, locale);
+      if (metaEl) metaEl.textContent = t('dashboard.chartWaitingMeta', undefined, locale);
       return;
     }
 
@@ -198,31 +251,40 @@ export function mountDashboardView(container, ctx = {}) {
     });
   }
 
-  function render() {
+  function render(localeOverride) {
+    const locale = localeOverride || getLocale();
     const snapshot = resolveSnapshot();
-    const { merchant, context, products, copilot, date, prefs } = snapshot;
+    const { merchant, context, products, copilot, sosFallback, date, prefs } = snapshot;
 
-    const shopName = merchant?.name || 'Mon Commerce';
-    const firstName = prefs?.firstName?.trim() || '';
-    const greeting = firstName ? `Bonjour ${firstName},` : `Bonjour ${shopName},`;
+    const shopName = merchant?.name || t('shell.defaultShop', undefined, locale);
+    const firstName = (typeof merchant?.owner_name === 'string' && merchant.owner_name.trim())
+      ? merchant.owner_name.trim()
+      : (prefs?.firstName?.trim() || '');
+    const greeting = t('dashboard.greeting', { name: firstName || shopName }, locale);
 
-    const weatherArr = Array.isArray(context?.weather) ? context.weather : [];
-    const currentWeather = weatherArr[0] || {};
+    const currentWeather = extractCurrentWeather(context);
     const tempVal = currentWeather.temp_c ?? currentWeather.temperature_c;
     const tempLabel = tempVal !== undefined && tempVal !== null
       ? `${Number(tempVal) > 0 ? `+${tempVal}` : tempVal}°C`
       : (copilot?.forecast?.dominant_weather?.split(' ')[0] || '-2°C');
-    const weatherCondition = currentWeather.condition || currentWeather.description || copilot?.forecast?.dominant_weather || 'Météo Boston';
+    const weatherCondition = currentWeather.condition
+      || currentWeather.description
+      || currentWeather.summary
+      || copilot?.forecast?.dominant_weather
+      || (locale === 'en' ? 'Boston Weather' : 'Météo Boston');
 
     const eventsArr = Array.isArray(context?.events) ? context.events : [];
     const primaryEvent = eventsArr[0];
     const eventDelta = primaryEvent
-      ? `${primaryEvent.title || primaryEvent.name || 'Événement'} (${primaryEvent.time || ''})`.trim()
-      : 'Flux piéton estimé';
+      ? `${primaryEvent.title || primaryEvent.name || ''}${primaryEvent.time ? ` (${primaryEvent.time})` : ''}`.trim()
+      : (context?.traffic?.note || t('dashboard.kpiFootfallFallback', undefined, locale));
 
-    const forecast = copilot?.forecast || null;
-    const brief = copilot?.brief || null;
-    const sos = copilot?.sos || null;
+    const hasProducts = products.length > 0;
+    const forecast = hasProducts ? (copilot?.forecast || context?.forecast || null) : null;
+    const brief = hasProducts
+      ? (copilot?.brief || (copilot && (copilot.headline || copilot.summary || copilot.actions) ? copilot : null))
+      : null;
+    const sos = copilot?.sos || sosFallback || null;
 
     const alertProducts = products.filter((p) => isExpiringSoon(p) || isLowStock(p));
     const sortedStock = sortProductsByUrgency(products);
@@ -230,27 +292,32 @@ export function mountDashboardView(container, ctx = {}) {
     const topPriorities = sortedStock.slice(0, 3);
     const totalUnits = products.reduce((sum, p) => sum + Number(p?.stock ?? 0), 0);
 
-    const hasProducts = products.length > 0;
     const revDisplay = forecast ? `$${formatInt(forecast.projected_revenue)}` : '$0';
+    const boostPct = Number(forecast?.boost_percentage ?? forecast?.baseline_delta_pct ?? 0);
     const revDelta = forecast
-      ? `+${Number(forecast.boost_percentage ?? 0)}% vs standard`
-      : 'En attente de produits';
-    const footfallDisplay = forecast ? formatInt(forecast.pedestrian_footfall) : '—';
+      ? t('dashboard.kpiRevenueDelta', { pct: boostPct }, locale)
+      : t('dashboard.kpiRevenueWaiting', undefined, locale);
+    const footfallVal = forecast ? (forecast.pedestrian_footfall ?? context?.traffic?.estimated_visitors) : null;
+    const footfallDisplay = footfallVal !== null && footfallVal !== undefined ? formatInt(footfallVal) : '—';
 
     const briefHeadline = brief?.headline
       || (hasProducts
-        ? `Synthèse prête pour ${shopName} — actualisez pour recalculer les prévisions du jour.`
-        : 'Votre catalogue est encore vide.');
+        ? t('dashboard.briefReadyHeadline', { shop: shopName }, locale)
+        : t('dashboard.briefEmptyHeadline', undefined, locale));
     const briefText = brief?.text
+      || brief?.summary
       || (hasProducts
-        ? 'Consultez vos priorités DLUO et votre courbe horaire ci-dessous.'
-        : 'Ajoutez au moins un produit dans Catalogue & Stocks pour activer le Brief Matinal IA et la prévision de demande.');
+        ? t('dashboard.briefReadyText', undefined, locale)
+        : t('dashboard.briefEmptyText', undefined, locale));
     const briefStockNote = brief?.actions?.stock
-      || (topFiveStock[0] ? `Surveiller ${topFiveStock[0].name} (${topFiveStock[0].stock} u.).` : 'Ajoutez un produit pour suivre vos stocks.');
+      || (topFiveStock[0]
+        ? t('dashboard.briefFallbackStock', { name: topFiveStock[0].name, stock: topFiveStock[0].stock ?? 0 }, locale)
+        : t('dashboard.briefEmptyStock', undefined, locale));
     const briefHoursNote = brief?.actions?.hours
-      || 'Maintenir une présence continue aux heures de pointe.';
+      || t('dashboard.briefFallbackHours', undefined, locale);
     const briefPromoNote = brief?.actions?.promotion
-      || 'Mettre en avant votre spécialité chaude du jour.';
+      || brief?.actions?.promo
+      || t('dashboard.briefFallbackPromo', undefined, locale);
 
     const stockBarsHtml = topFiveStock.length > 0
       ? topFiveStock.map((p) => {
@@ -260,11 +327,12 @@ export function mountDashboardView(container, ctx = {}) {
           const threshold = Number(p?.threshold ?? 10);
           const barColor = exp ? 'var(--color-brique)' : low ? 'var(--color-ocre)' : 'var(--color-patine-deep)';
           const fillPct = Math.min(100, Math.max(8, Math.round((stock / Math.max(1, threshold * 3)) * 100)));
+          const days = Math.max(0, daysUntil(getExpiryDate(p)) ?? 0);
           const badge = exp
-            ? `<span class="pill-badge pill-brique">DLUO J-${Math.max(0, daysUntil(getExpiryDate(p)) ?? 0)}</span>`
+            ? `<span class="pill-badge pill-brique">${escapeHtml(t('common.expiryShort', { days }, locale))}</span>`
             : low
-              ? '<span class="pill-badge pill-ocre">Stock bas</span>'
-              : '';
+              ? `<span class="pill-badge pill-ocre">${escapeHtml(t('common.lowStock', undefined, locale))}</span>`
+              : `<span class="pill-badge pill-patine">${escapeHtml(t('common.healthy', undefined, locale))}</span>`;
           return `
             <div class="stock-prod-row">
               <div class="stock-prod-head">
@@ -274,7 +342,7 @@ export function mountDashboardView(container, ctx = {}) {
                   </button>
                   ${badge}
                 </div>
-                <span class="stock-prod-qty tabular"><strong>${stock} u.</strong> / seuil ${threshold}</span>
+                <span class="stock-prod-qty tabular"><strong>${escapeHtml(t('common.unitsShort', { count: stock }, locale))}</strong> / ${escapeHtml(t('common.thresholdPrefix', { threshold }, locale))}</span>
               </div>
               <div class="donut-bar-track">
                 <div class="donut-bar-fill" style="width: ${fillPct}%; background-color: ${barColor};"></div>
@@ -284,8 +352,8 @@ export function mountDashboardView(container, ctx = {}) {
         }).join('')
       : `
         <div class="popover-item" style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
-          <span style="color: var(--text-muted);">Aucun produit configuré dans votre catalogue.</span>
-          <button type="button" class="mini-action-btn" data-view="products" data-jump-view="products">Ajouter</button>
+          <span style="color: var(--text-muted);" data-i18n="dashboard.stockHealthEmpty">${escapeHtml(t('dashboard.stockHealthEmpty', undefined, locale))}</span>
+          <button type="button" class="mini-action-btn" data-view="products" data-jump-view="products" data-i18n="common.add">${escapeHtml(t('common.add', undefined, locale))}</button>
         </div>
       `;
 
@@ -295,13 +363,16 @@ export function mountDashboardView(container, ctx = {}) {
           const low = isLowStock(p);
           const stock = Number(p?.stock ?? 0);
           const threshold = Number(p?.threshold ?? 10);
+          const days = Math.max(0, daysUntil(getExpiryDate(p)) ?? 0);
           const statusText = exp
-            ? `Expire J-${Math.max(0, daysUntil(getExpiryDate(p)) ?? 0)} · ${stock} u.`
+            ? t('dashboard.priorityExpire', { days, stock }, locale)
             : low
-              ? `Sous seuil (${stock}/${threshold})`
-              : `${stock} unités · Sain`;
+              ? t('dashboard.priorityUnderThreshold', { stock, threshold }, locale)
+              : t('dashboard.priorityHealthy', { stock }, locale);
           const targetView = exp ? 'sos' : 'products';
-          const actionLabel = exp ? 'Promouvoir' : 'Voir stock';
+          const actionLabel = exp
+            ? t('dashboard.priorityPromote', undefined, locale)
+            : t('dashboard.prioritySeeStock', undefined, locale);
           return `
             <div class="priority-row">
               <div class="priority-left">
@@ -311,28 +382,33 @@ export function mountDashboardView(container, ctx = {}) {
                   <span style="${exp ? 'color: var(--color-brique); font-weight: 600;' : ''}">${escapeHtml(statusText)}</span>
                 </div>
               </div>
-              <button type="button" class="mini-action-btn" data-jump-view="${targetView}">${actionLabel}</button>
+              <button type="button" class="mini-action-btn" data-jump-view="${targetView}">${escapeHtml(actionLabel)}</button>
             </div>
           `;
         }).join('')
-      : '<p class="panel-sub" style="margin: 0;">Aucune priorité urgente tant que le catalogue est vide.</p>';
+      : `<p class="panel-sub" style="margin: 0;" data-i18n="dashboard.prioritiesEmpty">${escapeHtml(t('dashboard.prioritiesEmpty', undefined, locale))}</p>`;
 
     const sosCaption = sos?.caption
       || (hasProducts
-        ? `Passez chez ${shopName} (${merchant?.location || 'Boston'}) découvrir ${topFiveStock[0]?.name || 'nos spécialités du jour'} !`
-        : 'Ajoutez vos premiers produits pour générer automatiquement vos publications Instagram.');
+        ? t('dashboard.socialFallbackWithProducts', {
+            shop: shopName,
+            location: merchant?.location || 'Boston',
+            product: topFiveStock[0]?.name || (locale === 'en' ? 'today’s specials' : 'nos spécialités du jour'),
+          }, locale)
+        : t('dashboard.socialFallbackEmpty', undefined, locale));
     const sosOptimalTime = sos?.optimal_time || '16:15';
+    const briefTime = brief?.generated_at || (locale === 'en' ? '8:15 AM' : '08h15');
 
     container.innerHTML = `
       <div class="view-header">
         <div>
           <p class="view-kicker" id="dashGreeting">${escapeHtml(greeting)}</p>
-          <h1 class="view-title" id="dashShopHeading">Votre journée · ${escapeHtml(shopName)}</h1>
+          <h1 class="view-title" id="dashShopHeading">${escapeHtml(t('dashboard.heading', { shop: shopName }, locale))}</h1>
         </div>
 
         <div class="view-actions">
-          <span class="btn btn-secondary btn-sm" style="cursor: default;">Date · ${escapeHtml(date)}</span>
-          <button type="button" class="btn btn-primary btn-sm" id="refreshBriefBtn">Actualiser le brief IA</button>
+          <span class="btn btn-secondary btn-sm" style="cursor: default;">${escapeHtml(t('dashboard.dateBadge', { date }, locale))}</span>
+          <button type="button" class="btn btn-primary btn-sm" id="refreshBriefBtn" data-i18n="dashboard.refreshBriefBtn">${escapeHtml(t('dashboard.refreshBriefBtn', undefined, locale))}</button>
         </div>
       </div>
 
@@ -342,25 +418,25 @@ export function mountDashboardView(container, ctx = {}) {
         <div class="brief-hero-body">
           <div class="panel-head" style="margin-bottom: 10px;">
             <div>
-              <h2>Brief Matinal IA</h2>
-              <p class="panel-sub" id="briefTimestamp">Synthèse du jour · Mise à jour à ${escapeHtml(brief?.generated_at || '08h15')}</p>
+              <h2 data-i18n="dashboard.briefTitle">${escapeHtml(t('dashboard.briefTitle', undefined, locale))}</h2>
+              <p class="panel-sub" id="briefTimestamp">${escapeHtml(t('dashboard.briefTimestamp', { time: briefTime }, locale))}</p>
             </div>
-            <button type="button" class="link-inline" data-jump-view="chat">Ouvrir le Copilote IA</button>
+            <button type="button" class="link-inline" data-jump-view="chat" data-i18n="dashboard.openCopilotLink">${escapeHtml(t('dashboard.openCopilotLink', undefined, locale))}</button>
           </div>
           <p class="brief-headline" id="dashBriefHeadline">${escapeHtml(briefHeadline)}</p>
           <p class="brief-summary-text" id="dashBriefSummary">${escapeHtml(briefText)}</p>
           <div class="brief-action-grid">
             <div class="brief-action-row">
               <span class="brief-dot" style="background: var(--color-brique);"></span>
-              <div><strong>Stock :</strong> <span id="briefStockNote">${escapeHtml(briefStockNote)}</span></div>
+              <div><strong data-i18n="dashboard.briefActionStockLabel">${escapeHtml(t('dashboard.briefActionStockLabel', undefined, locale))}</strong> <span id="briefStockNote">${escapeHtml(briefStockNote)}</span></div>
             </div>
             <div class="brief-action-row">
               <span class="brief-dot" style="background: var(--color-patine-deep);"></span>
-              <div><strong>Horaires :</strong> <span>${escapeHtml(briefHoursNote)}</span></div>
+              <div><strong data-i18n="dashboard.briefActionHoursLabel">${escapeHtml(t('dashboard.briefActionHoursLabel', undefined, locale))}</strong> <span>${escapeHtml(briefHoursNote)}</span></div>
             </div>
             <div class="brief-action-row">
               <span class="brief-dot" style="background: var(--color-marine);"></span>
-              <div><strong>Offre :</strong> <span>${escapeHtml(briefPromoNote)}</span></div>
+              <div><strong data-i18n="dashboard.briefActionPromoLabel">${escapeHtml(t('dashboard.briefActionPromoLabel', undefined, locale))}</strong> <span>${escapeHtml(briefPromoNote)}</span></div>
             </div>
           </div>
         </div>
@@ -370,7 +446,7 @@ export function mountDashboardView(container, ctx = {}) {
       <div class="kpi-grid">
         <article class="card kpi-card" data-kpi="revenue">
           <div class="kpi-card-top">
-            <span class="kpi-label">CA prévisionnel</span>
+            <span class="kpi-label" data-i18n="dashboard.kpiRevenueLabel">${escapeHtml(t('dashboard.kpiRevenueLabel', undefined, locale))}</span>
             <div class="kpi-icon" style="background: var(--color-patine-tint); color: var(--color-patine-deep);">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
             </div>
@@ -383,7 +459,7 @@ export function mountDashboardView(container, ctx = {}) {
 
         <article class="card kpi-card" data-kpi="footfall">
           <div class="kpi-card-top">
-            <span class="kpi-label">Affluence estimée</span>
+            <span class="kpi-label" data-i18n="dashboard.kpiFootfallLabel">${escapeHtml(t('dashboard.kpiFootfallLabel', undefined, locale))}</span>
             <div class="kpi-icon" style="background: var(--color-marine-tint); color: var(--color-marine);">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/><path d="M16 3.13a4 4 0 010 7.75"/><path d="M21 21v-2a4 4 0 00-3-3.85"/></svg>
             </div>
@@ -396,7 +472,7 @@ export function mountDashboardView(container, ctx = {}) {
 
         <article class="card kpi-card" id="kpiAlertCard" data-kpi="alerts" style="cursor: pointer;">
           <div class="kpi-card-top">
-            <span class="kpi-label">Alertes DLUO &amp; Stock</span>
+            <span class="kpi-label" data-i18n="dashboard.kpiAlertsLabel">${escapeHtml(t('dashboard.kpiAlertsLabel', undefined, locale))}</span>
             <div class="kpi-icon" style="background: var(--color-brique-tint); color: var(--color-brique);">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.5" r="0.6" fill="currentColor"/></svg>
             </div>
@@ -404,14 +480,14 @@ export function mountDashboardView(container, ctx = {}) {
           <div class="kpi-card-bottom">
             <strong class="kpi-value tabular" id="kpiAlertCount">${alertProducts.length}</strong>
             <span class="kpi-delta" style="color: ${alertProducts.length > 0 ? 'var(--color-brique)' : 'var(--color-patine-deep)'};">
-              ${alertProducts.length > 0 ? 'À traiter' : 'Tout est sain'}
+              ${escapeHtml(alertProducts.length > 0 ? t('dashboard.kpiAlertsAction', undefined, locale) : t('dashboard.kpiAlertsOk', undefined, locale))}
             </span>
           </div>
         </article>
 
         <article class="card kpi-card" data-kpi="weather">
           <div class="kpi-card-top">
-            <span class="kpi-label">Indice météo</span>
+            <span class="kpi-label" data-i18n="dashboard.kpiWeatherLabel">${escapeHtml(t('dashboard.kpiWeatherLabel', undefined, locale))}</span>
             <div class="kpi-icon" style="background: var(--color-ocre-tint); color: var(--color-ocre);">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M14 14.76V3.5a2.5 2.5 0 00-5 0v11.26a4.5 4.5 0 105 0z"/></svg>
             </div>
@@ -428,25 +504,25 @@ export function mountDashboardView(container, ctx = {}) {
         <article class="card panel-card">
           <div class="panel-head">
             <div>
-              <h2>Prévision de demande</h2>
-              <p class="panel-sub">Croisement ventes historiques, météo horaire et événements</p>
+              <h2 data-i18n="dashboard.forecastTitle">${escapeHtml(t('dashboard.forecastTitle', undefined, locale))}</h2>
+              <p class="panel-sub" data-i18n="dashboard.forecastSubtitle">${escapeHtml(t('dashboard.forecastSubtitle', undefined, locale))}</p>
             </div>
-            <div class="segmented" role="group" aria-label="Période du graphique">
-              <button type="button" class="segmented-btn ${chartMode === 'hourly' ? 'is-active' : ''}" data-chart-mode="hourly" aria-pressed="${chartMode === 'hourly'}">Heure par heure</button>
-              <button type="button" class="segmented-btn ${chartMode === 'weekly' ? 'is-active' : ''}" data-chart-mode="weekly" aria-pressed="${chartMode === 'weekly'}">Semaine</button>
+            <div class="segmented" role="group" data-i18n-aria="dashboard.chartPeriodAria" aria-label="${escapeHtml(t('dashboard.chartPeriodAria', undefined, locale))}">
+              <button type="button" class="segmented-btn ${chartMode === 'hourly' ? 'is-active' : ''}" data-chart-mode="hourly" aria-pressed="${chartMode === 'hourly'}" data-i18n="dashboard.chartModeHourly">${escapeHtml(t('dashboard.chartModeHourly', undefined, locale))}</button>
+              <button type="button" class="segmented-btn ${chartMode === 'weekly' ? 'is-active' : ''}" data-chart-mode="weekly" aria-pressed="${chartMode === 'weekly'}" data-i18n="dashboard.chartModeWeekly">${escapeHtml(t('dashboard.chartModeWeekly', undefined, locale))}</button>
             </div>
           </div>
 
           <div class="chart-wrap">
             <div class="chart-tooltip tabular" id="chartTooltip">
-              <strong id="tooltipTitle">Prévision</strong>
+              <strong id="tooltipTitle">${escapeHtml(t('dashboard.chartTooltipDefault', undefined, locale))}</strong>
               <div id="tooltipMeta" style="color: var(--text-muted);">—</div>
             </div>
-            <svg id="demandBarSvg" viewBox="0 0 640 220" width="100%" height="220" aria-label="Graphique de prévision"></svg>
+            <svg id="demandBarSvg" viewBox="0 0 640 220" width="100%" height="220" data-i18n-aria="dashboard.chartAria" aria-label="${escapeHtml(t('dashboard.chartAria', undefined, locale))}"></svg>
             <div class="chart-legend">
-              <span><i class="legend-dot" style="background: var(--color-patine-deep);"></i>Prévision ShopIQ</span>
-              <span><i class="legend-dot" style="background: var(--color-brique);"></i>Pic de demande</span>
-              <span><i class="legend-dot" style="background: var(--border-strong);"></i>Référence standard</span>
+              <span><i class="legend-dot" style="background: var(--color-patine-deep);"></i><span data-i18n="dashboard.chartLegendForecast">${escapeHtml(t('dashboard.chartLegendForecast', undefined, locale))}</span></span>
+              <span><i class="legend-dot" style="background: var(--color-brique);"></i><span data-i18n="dashboard.chartLegendPeak">${escapeHtml(t('dashboard.chartLegendPeak', undefined, locale))}</span></span>
+              <span><i class="legend-dot" style="background: var(--border-strong);"></i><span data-i18n="dashboard.chartLegendBaseline">${escapeHtml(t('dashboard.chartLegendBaseline', undefined, locale))}</span></span>
             </div>
           </div>
         </article>
@@ -454,18 +530,22 @@ export function mountDashboardView(container, ctx = {}) {
         <article class="card panel-card stock-health-card">
           <div class="panel-head">
             <div>
-              <h2>Santé du stock</h2>
+              <h2 data-i18n="dashboard.stockHealthTitle">${escapeHtml(t('dashboard.stockHealthTitle', undefined, locale))}</h2>
               <p class="panel-sub" id="stockHealthSub">
-                ${topFiveStock.length} sur ${products.length} produit${products.length > 1 ? 's' : ''} · ${totalUnits} unités en rayon
+                ${escapeHtml(t('dashboard.stockHealthSub', {
+                  shown: topFiveStock.length,
+                  total: products.length,
+                  units: totalUnits,
+                }, locale))}
               </p>
             </div>
-            <button type="button" class="link-inline" data-view="products" data-jump-view="products">Catalogue &amp; Stocks</button>
+            <button type="button" class="link-inline" data-view="products" data-jump-view="products" data-i18n="shell.navProducts">${escapeHtml(t('shell.navProducts', undefined, locale))}</button>
           </div>
 
           <div class="stock-product-bars" id="stockProductBars">${stockBarsHtml}</div>
 
           <div class="stock-health-footer">
-            <button type="button" class="link-inline" data-view="products" data-jump-view="products">Voir tout le catalogue et les stocks</button>
+            <button type="button" class="link-inline" data-view="products" data-jump-view="products" data-i18n="dashboard.stockHealthSeeAll">${escapeHtml(t('dashboard.stockHealthSeeAll', undefined, locale))}</button>
           </div>
         </article>
       </div>
@@ -475,10 +555,10 @@ export function mountDashboardView(container, ctx = {}) {
         <article class="card panel-card">
           <div class="panel-head">
             <div>
-              <h3>Priorités du jour</h3>
-              <p class="panel-sub">Articles à surveiller ou réapprovisionner</p>
+              <h3 data-i18n="dashboard.prioritiesTitle">${escapeHtml(t('dashboard.prioritiesTitle', undefined, locale))}</h3>
+              <p class="panel-sub" data-i18n="dashboard.prioritiesSub">${escapeHtml(t('dashboard.prioritiesSub', undefined, locale))}</p>
             </div>
-            <button type="button" class="link-inline" data-view="products" data-jump-view="products">Tout voir</button>
+            <button type="button" class="link-inline" data-view="products" data-jump-view="products" data-i18n="common.viewAll">${escapeHtml(t('common.viewAll', undefined, locale))}</button>
           </div>
           <div class="priority-list" id="dashPriorityList">${priorityRowsHtml}</div>
         </article>
@@ -486,18 +566,18 @@ export function mountDashboardView(container, ctx = {}) {
         <article class="card panel-card">
           <div class="panel-head">
             <div>
-              <h3>Réseaux sociaux</h3>
-              <p class="panel-sub">Publication prête · Heure optimale : ${escapeHtml(sosOptimalTime)}</p>
+              <h3 data-i18n="dashboard.socialCardTitle">${escapeHtml(t('dashboard.socialCardTitle', undefined, locale))}</h3>
+              <p class="panel-sub">${escapeHtml(t('dashboard.socialCardSub', { time: sosOptimalTime }, locale))}</p>
             </div>
-            <button type="button" class="link-inline" data-jump-view="sos">Personnaliser</button>
+            <button type="button" class="link-inline" data-jump-view="sos" data-i18n="common.customize">${escapeHtml(t('common.customize', undefined, locale))}</button>
           </div>
           <div class="sos-dash-box" id="dashSosPreview">${escapeHtml(sosCaption)}</div>
-          <button type="button" class="btn btn-primary" id="dashCopySosBtn" style="width: 100%;">Copier le post Instagram</button>
+          <button type="button" class="btn btn-primary" id="dashCopySosBtn" data-i18n="dashboard.socialCopyBtn" style="width: 100%;">${escapeHtml(t('dashboard.socialCopyBtn', undefined, locale))}</button>
         </article>
       </div>
     `;
 
-    renderChartSvg(snapshot);
+    renderChartSvg(snapshot, locale);
 
     container.querySelectorAll('[data-chart-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -507,7 +587,7 @@ export function mountDashboardView(container, ctx = {}) {
           b.classList.toggle('is-active', active);
           b.setAttribute('aria-pressed', String(active));
         });
-        renderChartSvg(resolveSnapshot());
+        renderChartSvg(resolveSnapshot(), getLocale());
       });
     });
 
@@ -523,22 +603,33 @@ export function mountDashboardView(container, ctx = {}) {
     });
 
     container.querySelector('#dashCopySosBtn')?.addEventListener('click', () => {
+      const activeLocale = getLocale();
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(sosCaption).catch(() => {});
       }
       const btn = container.querySelector('#dashCopySosBtn');
-      if (btn) btn.textContent = 'Copié dans le presse-papier';
-      ctx?.showToast?.('Post copié', 'Prêt à être collé sur Instagram.');
-      setTimeout(() => {
+      if (btn) btn.textContent = t('common.copiedToClipboard', undefined, activeLocale);
+      ctx?.showToast?.(
+        t('dashboard.toastPostCopiedTitle', undefined, activeLocale),
+        t('dashboard.toastPostCopiedDesc', undefined, activeLocale),
+      );
+      clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(() => {
         const currentBtn = container.querySelector('#dashCopySosBtn');
-        if (currentBtn) currentBtn.textContent = 'Copier le post Instagram';
+        if (currentBtn) {
+          currentBtn.textContent = t('dashboard.socialCopyBtn', undefined, getLocale());
+        }
       }, 1800);
     });
 
     container.querySelector('#refreshBriefBtn')?.addEventListener('click', async () => {
       const current = resolveSnapshot();
+      const activeLocale = getLocale();
       if (current.products.length === 0) {
-        ctx?.showToast?.('Catalogue vide', 'Ajoutez au moins un produit pour générer le brief IA.');
+        ctx?.showToast?.(
+          t('dashboard.toastEmptyCatalogTitle', undefined, activeLocale),
+          t('dashboard.toastEmptyCatalogDesc', undefined, activeLocale),
+        );
         return;
       }
       if (typeof ctx?.consumeAiQuota === 'function' && !ctx.consumeAiQuota('brief')) {
@@ -555,13 +646,18 @@ export function mountDashboardView(container, ctx = {}) {
         if (typeof ctx?.setCopilot === 'function') {
           ctx.setCopilot(nextCopilot);
         }
-        render();
+        const postLocale = getLocale();
+        render(postLocale);
         ctx?.showToast?.(
-          'Brief matinal actualisé',
-          `Synthèse recalculée sur ${current.products.length} produit${current.products.length > 1 ? 's' : ''}.`
+          t('dashboard.toastBriefUpdatedTitle', undefined, postLocale),
+          t('dashboard.toastBriefUpdatedDesc', { count: current.products.length }, postLocale),
         );
       } catch (err) {
-        ctx?.showToast?.('Erreur IA', err?.message || 'Impossible de recalculer le brief matinal.');
+        const errLocale = getLocale();
+        ctx?.showToast?.(
+          t('dashboard.toastAiErrorTitle', undefined, errLocale),
+          err?.message || t('dashboard.toastAiErrorDesc', undefined, errLocale),
+        );
       } finally {
         const currentBtn = container.querySelector('#refreshBriefBtn');
         if (currentBtn) currentBtn.disabled = false;
@@ -569,12 +665,24 @@ export function mountDashboardView(container, ctx = {}) {
     });
   }
 
-  render();
+  const unsubscribeLocale = onLocaleChange((nextLocale) => {
+    render(nextLocale);
+    applyTranslations(container, nextLocale);
+  });
+
+  const cleanup = () => {
+    clearTimeout(copyResetTimer);
+    unsubscribeLocale();
+  };
+  container.__shopiqDashboardCleanup = cleanup;
+
+  render(getLocale());
 
   return {
     refresh() {
       localCopilotOverride = null;
-      render();
+      render(getLocale());
     },
+    destroy: cleanup,
   };
 }

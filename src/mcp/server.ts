@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { getDatabase, initSchema } from '../db/connection.ts';
 import { seedDatabase } from '../db/seed.ts';
-import { getStandInventory, getCriticalPerishables } from './tools/inventoryTools.ts';
+import { getStandInventory, getCriticalPerishables, updateStandInventory } from './tools/inventoryTools.ts';
 import { getBostonWeatherTool, getBostonEventsTool } from './tools/contextTools.ts';
 import { getSalesBaselineTool } from './tools/salesTools.ts';
 import { getMerchant, getMerchantById } from '../db/repositories.ts';
@@ -100,6 +100,20 @@ export class MCPServer {
           type: 'object',
           properties: {}
         }
+      },
+      {
+        name: 'update_stand_inventory',
+        description: 'Met à jour le stock d\'un produit du stand (vente d\'unités via quantity_sold, variation relative via delta, ou stock absolu via new_stock) et persiste en base de données.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            product_name: { type: 'string', description: 'Nom du produit à mettre à jour (insensible à la casse et aux accents)' },
+            product_id: { type: 'number', description: 'Identifiant numérique du produit (optionnel si product_name est fourni)' },
+            quantity_sold: { type: 'number', description: 'Quantité vendue à déduire du stock (nombre strictement positif)' },
+            delta: { type: 'number', description: 'Ajustement relatif du stock (positif pour réapprovisionnement, négatif pour retrait)' },
+            new_stock: { type: 'number', description: 'Nouveau niveau de stock absolu (>= 0)' }
+          }
+        }
       }
     ];
   }
@@ -116,6 +130,9 @@ export class MCPServer {
 
         case 'get_stand_inventory':
           return { success: true, data: getStandInventory(this.db, this.merchantId) };
+
+        case 'update_stand_inventory':
+          return { success: true, data: updateStandInventory(this.db, args, this.merchantId) };
 
         case 'get_critical_perishables':
           return { success: true, data: getCriticalPerishables(this.db, args.threshold_days ?? 3, args.reference_date || args.date, this.merchantId) };

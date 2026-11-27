@@ -45,7 +45,7 @@ export function handleChatRoutes(
       keySource: inMemoryApiKey ? 'ui_session' : (envKey ? 'server_env' : 'none'),
       provider: inMemoryProvider,
       defaultModel: 'gemini-3-flash-preview',
-      mcpToolsCount: 6,
+      mcpToolsCount: new MCPServer(db).listTools().length,
     }));
     return true;
   }

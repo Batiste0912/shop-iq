@@ -4,7 +4,7 @@ import { seedDatabase } from '../db/seed.ts';
 import { getStandInventory, getCriticalPerishables } from './tools/inventoryTools.ts';
 import { getBostonWeatherTool, getBostonEventsTool } from './tools/contextTools.ts';
 import { getSalesBaselineTool } from './tools/salesTools.ts';
-import { getMerchant } from '../db/repositories.ts';
+import { getMerchant, getMerchantById } from '../db/repositories.ts';
 
 export interface MCPToolDefinition {
   name: string;
@@ -18,8 +18,9 @@ export interface MCPToolDefinition {
 
 export class MCPServer {
   private db: DatabaseSync;
+  private merchantId?: string;
 
-  constructor(dbOrPath?: string | DatabaseSync) {
+  constructor(dbOrPath?: string | DatabaseSync, merchantId?: string) {
     if (dbOrPath && typeof dbOrPath === 'object' && 'exec' in dbOrPath) {
       this.db = dbOrPath as DatabaseSync;
     } else {
@@ -29,10 +30,15 @@ export class MCPServer {
         seedDatabase(this.db);
       }
     }
+    this.merchantId = merchantId;
   }
 
   public getDb(): DatabaseSync {
     return this.db;
+  }
+
+  public getMerchantId(): string | undefined {
+    return this.merchantId;
   }
 
   public listTools(): MCPToolDefinition[] {
@@ -102,15 +108,17 @@ export class MCPServer {
     try {
       switch (name) {
         case 'get_merchant_profile': {
-          const merchant = getMerchant(this.db);
+          const merchant = this.merchantId !== undefined
+            ? getMerchantById(this.db, this.merchantId)
+            : getMerchant(this.db);
           return { success: true, data: merchant || { message: 'Aucun profil de stand configuré pour le moment' } };
         }
 
         case 'get_stand_inventory':
-          return { success: true, data: getStandInventory(this.db) };
+          return { success: true, data: getStandInventory(this.db, this.merchantId) };
 
         case 'get_critical_perishables':
-          return { success: true, data: getCriticalPerishables(this.db, args.threshold_days ?? 3, args.reference_date || args.date) };
+          return { success: true, data: getCriticalPerishables(this.db, args.threshold_days ?? 3, args.reference_date || args.date, this.merchantId) };
 
         case 'get_boston_weather':
           return { success: true, data: getBostonWeatherTool(this.db, args.date) };
@@ -119,7 +127,7 @@ export class MCPServer {
           return { success: true, data: getBostonEventsTool(this.db, args.date) };
 
         case 'get_sales_baseline':
-          return { success: true, data: getSalesBaselineTool(this.db, args.day_of_week ?? 6) };
+          return { success: true, data: getSalesBaselineTool(this.db, args.day_of_week ?? 6, this.merchantId) };
 
         default:
           return { success: false, error: `Outil inconnu : ${name}` };

@@ -6,6 +6,50 @@ export interface ParsedSaleRecord {
   revenue: number;
 }
 
+/**
+ * Normalizes a product name for case-insensitive, accent-insensitive,
+ * whitespace-collapsed matching.
+ */
+export function normalizeProductKey(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function escapeCSVField(value: string): string {
+  if (/[",\r\n]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+/**
+ * Generates a localized CSV template pre-filled with the merchant's products.
+ */
+export function generateSalesCSVTemplate(
+  products: Array<{ name: string; price?: number }>,
+  options?: { date?: string; locale?: 'fr' | 'en' }
+): string {
+  const locale = options?.locale === 'en' ? 'en' : 'fr';
+  const date = options?.date || new Date().toISOString().slice(0, 10);
+  const header =
+    locale === 'en'
+      ? 'date,product,quantity,total'
+      : 'date,produit,quantite,total';
+
+  if (products.length === 0) {
+    return header;
+  }
+
+  const rows = products.map(
+    (product) => `${date},${escapeCSVField(product.name)},0,0.00`
+  );
+  return [header, ...rows].join('\n');
+}
+
 export function parseSalesCSV(csvContent: string): ParsedSaleRecord[] {
   const lines = csvContent.trim().split(/\r?\n/).filter(l => l.trim().length > 0);
   if (lines.length < 2) {

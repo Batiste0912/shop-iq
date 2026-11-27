@@ -11,6 +11,7 @@ import {
   t,
   applyTranslations,
   onLocaleChange,
+  translateActivity,
 } from './i18n.js';
 
 const STORAGE_KEY = 'shopiq_prototype_state';
@@ -253,6 +254,7 @@ export async function initAuthPage(options = {}) {
     const rawName = (shopNameInput && shopNameInput.value ? shopNameInput.value : '').trim();
     const rawLoc = (shopLocationInput && shopLocationInput.value ? shopLocationInput.value : '').trim();
     const rawActivity = getActiveCategory();
+    const translatedActivity = rawActivity ? translateActivity(rawActivity, locale) : '';
 
     if (previewAvatar) {
       previewAvatar.textContent = rawName ? rawName.charAt(0).toUpperCase() : 'S';
@@ -261,7 +263,7 @@ export async function initAuthPage(options = {}) {
       previewShopName.textContent = rawName || t('auth.previewEmptyShop', undefined, locale);
     }
     if (previewShopMeta) {
-      const metaParts = [rawLoc, rawActivity].filter(Boolean);
+      const metaParts = [rawLoc, translatedActivity].filter(Boolean);
       previewShopMeta.textContent = metaParts.length > 0
         ? metaParts.join(' · ')
         : t('auth.previewEmptyMeta', undefined, locale);
@@ -278,9 +280,37 @@ export async function initAuthPage(options = {}) {
   }
 
   function bindProductRowEvents(card) {
+    const priceEl = card.querySelector('.ob-price');
+    const costEl = card.querySelector('.ob-cost');
     const chk = card.querySelector('.ob-perishable');
     const exp = card.querySelector('.ob-expiry');
     const trashBtn = card.querySelector('.icon-trash-btn');
+
+    if (costEl && priceEl) {
+      let costManuallyEdited = costEl.value.trim() !== '';
+
+      const onCostEdit = () => {
+        costManuallyEdited = costEl.value.trim() !== '';
+      };
+
+      const onPriceEdit = () => {
+        if (costManuallyEdited) return;
+        const raw = priceEl.value.trim();
+        if (!raw) {
+          costEl.value = '';
+          return;
+        }
+        const parsed = Number.parseFloat(raw);
+        if (Number.isFinite(parsed) && parsed >= 0) {
+          costEl.value = (parsed * 0.28).toFixed(2);
+        }
+      };
+
+      costEl.addEventListener('input', onCostEdit);
+      costEl.addEventListener('change', onCostEdit);
+      priceEl.addEventListener('input', onPriceEdit);
+      priceEl.addEventListener('change', onPriceEdit);
+    }
 
     if (chk && exp) {
       exp.disabled = !chk.checked;
@@ -322,6 +352,7 @@ export async function initAuthPage(options = {}) {
     const priceInput = doc.createElement('input');
     priceInput.type = 'number';
     priceInput.setAttribute('step', '0.01');
+    priceInput.setAttribute('min', '0');
     priceInput.className = 'ob-price prod-price';
     priceInput.setAttribute('data-field', 'price');
     priceInput.setAttribute('data-i18n-placeholder', 'auth.productPricePlaceholder');
@@ -330,8 +361,24 @@ export async function initAuthPage(options = {}) {
     priceInput.value = String(prod.price ?? '');
     priceInput.setAttribute('required', '');
 
+    const costInput = doc.createElement('input');
+    costInput.type = 'number';
+    costInput.setAttribute('step', '0.01');
+    costInput.setAttribute('min', '0');
+    costInput.className = 'ob-cost prod-cost';
+    costInput.setAttribute('data-field', 'cost');
+    costInput.setAttribute('data-i18n-placeholder', 'auth.productCostPlaceholder');
+    costInput.setAttribute('data-i18n-aria', 'auth.productCostPlaceholder');
+    costInput.setAttribute('data-i18n-title', 'auth.productCostPlaceholder');
+    costInput.name = 'cost';
+    costInput.placeholder = t('auth.productCostPlaceholder', undefined, currentLocale);
+    costInput.setAttribute('aria-label', t('auth.productCostPlaceholder', undefined, currentLocale));
+    costInput.title = t('auth.productCostPlaceholder', undefined, currentLocale);
+    costInput.value = prod.cost !== undefined && prod.cost !== null ? String(prod.cost) : '';
+
     const stockInput = doc.createElement('input');
     stockInput.type = 'number';
+    stockInput.setAttribute('min', '0');
     stockInput.className = 'ob-stock prod-stock';
     stockInput.setAttribute('data-field', 'stock');
     stockInput.setAttribute('data-i18n-placeholder', 'auth.productStockPlaceholder');
@@ -339,6 +386,19 @@ export async function initAuthPage(options = {}) {
     stockInput.placeholder = t('auth.productStockPlaceholder', undefined, currentLocale);
     stockInput.value = String(prod.stock ?? '');
     stockInput.setAttribute('required', '');
+
+    const thresholdInput = doc.createElement('input');
+    thresholdInput.type = 'number';
+    thresholdInput.setAttribute('min', '0');
+    thresholdInput.className = 'ob-threshold prod-threshold';
+    thresholdInput.setAttribute('data-field', 'threshold');
+    thresholdInput.setAttribute('data-i18n-aria', 'auth.productThresholdPlaceholder');
+    thresholdInput.setAttribute('data-i18n-title', 'auth.productThresholdPlaceholder');
+    thresholdInput.name = 'threshold';
+    thresholdInput.placeholder = '14';
+    thresholdInput.setAttribute('aria-label', t('auth.productThresholdPlaceholder', undefined, currentLocale));
+    thresholdInput.title = t('auth.productThresholdPlaceholder', undefined, currentLocale);
+    thresholdInput.value = prod.threshold !== undefined && prod.threshold !== null ? String(prod.threshold) : '';
 
     const trashBtn = doc.createElement('button');
     trashBtn.type = 'button';
@@ -349,7 +409,9 @@ export async function initAuthPage(options = {}) {
 
     topRow.appendChild(nameInput);
     topRow.appendChild(priceInput);
+    topRow.appendChild(costInput);
     topRow.appendChild(stockInput);
+    topRow.appendChild(thresholdInput);
     topRow.appendChild(trashBtn);
 
     const bottomRow = doc.createElement('div');
@@ -625,25 +687,37 @@ export async function initAuthPage(options = {}) {
         .map((card) => {
           const nameEl = card.querySelector('.ob-name');
           const priceEl = card.querySelector('.ob-price');
+          const costEl = card.querySelector('.ob-cost');
           const stockEl = card.querySelector('.ob-stock');
+          const thresholdEl = card.querySelector('.ob-threshold');
           const perishEl = card.querySelector('.ob-perishable');
           const expiryEl = card.querySelector('.ob-expiry');
 
           const name = (nameEl ? nameEl.value : '').trim();
           const rawPrice = Number.parseFloat(priceEl ? priceEl.value : '');
+          const rawCostStr = (costEl ? costEl.value : '').trim();
+          const rawCost = rawCostStr !== '' ? Number.parseFloat(rawCostStr) : NaN;
           const rawStock = Number.parseInt(stockEl ? stockEl.value : '', 10);
+          const rawThresholdStr = (thresholdEl ? thresholdEl.value : '').trim();
+          const rawThreshold = rawThresholdStr !== '' ? Number.parseInt(rawThresholdStr, 10) : NaN;
           const perishable = Boolean(perishEl && perishEl.checked);
           const expiryDate = perishable && expiryEl && expiryEl.value ? expiryEl.value : null;
-          const price = Number.isFinite(rawPrice) ? rawPrice : 0;
-          const stock = Number.isFinite(rawStock) ? rawStock : 0;
+          const price = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : 0;
+          const cost = Number.isFinite(rawCost) && rawCost >= 0
+            ? rawCost
+            : Number((price * 0.28).toFixed(2));
+          const stock = Number.isFinite(rawStock) && rawStock >= 0 ? rawStock : 0;
+          const threshold = Number.isFinite(rawThreshold) && rawThreshold >= 0
+            ? rawThreshold
+            : 14;
 
           return {
             name,
             category: merchantCategory || '',
             price,
-            cost: Number((price * 0.28).toFixed(2)),
+            cost,
             stock,
-            threshold: 14,
+            threshold,
             perishable,
             expiry_date: expiryDate,
           };

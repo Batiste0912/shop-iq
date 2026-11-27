@@ -195,7 +195,7 @@
 
 .auth-card {
   width: 100%;
-  max-width: 560px;
+  max-width: 620px;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-xl);
@@ -356,7 +356,7 @@
 
 .product-item-top {
   display: grid;
-  grid-template-columns: 1fr 90px 80px 34px;
+  grid-template-columns: minmax(120px, 1.5fr) 78px 88px 66px 66px 34px;
   gap: 8px;
   align-items: center;
 }
@@ -474,5 +474,14 @@
 
   .product-item-top {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .product-item-top .ob-name {
+    grid-column: 1 / -1;
+  }
+
+  .product-item-top .icon-trash-btn {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 }

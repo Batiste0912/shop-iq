@@ -309,13 +309,14 @@ export function mountCopilotView(container, ctx = {}) {
     const payload = {
       message,
       history: history.map((entry) => ({ role: entry.role, text: entry.text })),
+      lang: locale,
     };
 
     try {
       const res = await api.sendChatMessage(payload);
       loadingBubble.remove();
 
-      const replyText = res?.text || t('copilot.replyFallback', undefined, getLocale());
+      const replyText = res?.text || res?.reply || t('copilot.replyFallback', undefined, getLocale());
       const toolNames = normalizeToolNames(res?.toolCalls);
       const sources = toolNames.length > 0
         ? toolNames

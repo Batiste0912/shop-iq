@@ -121,9 +121,16 @@ export function createApiClient(baseUrl = '', fetchImpl) {
       return request('PUT', '/api/merchant', payload);
     },
 
-    getContext(date) {
-      const query = date ? `?date=${encodeURIComponent(date)}` : '';
-      return request('GET', `/api/context${query}`);
+    getContext(date, lang) {
+      const params = new URLSearchParams();
+      if (date) {
+        params.set('date', date);
+      }
+      if (lang) {
+        params.set('lang', lang);
+      }
+      const query = params.toString();
+      return request('GET', `/api/context${query ? `?${query}` : ''}`);
     },
 
     getProducts() {
@@ -192,7 +199,7 @@ export const getMe = () => defaultClient.getMe();
 export const getOnboardingStatus = () => defaultClient.getOnboardingStatus();
 export const submitOnboardingSetup = (payload) => defaultClient.submitOnboardingSetup(payload);
 export const updateMerchant = (payload) => defaultClient.updateMerchant(payload);
-export const getContext = (date) => defaultClient.getContext(date);
+export const getContext = (date, lang) => defaultClient.getContext(date, lang);
 export const getProducts = () => defaultClient.getProducts();
 export const createProduct = (payload) => defaultClient.createProduct(payload);
 export const patchProduct = (id, payload) => defaultClient.patchProduct(id, payload);

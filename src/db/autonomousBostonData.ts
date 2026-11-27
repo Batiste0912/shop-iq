@@ -3,9 +3,9 @@ import type { WeatherData, LocalEvent } from './repositories.ts';
 
 export function generateBostonWinterWeather(): Omit<WeatherData, 'id'>[] {
   const weatherList: Omit<WeatherData, 'id'>[] = [];
-  const baseDate = new Date('2026-11-15T00:00:00');
+  const baseDate = new Date('2026-11-15T00:00:00Z');
 
-  // 14 days of realistic Boston winter weather
+  // 21 days (2026-11-15 through 2026-12-05) of realistic Boston winter weather
   const dayPatterns = [
     { cond: 'snow', min: -4, max: -1, desc: 'Chute de neige légère, brise d\'est froide' },
     { cond: 'cold', min: -6, max: -2, desc: 'Froid polaire sec et ciel dégagé' },
@@ -20,12 +20,19 @@ export function generateBostonWinterWeather(): Omit<WeatherData, 'id'>[] {
     { cond: 'snow', min: -3, max: 0, desc: 'Flurries d\'hiver sur Tremont Street' },
     { cond: 'clear', min: -2, max: 2, desc: 'Ciel bleu d\'hiver et soleil bas' },
     { cond: 'rain', min: 2, max: 5, desc: 'Crachin froid et brouillard marin' },
-    { cond: 'snow', min: -4, max: -1, desc: 'Neige continue avant le week-end' }
+    { cond: 'snow', min: -4, max: -1, desc: 'Neige continue avant le week-end' },
+    { cond: 'clear', min: -1, max: 3, desc: 'Dimanche hivernal lumineux sur Back Bay' },
+    { cond: 'cold', min: -5, max: -1, desc: 'Bise sèche du nord-ouest sur Beacon Hill' },
+    { cond: 'snow', min: -4, max: 0, desc: 'Premières neiges de décembre sur Boston Common' },
+    { cond: 'cold', min: -6, max: -2, desc: 'Froid piquant en soirée' },
+    { cond: 'clear', min: -2, max: 4, desc: 'Ciel limpide et soleil d\'hiver' },
+    { cond: 'rain', min: 1, max: 4, desc: 'Averses froides côtières sur le port' },
+    { cond: 'snow', min: -3, max: 0, desc: 'Averses de neige modérées pour le week-end' }
   ];
 
-  for (let d = 0; d < 14; d++) {
+  for (let d = 0; d < 21; d++) {
     const currentDate = new Date(baseDate);
-    currentDate.setDate(baseDate.getDate() + d);
+    currentDate.setUTCDate(baseDate.getUTCDate() + d);
     const dateStr = currentDate.toISOString().slice(0, 10);
     const pattern = dayPatterns[d % dayPatterns.length];
 
@@ -50,7 +57,7 @@ export function generateBostonWinterWeather(): Omit<WeatherData, 'id'>[] {
 
 export function getBostonEventsCalendar(): Omit<LocalEvent, 'id'>[] {
   const events: Omit<LocalEvent, 'id'>[] = [
-    // Base Anchor Events
+    // Base Anchor Events (2026-11-15 through 2026-12-05)
     {
       date: '2026-11-15',
       time: '18:00',
@@ -202,6 +209,69 @@ export function getBostonEventsCalendar(): Omit<LocalEvent, 'id'>[] {
       location: 'Faneuil Hall Marketplace',
       category: 'market',
       expected_attendance: 7800,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-11-29',
+      time: '15:00',
+      title: 'Marché des Artisans d\'Hiver & Patinoire Frog Pond',
+      location: 'Boston Common',
+      category: 'market',
+      expected_attendance: 5400,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-11-30',
+      time: '19:00',
+      title: 'Match NHL Bruins vs Rangers',
+      location: 'TD Garden',
+      category: 'sports',
+      expected_attendance: 18500,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-12-01',
+      time: '17:30',
+      title: 'Lancement des Illuminations de Noël de Copley Square',
+      location: 'Copley Square - Back Bay',
+      category: 'holiday',
+      expected_attendance: 6400,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-12-02',
+      time: '19:30',
+      title: 'Match NBA Celtics vs Heat',
+      location: 'TD Garden',
+      category: 'sports',
+      expected_attendance: 19500,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-12-03',
+      time: '18:00',
+      title: 'Cérémonie de l\'Arbre de Noël du Boston Common',
+      location: 'Boston Common',
+      category: 'holiday',
+      expected_attendance: 9200,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-12-04',
+      time: '17:00',
+      title: 'Soirée Nocturne des Chalets & Chorale de Beacon Hill',
+      location: 'Boston Common - Tremont St',
+      category: 'market',
+      expected_attendance: 6800,
+      impact_level: 'high'
+    },
+    {
+      date: '2026-12-05',
+      time: '13:00',
+      title: 'Grand Week-end Holiday Market & Village Gastronomique',
+      location: 'Seaport & Boston Common',
+      category: 'market',
+      expected_attendance: 11200,
       impact_level: 'high'
     }
   ];

@@ -75,7 +75,7 @@ export function createApiClient(baseUrl = '', fetchImpl) {
    */
   async function request(method, path, body) {
     const url = `${normalizedBase}${path}`;
-    const options = { method };
+    const options = { method, credentials: 'same-origin' };
 
     if (body !== undefined) {
       options.headers = { 'Content-Type': 'application/json' };
@@ -93,6 +93,22 @@ export function createApiClient(baseUrl = '', fetchImpl) {
   }
 
   return {
+    register(payload) {
+      return request('POST', '/api/auth/register', payload);
+    },
+
+    login(payload) {
+      return request('POST', '/api/auth/login', payload);
+    },
+
+    logout() {
+      return request('POST', '/api/auth/logout');
+    },
+
+    getMe() {
+      return request('GET', '/api/auth/me');
+    },
+
     getOnboardingStatus() {
       return request('GET', '/api/onboarding/status');
     },
@@ -138,12 +154,19 @@ export function createApiClient(baseUrl = '', fetchImpl) {
       return request('POST', '/api/sales/import-batch', { records });
     },
 
-    generateCopilot(date) {
-      return request('POST', '/api/copilot/generate', { date });
+    generateCopilot(date, lang) {
+      return request('POST', '/api/copilot/generate', {
+        date,
+        ...(lang ? { lang } : {}),
+      });
     },
 
-    generateSocialPost(tone, date) {
-      return request('POST', '/api/copilot/sos', { tone, date });
+    generateSocialPost(tone, date, lang) {
+      return request('POST', '/api/copilot/sos', {
+        tone,
+        date,
+        ...(lang ? { lang } : {}),
+      });
     },
 
     getChatStatus() {
@@ -162,6 +185,10 @@ export function createApiClient(baseUrl = '', fetchImpl) {
 
 const defaultClient = createApiClient();
 
+export const register = (payload) => defaultClient.register(payload);
+export const login = (payload) => defaultClient.login(payload);
+export const logout = () => defaultClient.logout();
+export const getMe = () => defaultClient.getMe();
 export const getOnboardingStatus = () => defaultClient.getOnboardingStatus();
 export const submitOnboardingSetup = (payload) => defaultClient.submitOnboardingSetup(payload);
 export const updateMerchant = (payload) => defaultClient.updateMerchant(payload);
@@ -173,8 +200,8 @@ export const deleteProduct = (id) => defaultClient.deleteProduct(id);
 export const getSales = () => defaultClient.getSales();
 export const createDailySale = (payload) => defaultClient.createDailySale(payload);
 export const importSalesBatch = (records) => defaultClient.importSalesBatch(records);
-export const generateCopilot = (date) => defaultClient.generateCopilot(date);
-export const generateSocialPost = (tone, date) => defaultClient.generateSocialPost(tone, date);
+export const generateCopilot = (date, lang) => defaultClient.generateCopilot(date, lang);
+export const generateSocialPost = (tone, date, lang) => defaultClient.generateSocialPost(tone, date, lang);
 export const getChatStatus = () => defaultClient.getChatStatus();
 export const saveChatConfig = (apiKey, provider) => defaultClient.saveChatConfig(apiKey, provider);
 export const sendChatMessage = (payload) => defaultClient.sendChatMessage(payload);

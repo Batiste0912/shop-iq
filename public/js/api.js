@@ -71,9 +71,9 @@ export function createApiClient(baseUrl = '', fetchImpl) {
    * @param {string} method
    * @param {string} path
    * @param {unknown} [body]
-   * @returns {Promise<any>}
+   * @returns {Promise<Response>}
    */
-  async function request(method, path, body) {
+  async function sendRequest(method, path, body) {
     const url = `${normalizedBase}${path}`;
     const options = { method, credentials: 'same-origin' };
 
@@ -82,7 +82,17 @@ export function createApiClient(baseUrl = '', fetchImpl) {
       options.body = JSON.stringify(body);
     }
 
-    const response = await doFetch(url, options);
+    return doFetch(url, options);
+  }
+
+  /**
+   * @param {string} method
+   * @param {string} path
+   * @param {unknown} [body]
+   * @returns {Promise<any>}
+   */
+  async function request(method, path, body) {
+    const response = await sendRequest(method, path, body);
     const data = await parseResponseBody(response);
 
     if (!response.ok) {
@@ -90,6 +100,22 @@ export function createApiClient(baseUrl = '', fetchImpl) {
     }
 
     return data;
+  }
+
+  /**
+   * @param {string} method
+   * @param {string} path
+   * @returns {Promise<string>}
+   */
+  async function requestText(method, path) {
+    const response = await sendRequest(method, path);
+
+    if (!response.ok) {
+      const data = await parseResponseBody(response);
+      throw new ApiError(resolveErrorMessage(response, data), response.status, data);
+    }
+
+    return response.text();
   }
 
   return {
@@ -161,6 +187,20 @@ export function createApiClient(baseUrl = '', fetchImpl) {
       return request('POST', '/api/sales/import-batch', { records });
     },
 
+    getSalesCsvTemplate(lang, date) {
+      const params = new URLSearchParams();
+      const normalizedLang = typeof lang === 'string' ? lang.trim() : lang;
+      const normalizedDate = typeof date === 'string' ? date.trim() : date;
+      if (normalizedLang) {
+        params.set('lang', normalizedLang);
+      }
+      if (normalizedDate) {
+        params.set('date', normalizedDate);
+      }
+      const query = params.toString();
+      return requestText('GET', `/api/sales/template${query ? `?${query}` : ''}`);
+    },
+
     generateCopilot(date, lang) {
       return request('POST', '/api/copilot/generate', {
         date,
@@ -207,6 +247,7 @@ export const deleteProduct = (id) => defaultClient.deleteProduct(id);
 export const getSales = () => defaultClient.getSales();
 export const createDailySale = (payload) => defaultClient.createDailySale(payload);
 export const importSalesBatch = (records) => defaultClient.importSalesBatch(records);
+export const getSalesCsvTemplate = (lang, date) => defaultClient.getSalesCsvTemplate(lang, date);
 export const generateCopilot = (date, lang) => defaultClient.generateCopilot(date, lang);
 export const generateSocialPost = (tone, date, lang) => defaultClient.generateSocialPost(tone, date, lang);
 export const getChatStatus = () => defaultClient.getChatStatus();

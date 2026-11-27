@@ -1,4 +1,10 @@
-import { getOnboardingStatus, submitOnboardingSetup } from './api.js';
+import {
+  register,
+  login,
+  getMe,
+  getOnboardingStatus,
+  submitOnboardingSetup,
+} from './api.js';
 import {
   getLocale,
   setLocale,
@@ -10,29 +16,6 @@ import {
 const STORAGE_KEY = 'shopiq_prototype_state';
 const SETTINGS_PREFS_KEY = 'shopiq_settings_prefs';
 const LOGGED_OUT_KEY = 'shopiq_logged_out';
-
-const DEFAULT_PRODUCTS = [
-  {
-    name: 'Chocolat Chaud Grand Cru',
-    price: '5.50',
-    cost: 1.45,
-    stock: '12',
-    threshold: 15,
-    perishable: true,
-    expiryDate: '2026-11-20',
-    category: 'Boissons Chaudes',
-  },
-  {
-    name: 'Gaufres Maison Liège',
-    price: '6.00',
-    cost: 1.60,
-    stock: '14',
-    threshold: 12,
-    perishable: true,
-    expiryDate: '2026-11-18',
-    category: 'Pâtisserie',
-  },
-];
 
 function defaultNavigate(doc, url) {
   if (typeof window !== 'undefined' && window.location) {
@@ -74,12 +57,12 @@ function syncSettingsFirstName(storage, firstName) {
 
 /**
  * Initialize the ShopIQ auth & 3-step onboarding page.
- * Step 1 (Inscription/Connexion & SSO) remains a local mockup, while
- * steps 2 & 3 validate against GET /api/onboarding/status and submit to POST /api/onboarding/setup.
+ * Step 1 authenticates via POST /api/auth/register or POST /api/auth/login.
+ * Steps 2 & 3 collect shop identity and optional initial products and submit to POST /api/onboarding/setup.
  *
  * @param {object} [options]
  * @param {Document} [options.document]
- * @param {{ getOnboardingStatus: Function, submitOnboardingSetup: Function }} [options.api]
+ * @param {{ register?: Function, login?: Function, getMe?: Function, getOnboardingStatus?: Function, submitOnboardingSetup?: Function }} [options.api]
  * @param {Storage|null} [options.storage]
  * @param {(url: string) => void} [options.navigate]
  * @param {string} [options.search]
@@ -88,7 +71,14 @@ export async function initAuthPage(options = {}) {
   const doc = options.document || (typeof document !== 'undefined' ? document : null);
   if (!doc) return;
 
-  const api = options.api || { getOnboardingStatus, submitOnboardingSetup };
+  const api = {
+    register,
+    login,
+    getMe,
+    getOnboardingStatus,
+    submitOnboardingSetup,
+    ...(options.api || {}),
+  };
   const storage = options.storage !== undefined
     ? options.storage
     : (typeof window !== 'undefined' && window.localStorage ? window.localStorage : null);
@@ -101,7 +91,7 @@ export async function initAuthPage(options = {}) {
   let authMode = params.get('mode') === 'login' ? 'login' : 'signup';
   let currentStep = 1;
   let currentLocale = getLocale(storage);
-  let selectedActivity = 'Crêpes, Gaufres & Boissons Chaudes';
+  let selectedActivity = '';
   let onboardingCompleted = false;
   const dirtyFields = new Set();
 
@@ -170,10 +160,10 @@ export async function initAuthPage(options = {}) {
   }
 
   function syncCategorySelection(categoryValue) {
-    selectedActivity = categoryValue || selectedActivity;
+    selectedActivity = categoryValue || '';
     doc.querySelectorAll('.activity-card').forEach((card) => {
       const cardActivity = card.getAttribute('data-activity') || '';
-      card.classList.toggle('is-selected', cardActivity === selectedActivity);
+      card.classList.toggle('is-selected', Boolean(selectedActivity) && cardActivity === selectedActivity);
     });
   }
 
@@ -254,22 +244,36 @@ export async function initAuthPage(options = {}) {
 
   function applyAuthMode(mode) {
     authMode = mode === 'login' ? 'login' : 'signup';
+    hideError(accountError);
     syncAuthModeUI(currentLocale);
     setStep(1);
   }
 
   function syncPreview(locale = currentLocale) {
-    const name = ((shopNameInput && shopNameInput.value) || t('shell.defaultShop', undefined, locale)).trim();
-    const loc = ((shopLocationInput && shopLocationInput.value) || 'Boston').trim();
-    const activity = getActiveCategory();
+    const rawName = (shopNameInput && shopNameInput.value ? shopNameInput.value : '').trim();
+    const rawLoc = (shopLocationInput && shopLocationInput.value ? shopLocationInput.value : '').trim();
+    const rawActivity = getActiveCategory();
 
-    if (previewAvatar) previewAvatar.textContent = name.charAt(0).toUpperCase() || 'S';
-    if (previewShopName) previewShopName.textContent = name;
-    if (previewShopMeta) previewShopMeta.textContent = `${loc} · ${activity}`;
+    if (previewAvatar) {
+      previewAvatar.textContent = rawName ? rawName.charAt(0).toUpperCase() : 'S';
+    }
+    if (previewShopName) {
+      previewShopName.textContent = rawName || t('auth.previewEmptyShop', undefined, locale);
+    }
+    if (previewShopMeta) {
+      const metaParts = [rawLoc, rawActivity].filter(Boolean);
+      previewShopMeta.textContent = metaParts.length > 0
+        ? metaParts.join(' · ')
+        : t('auth.previewEmptyMeta', undefined, locale);
+    }
     if (previewProdCount && listEl) {
       const count = listEl.querySelectorAll('.product-item-card').length;
-      const key = count > 1 ? 'auth.previewProductsCountPlural' : 'auth.previewProductsCount';
-      previewProdCount.textContent = t(key, { count }, locale);
+      if (count === 0) {
+        previewProdCount.textContent = t('auth.previewProductsZero', undefined, locale);
+      } else {
+        const key = count > 1 ? 'auth.previewProductsCountPlural' : 'auth.previewProductsCount';
+        previewProdCount.textContent = t(key, { count }, locale);
+      }
     }
   }
 
@@ -282,15 +286,16 @@ export async function initAuthPage(options = {}) {
       exp.disabled = !chk.checked;
       chk.addEventListener('change', () => {
         exp.disabled = !chk.checked;
+        if (!chk.checked) {
+          exp.value = '';
+        }
       });
     }
 
     if (trashBtn) {
       trashBtn.addEventListener('click', () => {
-        if (listEl && listEl.querySelectorAll('.product-item-card').length > 1) {
-          card.remove();
-          syncPreview(currentLocale);
-        }
+        card.remove();
+        syncPreview(currentLocale);
       });
     }
   }
@@ -299,7 +304,7 @@ export async function initAuthPage(options = {}) {
     if (!listEl) return;
     const card = doc.createElement('div');
     card.className = 'product-item-card';
-    const isPerishable = prod.perishable !== false;
+    const isPerishable = Boolean(prod.perishable);
 
     const topRow = doc.createElement('div');
     topRow.className = 'product-item-top';
@@ -311,7 +316,7 @@ export async function initAuthPage(options = {}) {
     nameInput.setAttribute('data-i18n-placeholder', 'auth.productNamePlaceholder');
     nameInput.name = 'productName';
     nameInput.placeholder = t('auth.productNamePlaceholder', undefined, currentLocale);
-    nameInput.value = String(prod.name || '');
+    nameInput.value = String(prod.name ?? '');
     nameInput.setAttribute('required', '');
 
     const priceInput = doc.createElement('input');
@@ -322,7 +327,7 @@ export async function initAuthPage(options = {}) {
     priceInput.setAttribute('data-i18n-placeholder', 'auth.productPricePlaceholder');
     priceInput.name = 'price';
     priceInput.placeholder = t('auth.productPricePlaceholder', undefined, currentLocale);
-    priceInput.value = String(prod.price ?? '5.00');
+    priceInput.value = String(prod.price ?? '');
     priceInput.setAttribute('required', '');
 
     const stockInput = doc.createElement('input');
@@ -332,7 +337,7 @@ export async function initAuthPage(options = {}) {
     stockInput.setAttribute('data-i18n-placeholder', 'auth.productStockPlaceholder');
     stockInput.name = 'stock';
     stockInput.placeholder = t('auth.productStockPlaceholder', undefined, currentLocale);
-    stockInput.value = String(prod.stock ?? '20');
+    stockInput.value = String(prod.stock ?? '');
     stockInput.setAttribute('required', '');
 
     const trashBtn = doc.createElement('button');
@@ -379,7 +384,7 @@ export async function initAuthPage(options = {}) {
     exp.className = 'ob-expiry product-expiry';
     exp.setAttribute('data-field', 'expiry_date');
     exp.name = 'expiry_date';
-    exp.value = String(prod.expiryDate || '2026-11-19');
+    exp.value = String(prod.expiryDate ?? '');
     exp.disabled = !isPerishable;
 
     expiryGroup.appendChild(expiryLabel);
@@ -394,20 +399,6 @@ export async function initAuthPage(options = {}) {
     bindProductRowEvents(card);
     listEl.appendChild(card);
     syncPreview(currentLocale);
-  }
-
-  function handleAccountContinuation() {
-    if (authMode === 'login' && onboardingCompleted) {
-      clearLoggedOutFlag(storage);
-      const ownerFull = (ownerNameInput && ownerNameInput.value ? ownerNameInput.value : '').trim();
-      const firstName = ownerFull ? ownerFull.split(/\s+/)[0] : '';
-      if (firstName) {
-        syncSettingsFirstName(storage, firstName);
-      }
-      navigate('/app.html');
-    } else {
-      setStep(2);
-    }
   }
 
   function syncLocaleUI(locale) {
@@ -439,6 +430,7 @@ export async function initAuthPage(options = {}) {
   // Bind dirty field guards BEFORE any async status fetch
   [
     ['ownerName', ownerNameInput],
+    ['email', ownerEmailInput],
     ['name', shopNameInput],
     ['location', shopLocationInput],
     ['instagram', shopIgInput],
@@ -494,29 +486,93 @@ export async function initAuthPage(options = {}) {
     });
   });
 
-  // Step 1: Local account mockup & SSO mockup
+  // Step 1: Real authentication via POST /api/auth/register and POST /api/auth/login
   if (accountForm) {
-    accountForm.addEventListener('submit', (e) => {
+    accountForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      hideError(accountError);
+
       const email = ownerEmailInput ? ownerEmailInput.value.trim() : '';
       const pass = ownerPassInput ? ownerPassInput.value : '';
-      if (!email || !email.includes('@') || !pass) {
+      const isEmailValid = Boolean(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+
+      if (authMode === 'signup') {
+        const ownerName = ownerNameInput ? ownerNameInput.value.trim() : '';
+        if (!ownerName) {
+          showError(accountError, 'auth.errorNameRequired');
+          return;
+        }
+        if (!isEmailValid) {
+          showError(accountError, 'auth.errorInvalidCredentials');
+          return;
+        }
+        if (!pass || pass.length < 8) {
+          showError(accountError, 'auth.errorPasswordMin');
+          return;
+        }
+
+        if (accountSubmitBtn) accountSubmitBtn.disabled = true;
+        try {
+          const res = await api.register({
+            owner_name: ownerName,
+            email,
+            password: pass,
+          });
+          onboardingCompleted = Boolean(res && res.onboardingCompleted);
+          hideError(accountError);
+          setStep(2);
+        } catch (err) {
+          if (err && err.status === 409) {
+            showError(accountError, 'auth.errorEmailExists');
+          } else if (err && err.message) {
+            showError(accountError, null, err.message);
+          } else {
+            showError(accountError, 'common.errorGeneric');
+          }
+        } finally {
+          if (accountSubmitBtn) accountSubmitBtn.disabled = false;
+        }
+        return;
+      }
+
+      if (!isEmailValid || !pass) {
         showError(accountError, 'auth.errorInvalidCredentials');
         return;
       }
-      hideError(accountError);
-      handleAccountContinuation();
+
+      if (accountSubmitBtn) accountSubmitBtn.disabled = true;
+      try {
+        const res = await api.login({ email, password: pass });
+        onboardingCompleted = Boolean(res && res.onboardingCompleted);
+        const loggedOwner = (res && res.user && (res.user.owner_name || res.user.ownerName)) || '';
+        if (loggedOwner && ownerNameInput && !ownerNameInput.value.trim()) {
+          ownerNameInput.value = loggedOwner;
+        }
+        hideError(accountError);
+        if (onboardingCompleted) {
+          clearLoggedOutFlag(storage);
+          const ownerFull = (loggedOwner || (ownerNameInput && ownerNameInput.value) || '').trim();
+          const firstName = ownerFull ? ownerFull.split(/\s+/)[0] : '';
+          if (firstName) {
+            syncSettingsFirstName(storage, firstName);
+          }
+          navigate('/app.html');
+        } else {
+          setStep(2);
+        }
+      } catch (err) {
+        if (err && err.status === 401) {
+          showError(accountError, 'auth.errorInvalidLogin');
+        } else if (err && err.message) {
+          showError(accountError, null, err.message);
+        } else {
+          showError(accountError, 'auth.errorInvalidLogin');
+        }
+      } finally {
+        if (accountSubmitBtn) accountSubmitBtn.disabled = false;
+      }
     });
   }
-
-  ['ssoAppleBtn', 'ssoGoogleBtn'].forEach((id) => {
-    const btn = doc.getElementById(id);
-    if (!btn) return;
-    btn.addEventListener('click', () => {
-      hideError(accountError);
-      handleAccountContinuation();
-    });
-  });
 
   const backToAccountBtn = doc.getElementById('backToAccountBtn');
   if (backToAccountBtn) {
@@ -532,8 +588,7 @@ export async function initAuthPage(options = {}) {
     shopForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const shopName = shopNameInput ? shopNameInput.value.trim() : '';
-      const shopLocation = shopLocationInput ? shopLocationInput.value.trim() : '';
-      if (!shopName || !shopLocation) {
+      if (!shopName) {
         showError(shopError, 'auth.errorShopRequired');
         return;
       }
@@ -542,28 +597,18 @@ export async function initAuthPage(options = {}) {
     });
   }
 
-  // Step 3: Bind existing product rows or populate defaults if empty
+  // Step 3: Bind existing product rows without auto-populating any defaults
   const existingCards = listEl ? Array.from(listEl.querySelectorAll('.product-item-card')) : [];
-  if (listEl && existingCards.length === 0) {
-    DEFAULT_PRODUCTS.forEach(addProductRow);
-  } else {
-    existingCards.forEach(bindProductRowEvents);
-  }
+  existingCards.forEach(bindProductRowEvents);
   syncPreview(currentLocale);
 
   if (addProductBtn) {
     addProductBtn.addEventListener('click', () => {
-      addProductRow({
-        name: '',
-        price: '4.50',
-        stock: '25',
-        perishable: true,
-        expiryDate: '2026-11-21',
-      });
+      addProductRow();
     });
   }
 
-  // Submit steps 2 & 3 to POST /api/onboarding/setup
+  // Submit steps 2 & 3 to POST /api/onboarding/setup (0 products allowed)
   if (productsForm) {
     productsForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -573,11 +618,11 @@ export async function initAuthPage(options = {}) {
       const merchantLocation = (shopLocationInput ? shopLocationInput.value : '').trim();
       const merchantCategory = getActiveCategory();
       const merchantInstagram = (shopIgInput ? shopIgInput.value : '').trim();
-      const ownerFull = ((ownerNameInput && ownerNameInput.value) || 'Camille Laurent').trim();
+      const ownerFull = (ownerNameInput ? ownerNameInput.value : '').trim();
 
       const cards = listEl ? Array.from(listEl.querySelectorAll('.product-item-card')) : [];
       const parsedProducts = cards
-        .map((card, idx) => {
+        .map((card) => {
           const nameEl = card.querySelector('.ob-name');
           const priceEl = card.querySelector('.ob-price');
           const stockEl = card.querySelector('.ob-stock');
@@ -585,17 +630,19 @@ export async function initAuthPage(options = {}) {
           const expiryEl = card.querySelector('.ob-expiry');
 
           const name = (nameEl ? nameEl.value : '').trim();
-          const price = Number.parseFloat(priceEl ? priceEl.value : '');
-          const stock = Number.parseInt(stockEl ? stockEl.value : '', 10);
+          const rawPrice = Number.parseFloat(priceEl ? priceEl.value : '');
+          const rawStock = Number.parseInt(stockEl ? stockEl.value : '', 10);
           const perishable = Boolean(perishEl && perishEl.checked);
           const expiryDate = perishable && expiryEl && expiryEl.value ? expiryEl.value : null;
+          const price = Number.isFinite(rawPrice) ? rawPrice : 0;
+          const stock = Number.isFinite(rawStock) ? rawStock : 0;
 
           return {
             name,
-            category: merchantCategory || (idx === 0 ? 'Boissons Chaudes' : 'Spécialités Maison'),
-            price: Number.isFinite(price) ? price : 5.0,
-            cost: Number(((Number.isFinite(price) ? price : 5.0) * 0.28).toFixed(2)),
-            stock: Number.isFinite(stock) ? stock : 15,
+            category: merchantCategory || '',
+            price,
+            cost: Number((price * 0.28).toFixed(2)),
+            stock,
             threshold: 14,
             perishable,
             expiry_date: expiryDate,
@@ -603,7 +650,7 @@ export async function initAuthPage(options = {}) {
         })
         .filter((p) => p.name.length > 0);
 
-      if (!merchantName || !merchantLocation || !merchantCategory || parsedProducts.length === 0) {
+      if (!merchantName) {
         showError(productsSetupError, 'auth.errorSetupRequired');
         return;
       }
@@ -621,7 +668,7 @@ export async function initAuthPage(options = {}) {
       try {
         await api.submitOnboardingSetup(payload);
 
-        const firstName = ownerFull.split(/\s+/)[0] || 'Camille';
+        const firstName = ownerFull ? ownerFull.split(/\s+/)[0] : '';
         const stateSnapshot = {
           merchant: {
             ownerName: ownerFull,
@@ -647,7 +694,9 @@ export async function initAuthPage(options = {}) {
           }
         }
 
-        syncSettingsFirstName(storage, firstName);
+        if (firstName) {
+          syncSettingsFirstName(storage, firstName);
+        }
         clearLoggedOutFlag(storage);
         onboardingCompleted = true;
         navigate('/app.html');
@@ -663,35 +712,49 @@ export async function initAuthPage(options = {}) {
     });
   }
 
-  // Verify GET /api/onboarding/status on init without overwriting dirty user inputs
+  // Only check session via GET /api/auth/me; never hydrate signup inputs with another account's merchant
   try {
-    const status = await api.getOnboardingStatus();
-    onboardingCompleted = Boolean(status && status.completed);
-    if (status && status.merchant) {
-      const m = status.merchant;
-      const ownerName = m.owner_name || m.ownerName || '';
-      if (ownerNameInput && ownerName && !dirtyFields.has('ownerName')) {
-        ownerNameInput.value = ownerName;
+    const me = await api.getMe();
+    if (me && me.authenticated === true) {
+      onboardingCompleted = Boolean(me.onboardingCompleted);
+      const userOwner = (me.user && (me.user.owner_name || me.user.ownerName)) || '';
+      if (ownerNameInput && userOwner && !dirtyFields.has('ownerName')) {
+        ownerNameInput.value = userOwner;
       }
-      if (shopNameInput && m.name && !dirtyFields.has('name')) {
-        shopNameInput.value = m.name;
+      if (ownerEmailInput && me.user && me.user.email && !dirtyFields.has('email')) {
+        ownerEmailInput.value = me.user.email;
       }
-      if (shopLocationInput && m.location && !dirtyFields.has('location')) {
-        shopLocationInput.value = m.location;
+
+      if (authMode !== 'signup') {
+        const status = await api.getOnboardingStatus();
+        onboardingCompleted = Boolean(status && status.completed) || onboardingCompleted;
+        if (status && status.merchant) {
+          const m = status.merchant;
+          const ownerName = m.owner_name || m.ownerName || '';
+          if (ownerNameInput && ownerName && !dirtyFields.has('ownerName')) {
+            ownerNameInput.value = ownerName;
+          }
+          if (shopNameInput && m.name && !dirtyFields.has('name')) {
+            shopNameInput.value = m.name;
+          }
+          if (shopLocationInput && m.location && !dirtyFields.has('location')) {
+            shopLocationInput.value = m.location;
+          }
+          const cat = m.activity_type || m.category || '';
+          if (cat && !dirtyFields.has('category')) {
+            if (shopCategoryInput) shopCategoryInput.value = cat;
+            syncCategorySelection(cat);
+          }
+          const ig = m.instagram_handle || m.instagram || '';
+          if (shopIgInput && ig && !dirtyFields.has('instagram')) {
+            shopIgInput.value = ig;
+          }
+          syncPreview(currentLocale);
+        }
       }
-      const cat = m.activity_type || m.category || '';
-      if (cat && !dirtyFields.has('category')) {
-        if (shopCategoryInput) shopCategoryInput.value = cat;
-        syncCategorySelection(cat);
-      }
-      const ig = m.instagram_handle || m.instagram || '';
-      if (shopIgInput && ig && !dirtyFields.has('instagram')) {
-        shopIgInput.value = ig;
-      }
-      syncPreview(currentLocale);
     }
   } catch {
-    // Keep page functional even if status check fails
+    // Keep page unauthenticated and empty when getMe fails
   }
 }
 

@@ -1,7 +1,9 @@
 import { generateSocialPost as defaultGenerateSocialPost } from '../api.js';
 import { applyTranslations, getLocale, onLocaleChange, t } from '../i18n.js';
 
-const SAMPLE_SVG = `
+function buildSampleSvg(locale = getLocale()) {
+  const artworkLabel = locale === 'en' ? 'Waffles &amp; Hot Chocolate' : 'Gaufres &amp; Chocolat Chaud';
+  return `
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
     <defs>
       <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -20,9 +22,10 @@ const SAMPLE_SVG = `
     <path d="M484 182h20c14 0 24 10 24 24s-10 24-24 24h-20" fill="none" stroke="#F5F2EC" stroke-width="14" stroke-linecap="round"/>
     <ellipse cx="416" cy="166" rx="52" ry="12" fill="#5A2A1A"/>
     <path d="M392 126c-6-16 8-24 2-38M424 126c-6-16 8-24 2-38" stroke="#F5F2EC" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
-    <text x="320" y="328" text-anchor="middle" fill="#F5F2EC" font-family="Georgia, serif" font-size="24" font-weight="700">Gaufres &amp; Chocolat Chaud</text>
+    <text x="320" y="328" text-anchor="middle" fill="#F5F2EC" font-family="Georgia, serif" font-size="24" font-weight="700">${artworkLabel}</text>
   </svg>
 `.trim();
+}
 
 /**
  * Escape HTML special characters for safe template interpolation.
@@ -66,6 +69,48 @@ function inferSubjectFromFileName(name, locale = 'fr') {
     return isEn ? 'illuminated counter' : 'notre comptoir illuminé';
   }
   return isEn ? 'house specialty' : 'notre spécialité maison';
+}
+
+function formatWeatherSummary(rawWeather, locale = getLocale()) {
+  if (typeof rawWeather === 'string' && rawWeather.trim()) {
+    return rawWeather.trim();
+  }
+
+  let entry = null;
+  if (Array.isArray(rawWeather)) {
+    entry = rawWeather[0] || null;
+  } else if (rawWeather && typeof rawWeather === 'object') {
+    if (typeof rawWeather.summary === 'string' && rawWeather.summary.trim()) {
+      return rawWeather.summary.trim();
+    }
+    if (rawWeather.summary && typeof rawWeather.summary === 'object') {
+      entry = rawWeather.summary;
+    } else if (Array.isArray(rawWeather.hourly)) {
+      entry = rawWeather.hourly[0] || null;
+    } else {
+      entry = rawWeather;
+    }
+  }
+
+  if (entry && typeof entry === 'object') {
+    const rawTemp = entry.temperature_c ?? entry.temp_c ?? entry.temp;
+    const hasTemp = rawTemp !== undefined && rawTemp !== null && rawTemp !== '' && Number.isFinite(Number(rawTemp));
+    const tempPart = hasTemp ? `${Number(rawTemp)}°C` : '';
+    const labelPart = [
+      entry.description,
+      entry.condition_label,
+      entry.condition,
+      typeof entry.summary === 'string' ? entry.summary : '',
+    ]
+      .map((val) => (typeof val === 'string' ? val.trim() : ''))
+      .find(Boolean) || '';
+
+    if (tempPart && labelPart) return `${tempPart} · ${labelPart}`;
+    if (labelPart) return labelPart;
+    if (tempPart) return tempPart;
+  }
+
+  return t('social.metaWeatherFallback', undefined, locale);
 }
 
 /**
@@ -304,17 +349,21 @@ export function mountSocialView(container, ctx = {}) {
   }
 
   function renderMetaSummary(locale = getLocale()) {
-    const context = (typeof ctx?.getState === 'function' ? ctx.getState()?.context : null) || ctx?.context || ctx?.state?.context || {};
+    const rawState = (typeof ctx?.getState === 'function' ? ctx.getState() : null) || {};
+    const context = rawState.context || ctx?.context || ctx?.state?.context || {};
+    const rawWeather = context?.weather ?? rawState.weather ?? ctx?.weather ?? ctx?.state?.weather;
+    const rawEvents = context?.events ?? rawState.events ?? ctx?.events ?? ctx?.state?.events;
     const products = getProducts();
     const weatherText =
       currentSos?.weather_summary ||
-      context?.weather?.summary ||
-      t('social.metaWeatherFallback', undefined, locale);
-    const firstEvent = Array.isArray(context?.events) ? context.events[0] : null;
+      formatWeatherSummary(rawWeather, locale);
+    const firstEvent = Array.isArray(rawEvents) ? rawEvents[0] : null;
+    const eventTitle = firstEvent?.title || firstEvent?.name || '';
+    const eventTime = firstEvent?.time || firstEvent?.start_time || '';
     const eventText =
       currentSos?.event_summary ||
-      (firstEvent?.title
-        ? (firstEvent.time ? `${firstEvent.title} (${firstEvent.time})` : firstEvent.title)
+      (eventTitle
+        ? (eventTime ? `${eventTitle} (${eventTime})` : eventTitle)
         : t('social.metaEventFallback', undefined, locale));
     const firstProduct = products[0] || null;
     const productText =
@@ -625,8 +674,11 @@ export function mountSocialView(container, ctx = {}) {
 
   samplePhotoBtn.addEventListener('click', (e) => {
     e.stopPropagation();
-    const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(SAMPLE_SVG)}`;
-    applyUploadedPhoto(dataUrl, 'chalet-gaufres-chocolat.svg');
+    const locale = getLocale();
+    const svg = buildSampleSvg(locale);
+    const fileName = locale === 'en' ? 'stand-waffles-chocolate.svg' : 'chalet-gaufres-chocolat.svg';
+    const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    applyUploadedPhoto(dataUrl, fileName);
   });
 
   copyBtn.addEventListener('click', () => {

@@ -1,5 +1,6 @@
 import { MCPServer } from '../mcp/server.ts';
 import { GeminiClient } from './geminiClient.ts';
+import { localizeBostonEvent } from '../db/autonomousBostonData.ts';
 
 export type BriefLocale = 'fr' | 'en';
 
@@ -183,9 +184,10 @@ export class BriefGenerator {
     const condLabel = localizeCondition(firstWeather?.condition, lang);
     const tempStr = `${tempVal > 0 ? `+${tempVal}` : tempVal}°C (${condLabel})`;
 
-    const eventNames: string[] = (eventsRes.data?.events || []).map(
-      (e: any) => e.title || e.name || (lang === 'en' ? 'Local event' : 'Événement local')
-    );
+    const eventNames: string[] = (eventsRes.data?.events || []).map((e: any) => {
+      const rawTitle = e.title || e.name || (lang === 'en' ? 'Local event' : 'Événement local');
+      return localizeBostonEvent({ ...e, title: rawTitle }, lang).title;
+    });
 
     const deterministicBrief = this.buildDeterministicBrief({
       lang,

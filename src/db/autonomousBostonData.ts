@@ -1,6 +1,112 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { WeatherData, LocalEvent } from './repositories.ts';
 
+export type ContextLocale = 'fr' | 'en';
+
+const WEATHER_CONDITION_LABELS: Record<string, { fr: string; en: string }> = {
+  snow: { fr: 'Neige', en: 'Snow' },
+  cold: { fr: 'Froid sec', en: 'Cold' },
+  clear: { fr: 'Dégagé', en: 'Clear' },
+  rain: { fr: 'Pluie froide', en: 'Cold Rain' },
+};
+
+const WEATHER_DESCRIPTION_EN: Record<string, string> = {
+  "Chute de neige légère, brise d'est froide": 'Light snowfall, cold east breeze',
+  'Froid polaire sec et ciel dégagé': 'Dry polar cold and clear skies',
+  "Tempête de neige côtière (Nor'easter)": "Coastal snowstorm (Nor'easter)",
+  'Gelée nocturne et vent mordant': 'Overnight frost and biting wind',
+  "Belle éclaircie d'hiver sur Boston Common": 'Bright winter clearing over Boston Common',
+  'Pluie froide verglaçante et vent de mer': 'Cold freezing rain and sea wind',
+  'Temps couvert et froid persistant': 'Overcast skies and persistent cold',
+  'Neige fine et poudreuse': 'Fine powdery snow',
+  "Douceur d'après-midi ensoleillée": 'Mild sunny afternoon',
+  'Froid vif et gelée blanche': 'Crisp cold and white frost',
+  "Flurries d'hiver sur Tremont Street": 'Winter flurries on Tremont Street',
+  'Ciel bleu d\'hiver et soleil bas': 'Winter blue sky and low sun',
+  'Crachin froid et brouillard marin': 'Cold drizzle and sea fog',
+  'Neige continue avant le week-end': 'Steady snow ahead of the weekend',
+  'Dimanche hivernal lumineux sur Back Bay': 'Bright winter Sunday over Back Bay',
+  'Bise sèche du nord-ouest sur Beacon Hill': 'Dry northwest breeze over Beacon Hill',
+  'Premières neiges de décembre sur Boston Common': 'First December snow over Boston Common',
+  'Froid piquant en soirée': 'Biting evening cold',
+  "Ciel limpide et soleil d'hiver": 'Crisp clear sky and winter sun',
+  'Averses froides côtières sur le port': 'Cold coastal showers over the harbor',
+  'Averses de neige modérées pour le week-end': 'Moderate snow showers for the weekend',
+};
+
+const BOSTON_EVENT_TITLE_EN: Record<string, string> = {
+  'Inauguration des Chalets du Boston Common': 'Boston Common Winter Chalets Opening',
+  'Match NBA Celtics vs Knicks': 'NBA Game: Celtics vs Knicks',
+  "Chorale d'Hiver & Décoration Frog Pond": 'Winter Choir & Frog Pond Holiday Decor',
+  'Soirée Match Celtics vs Raptors & Fan Zone': 'Celtics vs Raptors Game Night & Fan Zone',
+  'Marché Artisanal des Créateurs de Tremont': 'Tremont Artisans & Makers Market',
+  "Flânerie d'Hiver & Vitrines Illuminées": 'Winter Stroll & Illuminated Window Displays',
+  'Match NHL Bruins vs Canadiens': 'NHL Game: Bruins vs Canadiens',
+  "Festival des Lanternes et Dégustation d'Érable": 'Lantern Festival & Maple Tasting',
+  'Nocturne du Marché de Noël & Dégustations': 'Holiday Night Market & Tastings',
+  'Match NBA Celtics vs Bucks': 'NBA Game: Celtics vs Bucks',
+  'Dimanche Glisse en Famille Frog Pond': 'Sunday Family Ice Skating at Frog Pond',
+  "Marché d'Antiquités & Brocante de Fête": 'Holiday Antiques & Vintage Market',
+  "Concert Symphonique d'Hiver en Plein Air": 'Outdoor Winter Symphony Concert',
+  'Match NBA Celtics vs 76ers': 'NBA Game: Celtics vs 76ers',
+  'Grande Parade de Thanksgiving Boston Common': 'Boston Common Thanksgiving Parade',
+  'Black Friday & Forte Affluence Commerces': 'Black Friday & High Retail Foot Traffic',
+  'Illumination Officielle du Sapin de Faneuil Hall': 'Official Faneuil Hall Tree Lighting',
+  "Marché des Artisans d'Hiver & Patinoire Frog Pond": 'Winter Artisans Market & Frog Pond Ice Rink',
+  'Match NHL Bruins vs Rangers': 'NHL Game: Bruins vs Rangers',
+  'Lancement des Illuminations de Noël de Copley Square': 'Copley Square Holiday Lights Kickoff',
+  'Match NBA Celtics vs Heat': 'NBA Game: Celtics vs Heat',
+  "Cérémonie de l'Arbre de Noël du Boston Common": 'Boston Common Christmas Tree Lighting Ceremony',
+  'Soirée Nocturne des Chalets & Chorale de Beacon Hill': 'Chalet Late-Night Market & Beacon Hill Choir',
+  'Grand Week-end Holiday Market & Village Gastronomique': 'Grand Weekend Holiday Market & Food Village',
+};
+
+function normalizeLocale(lang?: string): ContextLocale {
+  if (typeof lang === 'string' && lang.trim().toLowerCase().startsWith('en')) {
+    return 'en';
+  }
+  return 'fr';
+}
+
+export function localizeWeatherData<
+  T extends { condition?: string; description: string; condition_label?: string },
+>(entry: T, lang: string = 'fr'): T & { condition_label: string } {
+  const locale = normalizeLocale(lang);
+  const condKey = (entry.condition || '').trim().toLowerCase();
+  const conditionLabel =
+    WEATHER_CONDITION_LABELS[condKey]?.[locale] ??
+    (locale === 'en' ? 'Winter Weather' : 'Météo hivernale');
+
+  if (locale === 'en') {
+    const translatedDescription = WEATHER_DESCRIPTION_EN[entry.description] ?? entry.description;
+    return {
+      ...entry,
+      description: translatedDescription,
+      condition_label: conditionLabel,
+    };
+  }
+
+  return {
+    ...entry,
+    description: entry.description,
+    condition_label: conditionLabel,
+  };
+}
+
+export function localizeBostonEvent<T extends { title: string }>(
+  event: T,
+  lang: string = 'fr'
+): T {
+  const locale = normalizeLocale(lang);
+  if (locale === 'en') {
+    return {
+      ...event,
+      title: BOSTON_EVENT_TITLE_EN[event.title] ?? event.title,
+    };
+  }
+  return { ...event };
+}
+
 export function generateBostonWinterWeather(): Omit<WeatherData, 'id'>[] {
   const weatherList: Omit<WeatherData, 'id'>[] = [];
   const baseDate = new Date('2026-11-15T00:00:00Z');

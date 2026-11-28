@@ -3,3 +3,7 @@
 data/*.db
 skills/
 .env
+.graph/
+dashboard.html
+TODO.md
+design/

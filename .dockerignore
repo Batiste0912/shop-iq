@@ -1,7 +1,16 @@
 node_modules
 .git
+.github
 .graph
+.idea
 tests
+data
+skills
+design
+scratch
+k8s
+dashboard.html
+TODO.md
 *.log
 .DS_Store
 .env

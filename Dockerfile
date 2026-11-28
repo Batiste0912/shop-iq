@@ -13,7 +13,8 @@ ENV DATABASE_URL=/app/data/boston.db
 # Copie des fichiers applicatifs
 COPY package.json .env.example ./
 COPY src/ ./src/
-COPY index.html dashboard.html README.md ./
+COPY index.html app.html auth.html README.md ./
+COPY public/ ./public/
 
 # Création du dossier data pour le montage persistant SQLite
 RUN mkdir -p /app/data && chown -R node:node /app

@@ -2052,7 +2052,7 @@ test('index.html & landing.js: day switcher updates all day-rhythm elements in E
   }
 });
 
-test('index.html & landing.js: billing toggle displays USD ($29 / $23) and English period text when EN locale is active', async () => {
+test('index.html & landing.js: pricing cards display USD ($49 / $500) and English period text when EN locale is active', async () => {
   const { initLandingPage } = await import(LANDING_JS_PATH);
   const storage = new MockStorage({ shopiq_lang: 'en' });
   const win = createMockWindow(storage);
@@ -2065,20 +2065,13 @@ test('index.html & landing.js: billing toggle displays USD ($29 / $23) and Engli
     storage,
   });
 
-  const billingBtns = doc.querySelectorAll('[data-billing]');
-  const annualBtn = billingBtns.find((b) => /annu|year/i.test(b.getAttribute('data-billing') ?? ''));
-  const monthlyBtn = billingBtns.find((b) => /mens|month/i.test(b.getAttribute('data-billing') ?? ''));
-  assert.equal(annualBtn !== undefined && monthlyBtn !== undefined, true, 'Monthly and annual billing buttons must exist');
+  const monthlyPriceEl = doc.querySelector('[data-i18n="landing.planMonthlyPrice"]');
+  const monthlyPeriodEl = doc.querySelector('[data-i18n="landing.planMonthlyPeriod"]');
+  const yearlyPriceEl = doc.querySelector('[data-i18n="landing.planYearlyPrice"]');
+  const yearlyPeriodEl = doc.querySelector('[data-i18n="landing.planYearlyPeriod"]');
 
-  const proPriceValue = doc.getElementById('proPriceValue');
-  const proPricePeriod = doc.getElementById('proPricePeriod');
-  assert.equal(proPriceValue !== null && proPricePeriod !== null, true, '#proPriceValue and #proPricePeriod must exist');
-
-  annualBtn!.click();
-  assert.equal(proPriceValue!.textContent.includes('$23'), true, 'EN annual price must be $23');
-  assert.equal(findFrenchLeak(proPricePeriod!.textContent), null, 'EN annual period must not leak French');
-
-  monthlyBtn!.click();
-  assert.equal(proPriceValue!.textContent.includes('$29'), true, 'EN monthly price must be $29');
-  assert.equal(findFrenchLeak(proPricePeriod!.textContent), null, 'EN monthly period must not leak French');
+  assert.equal(monthlyPriceEl?.textContent.includes('$49'), true, 'EN monthly price must be $49');
+  assert.equal(yearlyPriceEl?.textContent.includes('$500'), true, 'EN annual price must be $500');
+  assert.equal(findFrenchLeak(monthlyPeriodEl?.textContent ?? ''), null, 'EN monthly period must not leak French');
+  assert.equal(findFrenchLeak(yearlyPeriodEl?.textContent ?? ''), null, 'EN annual period must not leak French');
 });

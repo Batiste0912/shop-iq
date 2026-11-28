@@ -1018,7 +1018,7 @@ test('gate_e2e_shopiq: complete E2E journey from landing / to onboarding, app.ht
     initLandingPage({ document: landingDoc, clipboard: { writeText: async () => {} } });
     const annualBtn = landingDoc.querySelector('[data-billing="annual"], [data-billing="yearly"]');
     annualBtn?.click();
-    assert.equal(landingDoc.getElementById('proPriceValue')?.textContent.trim(), '23 €');
+    assert.equal(landingDoc.getElementById('proPriceValue')?.textContent.trim(), '500 $');
 
     // Fresh DB starts unconfigured
     const initialStatus = await api.getOnboardingStatus();

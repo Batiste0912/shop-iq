@@ -760,8 +760,6 @@ test('index.html includes all required interactive hook IDs and data attributes'
     'dayCardHeading',
     'dayCardBadge',
     'dayCardRows',
-    'proPriceValue',
-    'proPricePeriod',
     'landingCopySosBtn',
     'landingSosText',
   ];
@@ -774,8 +772,8 @@ test('index.html includes all required interactive hook IDs and data attributes'
   }
   const dayTabs = extractDayTabsFromHtml(html);
   assert.ok(dayTabs.length >= 2, 'index.html must contain at least 2 [data-day-tab] controls');
-  const billingOpts = extractBillingOptionsFromHtml(html);
-  assert.ok(billingOpts.length >= 2, 'index.html must contain at least 2 [data-billing] controls');
+  assert.match(html, /49\s*\$/, 'index.html must display 49 $ monthly offer');
+  assert.match(html, /500\s*\$/, 'index.html must display 500 $ annual offer');
 });
 
 test('public/styles/landing.css exists, is non-empty, and uses ShopIQ CSS variables', () => {
@@ -874,23 +872,10 @@ test('initLandingPage wires day-rhythm segmented switcher ([data-day-tab]) updat
   );
 });
 
-test('initLandingPage wires billing segmented toggle ([data-billing]) between Mensuel 29 € and Annuel 23 €', async () => {
+test('initLandingPage wires billing segmented toggle ([data-billing]) when billing controls are provided', async () => {
   const { initLandingPage } = await import(pathToFileURL(LANDING_JS_PATH).href);
-  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
-  const billingOptions = extractBillingOptionsFromHtml(html);
-
-  const mensuelOpt = billingOptions.find(
-    (opt) => /mens|month/i.test(opt.value) || /mens/i.test(opt.label)
-  );
-  const annuelOpt = billingOptions.find(
-    (opt) => /annu|year/i.test(opt.value) || /annu/i.test(opt.label)
-  );
-
-  assert.ok(mensuelOpt, 'index.html must expose a Mensuel [data-billing] option');
-  assert.ok(annuelOpt, 'index.html must expose an Annuel [data-billing] option');
-
   const dom = buildLandingMockDom({
-    billingValues: [mensuelOpt.value, annuelOpt.value],
+    billingValues: ['monthly', 'yearly'],
   });
   initLandingPage({ document: dom.doc, clipboard: { writeText: async () => {} } });
 
@@ -902,8 +887,8 @@ test('initLandingPage wires billing segmented toggle ([data-billing]) between Me
   assert.equal(isTabActive(mensuelBtn), false, 'Mensuel billing button must be deactivated');
   assert.match(
     dom.proPriceValue.textContent,
-    /23\s*€/,
-    'Annuel billing must set #proPriceValue to 23 €'
+    /500\s*\$/,
+    'Annuel billing must set #proPriceValue to 500 $'
   );
   const annuelPeriod = dom.proPricePeriod.textContent.trim();
   assert.ok(annuelPeriod.length > 0, 'Annuel billing must populate #proPricePeriod');
@@ -913,8 +898,8 @@ test('initLandingPage wires billing segmented toggle ([data-billing]) between Me
   assert.equal(isTabActive(annuelBtn), false, 'Annuel billing button must be deactivated');
   assert.match(
     dom.proPriceValue.textContent,
-    /29\s*€/,
-    'Mensuel billing must set #proPriceValue to 29 €'
+    /49\s*\$/,
+    'Mensuel billing must set #proPriceValue to 49 $'
   );
   const mensuelPeriod = dom.proPricePeriod.textContent.trim();
   assert.ok(mensuelPeriod.length > 0, 'Mensuel billing must populate #proPricePeriod');
